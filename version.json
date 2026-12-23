@@ -1,11 +1,10 @@
 {
-  "build": 20261224,
-  "name": "1.1",
-  "sha256": "8009c640f414ecc2b0dcd54b4e501718852c1685b09e66faa93b0fbbcb8f6d23",
+  "build": 20261225,
+  "name": "1.2",
+  "sha256": "26b77314aec38b7d7eaa7355157c0301cd2d0e8a6e55d381de4ac0c27fdf5550",
   "notes": [
-    "3 caméras",
-    "Page Interview",
-    "Bouton nouvelle période",
-    "Transition REPLAY plus longue"
+    "Bouton Nouveau match",
+    "Sélection de plusieurs clips : partager, enregistrer, montage, supprimer",
+    "Boutons CAM 1, 2 et 3 toujours visibles"
   ]
 }
