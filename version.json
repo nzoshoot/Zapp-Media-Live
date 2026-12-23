@@ -1,10 +1,11 @@
 {
-  "build": 20261225,
-  "name": "1.2",
-  "sha256": "26b77314aec38b7d7eaa7355157c0301cd2d0e8a6e55d381de4ac0c27fdf5550",
+  "build": 20261226,
+  "name": "2.0",
+  "sha256": "acfd0ab339f5c434cc730ebc5c1327b8d3c606b2029274a67177460b72dbdf1c",
   "notes": [
-    "Bouton Nouveau match",
-    "Sélection de plusieurs clips : partager, enregistrer, montage, supprimer",
-    "Boutons CAM 1, 2 et 3 toujours visibles"
+    "Nouvel écran Régie : la vraie image du direct et tes 3 caméras en vignettes",
+    "CAM 1 plan large, CAM 2 équipe à domicile, CAM 3 équipe extérieure",
+    "Une seule barre en bas, REPLAY au centre",
+    "Avant le match : tout est contrôlé. Après : tout est prêt à publier"
   ]
 }
