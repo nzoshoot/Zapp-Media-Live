@@ -1,11 +1,12 @@
 {
-  "build": 20261226,
-  "name": "2.0",
-  "sha256": "acfd0ab339f5c434cc730ebc5c1327b8d3c606b2029274a67177460b72dbdf1c",
+  "build": 20261227,
+  "name": "2.1",
+  "sha256": "23bd59533073a10dec2a4a35ad09a6b07d7671a73f14fc3d8b8a72c6fa68add4",
   "notes": [
-    "Nouvel écran Régie : la vraie image du direct et tes 3 caméras en vignettes",
-    "CAM 1 plan large, CAM 2 équipe à domicile, CAM 3 équipe extérieure",
-    "Une seule barre en bas, REPLAY au centre",
-    "Avant le match : tout est contrôlé. Après : tout est prêt à publier"
+    "Lance le direct depuis l’iPhone",
+    "Alerte si ça va mal",
+    "Le vrai niveau du son",
+    "Écran noir expliqué",
+    "Moments forts"
   ]
 }
