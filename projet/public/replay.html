@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Zapp Media Live — Habillage replay</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+  /* Charte Zapp Media : marine, bleu électrique, jaune éclair */
+  :root { --navy: #081226; --accent: #2E7BFF; --yellow: #FFD43B; --white: #F4F7FF; --red: #FF3B4E; --ease: cubic-bezier(.75,0,.25,1); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow: hidden; }
+  body { width: 1920px; height: 1080px; position: relative; font-family: 'Barlow Condensed', sans-serif; color: var(--white); transform-origin: 0 0; }
+
+  /* Badge pendant la lecture */
+  .badge { position: absolute; left: 64px; top: 52px; display: flex; align-items: stretch; height: 64px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
+  .badge.on { opacity: 1; transform: none; }
+  .badge .zm { width: 76px; background: var(--navy); display: flex; align-items: center; justify-content: center; }
+  .badge .zm svg { width: 46px; height: auto; fill: var(--accent); }
+  .badge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 38px; letter-spacing: 4px; padding: 0 24px; display: flex; align-items: center; gap: 14px; }
+  .badge .lbl i { width: 14px; height: 14px; border-radius: 50%; background: var(--yellow); animation: blink 1s infinite; }
+  .badge .sc { background: var(--navy); font-weight: 700; font-size: 32px; padding: 0 40px 0 22px; display: flex; align-items: center; gap: 12px; letter-spacing: 1px; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+  .badge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 22px; padding: 0 18px; display: flex; align-items: center; margin-left: -12px; }
+  .badge .hd:empty { display: none; }
+  .badge .sc b { font-weight: 800; font-size: 38px; font-variant-numeric: tabular-nums; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--yellow); width: 0; }
+  @keyframes blink { 50% { opacity: .2; } }
+</style>
+</head>
+<body>
+  <div class="badge" id="badge"><div class="zm"><svg viewBox="0 0 786 714"><path d="M634.5 0.0 L36.6 0.0 L109.9 88.0 L446.7 88.0 L327.5 230.9 L390.0 293.4 Z M187.9 536.0 L274.3 432.3 L211.8 369.8 L-0.0 624.0 L466.0 624.0 L378.0 536.0 Z M785.5 714.0 L785.5 182.0 L499.6 468.0 L213.6 182.0 L213.6 306.5 L499.6 592.5 L697.5 394.5 L697.5 714.0 Z"/></svg></div><div class="lbl"><i></i><span id="lbl">REPLAY</span></div><div class="sc" id="sc"></div><div class="hd" id="hd"></div></div>
+  <div class="bar" id="bar"></div>
+<script src="/js/client.js"></script>
+<script src="/js/wipe.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); document.body.style.transform = Math.abs(k - 1) > 0.01 ? `scale(${k})` : ''; }
+  addEventListener('resize', fit); fit();
+  let st = null;
+  // La page reste pleine tant que l'action ne joue pas : quand OBS affiche cette scène, elle est déjà couverte.
+  const wipe = zappWipe(true);
+  const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  TABLO.onState((s) => {
+    st = s;
+    const p = s.playback || {};
+    const isReplay = p.kind === 'replay';
+    wipe.text(p);
+    $('lbl').textContent = p.label || 'REPLAY';
+    $('hd').textContent = (s.config.signature || '').trim();
+    $('sc').innerHTML = `${esc(s.match.home.short)} <b>${s.match.home.score}</b> – <b>${s.match.away.score}</b> ${esc(s.match.away.short)}`;
+    wipe.set(!(isReplay && p.phase === 'play'), isReplay && p.phase === 'out');
+    $('badge').classList.toggle('on', isReplay && p.phase === 'play');
+  });
+  // barre de progression du replay
+  (function tick() {
+    const p = st && st.playback;
+    const bar = $('bar');
+    if (p && p.kind === 'replay' && p.phase === 'play' && p.endsAt) {
+      const total = p.endsAt - (p.playAt || p.startedAt), left = p.endsAt - TABLO.now();
+      bar.style.width = `${Math.max(0, Math.min(100, 100 - (left / Math.max(1, total)) * 100))}%`;
+    } else bar.style.width = '0';
+    requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>

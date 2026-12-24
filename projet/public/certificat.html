@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050C1A">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="icon" href="/zapp-onglet.svg">
+<title>Zapp Media Live — Partage en 1 geste</title>
+<link rel="stylesheet" href="/pages.css">
+<style>
+  body { font-size: 17px; padding: calc(env(safe-area-inset-top) + 26px) 18px calc(env(safe-area-inset-bottom) + 34px); }
+  main { max-width: 520px; margin: 0 auto; }
+  .logo { width: 46px; display: block; margin-bottom: 20px; } h1 { font-size: 42px; } .lead { margin: 10px 0 22px; line-height: 1.42; }
+  ol { list-style: none; border-radius: var(--r); overflow: hidden; background: var(--s1); }
+  li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 0 14px; padding: 18px 16px; } li + li { border-top: 1px solid var(--line); } li.now { background: var(--s2); }
+  li b.t { display: block; font-size: 18px; line-height: 1.25; } li p { margin-top: 6px; font-size: 16px; line-height: 1.55; color: #C3CEE8; } li p b { color: var(--white); font-weight: 700; } li .btn { width: 100%; margin-top: 14px; }
+  .state { margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--mute); display: flex; align-items: center; gap: 9px; } .state i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); flex: none; animation: bat 1.4s infinite; } @keyframes bat { 50% { opacity: .3; } } .state.ok { color: #5FE79C; } .state.ok i { background: var(--green); animation: none; }
+  .note { color: var(--mute); font-size: 14.5px; margin-top: 22px; line-height: 1.5; }
+  .warn { background: #4A1420; color: #FFD3D9; border-radius: var(--rb); padding: 14px 16px; font-size: 16px; margin-bottom: 16px; display: none; }
+</style>
+</head>
+<body>
+<main class="vient">
+  <div><svg class="logo" viewBox="0 0 786 714" aria-label="Zapp Media Live"><path fill="#2E7BFF" d="M634.5 0 36.6 0 109.9 88 446.7 88 327.5 230.9 390 293.4ZM187.9 536 274.3 432.3 211.8 369.8 0 624 466 624 378 536ZM785.5 714 785.5 182 499.6 468 213.6 182 213.6 306.5 499.6 592.5 697.5 394.5 697.5 714Z"/></svg><h1>Partage en 1 geste</h1>
+  <p class="lead">À faire une seule fois, en 1 minute environ. Ensuite, un clip part vers TikTok, Instagram ou tes Photos d’un seul toucher, et l’écran reste allumé pendant le direct.</p></div>
+  <div class="warn" id="notSafari">Ouvre cette page dans <b>Safari</b> : les autres navigateurs ne savent pas installer le certificat.</div>
+  <ol>
+    <li id="s1"><div class="num">1</div><div><b class="t">Télécharge le certificat</b>
+      <p>Touche le bouton, puis <b>Autoriser</b> et <b>Fermer</b>.</p>
+      <a class="btn go" id="dl" href="/tablo-certificat.cer">Télécharger</a></div></li>
+    <li id="s2"><div class="num">2</div><div><b class="t">Installe-le</b>
+      <p>Ouvre l’appli <b>Réglages</b>. Tout en haut, touche <b>Profil téléchargé</b>, puis <b>Installer</b>, tape ton code, et encore <b>Installer</b>.</p></div></li>
+    <li id="s3"><div class="num">3</div><div><b class="t">Fais-lui confiance</b>
+      <p>Dans <b>Réglages</b> : <b>Général</b>, <b>Informations</b>, tout en bas <b>Réglages des certificats</b>, puis active <b>Zapp Media Live (ce PC)</b> et touche <b>Continuer</b>.</p>
+      <div class="state" id="st"><i></i><span>Pas encore reconnu par l’iPhone</span></div></div></li>
+    <li id="s4"><div class="num">4</div><div><b class="t">Ouvre l’appli sécurisée</b>
+      <p>Puis <b>Partager</b> et <b>Sur l’écran d’accueil</b>. Tu peux supprimer l’ancienne icône.</p>
+      <a class="btn go" id="go" aria-disabled="true" href="#">Ouvrir Zapp Media Live</a></div></li>
+  </ol>
+  <p class="note">Ce certificat est créé par Zapp Media Live sur ton PC. Il ne marche que pour les adresses de ton réseau local, jamais pour un site Internet. Tu peux le retirer quand tu veux : Réglages, Général, VPN et gestion de l’appareil.</p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad/.test(ua) && /CriOS|FxiOS|EdgiOS|GSA\/|OPiOS|DuckDuckGo/.test(ua)) $('notSafari').style.display = 'block';
+  let port = 0;
+  const COCHE = '<svg viewBox="0 0 24 24"><path d="M20 6.5 9.5 17 4 11.5"/></svg>';
+  function done(...ids) {
+    for (const id of ids) { const e = $(id); if (!e.classList.contains('done')) { e.classList.add('done'); e.querySelector('.num').innerHTML = COCHE; } }
+    const next = ['s1', 's2', 's3', 's4'].map($).find((e) => !e.classList.contains('done')); document.querySelectorAll('li').forEach((e) => e.classList.toggle('now', e === next));
+  }
+  done();
+  $('dl').addEventListener('click', () => { localStorage.setItem('tablo-cert-dl', '1'); done('s1'); });
+  if (localStorage.getItem('tablo-cert-dl')) done('s1');
+  async function check() {
+    if (!port) return;
+    try {
+      const r = await fetch(`https://${location.hostname}:${port}/api/secure-ping`, { cache: 'no-store' });
+      if (!r.ok) throw new Error();
+      $('st').classList.add('ok'); $('st').lastElementChild.textContent = 'Certificat reconnu';
+      done('s1', 's2', 's3');
+      $('go').removeAttribute('aria-disabled');
+    } catch (e) { /* pas encore accepté */ }
+  }
+  fetch('/api/info').then((r) => r.json()).then((i) => {
+    port = i.securePort;
+    if (!port) { $('st').lastElementChild.textContent = 'Le mode sécurisé ne démarre pas sur le PC : relance Zapp Media Live.'; return; }
+    $('go').href = `https://${location.hostname}:${port}/?depuis=http`;
+    check(); setInterval(() => { if (document.visibilityState === 'visible') check(); }, 2500);
+    document.addEventListener('visibilitychange', check);
+  }).catch(() => { $('st').lastElementChild.textContent = 'Le PC ne répond pas : vérifie que Zapp Media Live est ouvert.'; });
+</script>
+</body>
+</html>

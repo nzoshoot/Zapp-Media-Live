@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zapp Media Live — Calibrage du tableau</title>
+<link rel="icon" href="/zapp-onglet.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 32px; background: var(--bg); position: sticky; top: 0; z-index: 5; } header img { height: 26px; margin-right: 10px; display: block; } header h1 { font-size: 30px; margin-right: 12px; } header button, header .btn { padding: 0 17px; } header select { max-width: 170px; } header input[type=text] { width: 200px; } .sp { flex: 1; }
+  label.btn input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; } button.main, button.ok { background: var(--accent); color: #fff; }
+  /* Assistant en 3 gestes */
+  .wiz { max-width: 1120px; margin: 10px auto 40px; padding: 0 24px; } .wiz.off, main.off { display: none; }
+  .wsteps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 14px; }
+  .wsteps div { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; padding: 0 22px; background: var(--s1); color: var(--mute); font: 800 20px/1 'Barlow Condensed'; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition: color .3s; } .wsteps div::before { content: ''; position: absolute; inset: 0; transform: translateX(-101%); background: var(--accent); transition: transform .6s var(--out), background-color .3s; } .wsteps .on::before, .wsteps .ok::before { transform: none; } .wsteps .on, .wsteps .ok { color: #fff; } .wsteps .ok::before { background: #15744A; } .wsteps span { position: relative; }
+  .wcard { background: var(--s1); border-radius: var(--r); padding: 26px; } .wcard.la { animation: vient .5s var(--out); } .wcard h2 { font-size: 40px; } .wcard .lead { margin: 6px 0 18px; font-size: 17px; line-height: 1.45; }
+  canvas { width: 100%; display: block; border-radius: var(--rb); background: #02060E; cursor: crosshair; touch-action: none; } .cadre { position: relative; } .cadre.vide::after { content: 'Choisis la caméra du tableau, ou charge une photo'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; text-wrap: balance; color: var(--mute); font-size: 18px; pointer-events: none; } .wrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .found { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin-top: 16px; } .fd { border-radius: var(--rb); background: var(--s2); border-top: 4px solid var(--fc); padding: 14px 16px 16px; transition: opacity .3s; } .fd .v { font: 800 48px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; } .fd .q { color: var(--mute); font-size: 14px; margin: 5px 0 10px; } .fd .ch { display: flex; flex-wrap: wrap; gap: 6px; } .fd .ch button { height: 38px; padding: 0 13px; border-radius: 11px; font-size: 14px; background: var(--s3); } .fd .ch button.on { background: var(--fc); color: var(--navy); } .fd.ign { opacity: .6; } .fd.ign .v { font-size: 34px; }
+  .live4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 6px; } .live4 div { border-radius: var(--rb); background: var(--s2); border-top: 4px solid var(--fc); padding: 20px 16px; text-align: center; } .live4 b { display: block; font: 800 68px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; } .live4 small { color: var(--mute); font-size: 15px; font-weight: 600; }
+  body.wizmode #prof, body.wizmode #pname, body.wizmode #bSave, body.wizmode #bUse, body.wizmode #bDel, body.wizmode #bWiz { display: none; }
+  /* Mode expert */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 6px 32px 40px; } .panel { background: var(--s1); border-radius: var(--r); padding: 20px; min-width: 0; } .panel h2 { display: flex; align-items: center; gap: 11px; font-size: 25px; margin-bottom: 12px; } .panel h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: var(--accent); font-size: 19px; }
+  .hint { color: var(--mute); font-size: 14.5px; line-height: 1.5; margin-bottom: 12px; } .hint b { color: var(--white); } .quick { display: flex; gap: 8px; align-items: center; margin-top: 12px; } .live { display: inline-flex; align-items: center; gap: 8px; color: #C3CEE8; font-size: 15px; cursor: pointer; } .live input { width: 18px; height: 18px; accent-color: var(--accent); } input[type=range] { width: 100%; accent-color: var(--accent); }
+  .zones { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; } .zone { background: var(--s1); border-radius: var(--r); padding: 15px; border-top: 4px solid var(--zc); } .zone.sel { background: var(--s2); }
+  .zone .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .zone .head select { flex: 1; min-width: 0; height: 42px; } .zone .head button { height: 42px; padding: 0 14px; font-size: 14px; } .zone.sel .head button { background: var(--s3); }
+  .zone .read { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--rb); background: var(--navy); } .zone .read img { height: 54px; max-width: 55%; border-radius: 5px; image-rendering: pixelated; } .zone .read .val { font: 800 40px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; } .zone .read .val.bad { color: #FF97A2; } .zone .read .val small { display: block; margin-top: 4px; font: 500 13px 'Barlow'; color: var(--mute); }
+  .zone .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; font-size: 14px; color: var(--mute); } .zone .opts label { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .zone .opts select { height: 40px; font-size: 14px; width: 100%; padding: 0 10px; }
+  .learn { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .learn .digits { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; } .learn .dg { display: flex; flex-direction: column; align-items: center; gap: 5px; } .learn .dg canvas { width: 42px; height: 62px; border-radius: 6px; cursor: default; } .learn .dg input { width: 42px; height: 38px; text-align: center; border-radius: 9px; border: 1px solid rgba(255,255,255,.14); background: var(--navy); color: var(--white); font: 700 17px 'Barlow'; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); padding: 6px 16px 40px; } header { padding: 14px 16px; } .wiz { padding: 0 16px; } .wsteps div { padding: 0 14px; font-size: 16px; } .wcard { padding: 18px 16px; } .wcard h2 { font-size: 32px; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="/pc" aria-label="Retour au poste PC"><img src="/marque/ZM-plein-bleu.svg" alt=""></a><h1>Régler une salle</h1>
+  <button id="bWiz">Nouvelle salle</button>
+  <select id="prof" aria-label="Salle"></select>
+  <input type="text" id="pname" placeholder="Nom de la salle (ex. Gymnase Jean Moulin)" aria-label="Nom de la salle">
+  <button id="bSave">Enregistrer</button>
+  <button class="main" id="bUse">Utiliser pour le direct</button>
+  <span class="sp"></span>
+  <button id="bDel">Supprimer</button>
+  <a class="btn" href="/pc">Retour</a>
+</header>
+<div class="wiz" id="wiz">
+  <div class="wsteps"><div id="ws1"><span>1 · Photo du tableau</span></div><div id="ws2"><span>2 · Ses 4 coins</span></div><div id="ws3"><span>3 · Vérifier</span></div></div>
+  <div class="wcard" id="w1">
+    <h2>Montre-moi le tableau</h2>
+    <p class="lead">Choisis la caméra qui filme le tableau officiel dans OBS. Pas encore sur place ? Charge une photo du tableau pour t’entraîner.</p>
+    <div class="wrow" style="margin:0 0 16px"><select id="wSrc" style="flex:1;min-width:240px;max-width:420px" aria-label="Caméra du tableau"></select><label class="btn">Charger une photo<input type="file" id="wPhoto" accept="image/*"></label><button id="wGrab">Actualiser</button></div>
+    <div class="cadre vide"><canvas id="cvW1" width="1050" height="590"></canvas></div>
+    <div class="wrow"><button class="link2" id="wExpert">Mode expert (zones à la main)</button><span class="sp"></span><button class="go" id="wNext1">Le tableau est visible</button></div>
+  </div>
+  <div class="wcard" id="w2" style="display:none">
+    <h2 id="w2t">Touche le coin en haut à gauche</h2>
+    <p class="lead">Clique les <b>4 coins du tableau</b>, dans n’importe quel ordre. Tu pourras déplacer un point en le faisant glisser.</p>
+    <div class="cadre vide"><canvas id="cvW2" width="1050" height="590"></canvas></div>
+    <div class="wrow"><button id="wBack2">Retour</button><button id="wReset2">Recommencer</button><span class="sp"></span><button class="go" id="wNext2" disabled>Trouver les nombres</button></div>
+  </div>
+  <div class="wcard" id="w3" style="display:none">
+    <h2 id="w3t">J’ai trouvé ces nombres</h2>
+    <p class="lead" id="w3l">Vérifie juste à quoi correspond chacun. J’ai déjà deviné pour toi.</p>
+    <canvas id="cvW3" width="1050" height="590"></canvas>
+    <div class="found" id="found"></div>
+    <div class="wrow"><input type="text" id="wName" placeholder="Nom de la salle (ex. Gymnase Jean Moulin)" style="flex:1;min-width:240px;height:54px;font-size:16px"><button id="wBack3" style="height:54px">Refaire les coins</button><button class="go" id="wSave">Enregistrer la salle</button></div>
+  </div>
+  <div class="wcard" id="w4" style="display:none">
+    <h2>C’est réglé</h2>
+    <p class="lead">Zapp Media Live lit maintenant le tableau tout seul. Voici ce qu’il voit en ce moment :</p>
+    <div class="live4" id="live4"></div>
+    <div class="wrow"><button id="wFine">Affiner (mode expert)</button><span class="sp"></span><button class="go" id="wDone">Terminé</button></div>
+  </div>
+</div>
+<main class="off" id="expert">
+  <div class="panel">
+    <h2><span class="n">1</span>Image du tableau</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <select id="src" style="flex:1;min-width:180px"></select>
+      <label class="btn">Photo de test<input type="file" id="photo" accept="image/*"></label>
+      <button id="bGrab">Capturer</button>
+    </div>
+    <p class="hint">Choisis la caméra qui filme le tableau (source OBS). Sans OBS, charge une photo pour t’entraîner. Ensuite <b>fais glisser les 4 points bleus sur les 4 coins du tableau</b>.</p>
+    <div class="cadre vide"><canvas id="cvSrc" width="960" height="540"></canvas></div>
+  </div>
+  <div class="panel">
+    <h2><span class="n">2</span>Tableau redressé · zones</h2>
+    <p class="hint"><b>Glisse pour tracer une zone</b> autour de chaque nombre (avec une petite marge). Clique une zone pour la sélectionner, déplace-la, ou tire son coin bas-droit pour la redimensionner. Touche <b>Suppr</b> pour l’effacer.</p>
+    <canvas id="cvBoard" width="900" height="500"></canvas>
+    <div class="quick">
+      <label class="live"><input type="checkbox" id="live" checked> Lecture en continu</label>
+      <span class="sp"></span>
+      <button id="bAnalyze">Lire maintenant</button>
+    </div>
+  </div>
+  <div class="zones" id="zones"></div>
+</main>
+<div class="toast" id="msg" role="status"></div>
+<script>window.TABLO_NO_RELOAD = true; // un réglage de salle en cours ne doit pas être perdu</script>
+<script src="/js/client.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FIELDS = { home: ['Score domicile', '#FF5A6E'], away: ['Score extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période / QT / Set', '#2BD97C'], none: ['Autre (ignoré)', '#8C9BBE'] };
+const COLORS = [['', 'Toutes couleurs'], ['0', 'Rouge'], ['30', 'Orange'], ['55', 'Jaune'], ['120', 'Vert'], ['210', 'Bleu'], ['white', 'Blanc']];
+let S = null;
+let profile = newProfile();
+let selected = null, srcImg = null, boardImg = null, lastResults = {};
+
+function newProfile() { return { id: '', name: '', corners: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]], zones: [] }; }
+function msg(t, err) { const m = $('msg'); m.textContent = t; m.classList.toggle('err', !!err); m.classList.add('on'); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove('on'), err ? 5000 : 2800); }
+const zid = () => Math.random().toString(36).slice(2, 8);
+
+// ---------- Profils ----------
+function renderProfiles() {
+  const opts = '<option value="">+ Nouvelle salle</option>' + S.profiles.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  if ($('prof').dataset.k !== opts) { $('prof').innerHTML = opts; $('prof').dataset.k = opts; }
+  $('prof').value = profile.id || '';
+}
+$('prof').onchange = async (e) => {
+  if (!e.silent) showExpert(true);
+  if (!e.target.value) { profile = newProfile(); }
+  else { const r = await fetch('/api/profile?id=' + e.target.value); profile = await r.json(); }
+  $('pname').value = profile.name; selected = null; lastResults = {}; renderZones(); drawSrc(); if (!$('expert').classList.contains('off')) analyze();
+};
+$('pname').oninput = (e) => { profile.name = e.target.value; };
+function saveProfile(use) {
+  if (!profile.name.trim()) { $('pname').focus(); return msg('Donne un nom à la salle', true); }
+  if (!profile.id) profile.id = zid() + zid();
+  TABLO.cmd('profileSave', { profile: stripProfile() });
+  if (use) TABLO.cmd('config', { patch: { ocr: { profileId: profile.id, enabled: true } } });
+  msg(use ? 'Salle enregistrée : le score est lu tout seul pendant le direct' : 'Salle enregistrée');
+}
+function stripProfile() {
+  return { id: profile.id, name: profile.name, corners: profile.corners, zones: profile.zones.map((z) => ({ ...z, kind: z.field === 'clock' ? 'clock' : 'score' })) };
+}
+$('bSave').onclick = () => saveProfile(false);
+$('bUse').onclick = () => saveProfile(true);
+$('bDel').onclick = () => { if (profile.id && confirm('Supprimer cette salle ?')) { TABLO.cmd('profileDelete', { id: profile.id }); profile = newProfile(); $('pname').value = ''; renderZones(); drawSrc(); } };
+
+// ---------- Source ----------
+function renderSources() {
+  const list = S.obs.sources || [];
+  const cur = S.config.ocr.useTestImage ? '__photo' : S.config.ocr.source;
+  const opts = (S.obs.connected ? '' : '<option value="">OBS non connecté</option>') + '<option value="__photo">Photo de test</option>' + list.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  if ($('src').dataset.k !== opts) { $('src').innerHTML = opts; $('src').dataset.k = opts; }
+  $('src').value = cur || '';
+}
+$('src').onchange = (e) => {
+  const v = e.target.value;
+  if (v === '__photo') TABLO.cmd('config', { patch: { ocr: { useTestImage: true } } });
+  else TABLO.cmd('config', { patch: { ocr: { source: v, useTestImage: false } } });
+  setTimeout(grab, 300);
+};
+$('photo').onchange = async () => {
+  const f = $('photo').files[0]; if (!f) return;
+  const dataUrl = await TABLO.resizeImage(f, 2400, 'image/jpeg', 0.92);
+  const r = await fetch('/api/ocr/test-image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataUrl }) });
+  if (!r.ok) return msg('Photo refusée', true);
+  msg('Photo chargée'); setTimeout(() => grab(), 200);
+};
+// quiet : essai automatique (ouverture de la page), le cadre vide suffit, pas de message d'erreur
+async function grab(quiet) {
+  if (quiet && !S.config.ocr.source && !S.config.ocr.useTestImage) return;
+  const img = new Image();
+  img.onload = () => { srcImg = img; const c = $('cvSrc'); c.height = Math.round(c.width * img.height / img.width); drawSrc(); if (typeof drawW === 'function') drawW(); if (!$('expert').classList.contains('off')) analyze(); };
+  img.onerror = async () => { if (quiet) return; const r = await fetch('/api/ocr/source.jpg'); let t = 'Image indisponible'; try { t = (await r.json()).error; } catch (e) { /* rien */ } msg(t, true); };
+  img.src = '/api/ocr/source.jpg?t=' + Date.now();
+}
+$('bGrab').onclick = () => grab();
+
+// ---------- Coins (canvas source) ----------
+const cvS = $('cvSrc'), ctxS = cvS.getContext('2d');
+function drawSrc() {
+  ctxS.fillStyle = '#000'; ctxS.fillRect(0, 0, cvS.width, cvS.height);
+  if (srcImg) ctxS.drawImage(srcImg, 0, 0, cvS.width, cvS.height);
+  cvS.parentElement.classList.toggle('vide', !srcImg);
+  const p = profile.corners.map(([x, y]) => [x * cvS.width, y * cvS.height]);
+  ctxS.strokeStyle = '#2E7BFF'; ctxS.lineWidth = 2; ctxS.beginPath();
+  p.forEach(([x, y], i) => (i ? ctxS.lineTo(x, y) : ctxS.moveTo(x, y))); ctxS.closePath(); ctxS.stroke();
+  ['HG', 'HD', 'BD', 'BG'].forEach((l, i) => {
+    const [x, y] = p[i];
+    ctxS.fillStyle = '#2E7BFF'; ctxS.beginPath(); ctxS.arc(x, y, 9, 0, 7); ctxS.fill();
+    ctxS.fillStyle = '#081226'; ctxS.font = 'bold 10px Barlow'; ctxS.textAlign = 'center'; ctxS.fillText(l, x, y + 3.5); ctxS.textAlign = 'left';
+  });
+}
+function evPos(cv, e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+let dragCorner = -1;
+cvS.addEventListener('pointerdown', (e) => {
+  const [x, y] = evPos(cvS, e);
+  let best = -1, bd = 0.04;
+  profile.corners.forEach(([cx, cy], i) => { const d = Math.hypot((cx - x) * cvS.width / cvS.height, cy - y); if (d < bd) { bd = d; best = i; } });
+  if (best < 0) {
+    // clic loin d'un point : on déplace le coin le plus proche
+    let md = 9; profile.corners.forEach(([cx, cy], i) => { const d = Math.hypot(cx - x, cy - y); if (d < md) { md = d; best = i; } });
+  }
+  dragCorner = best; profile.corners[best] = [x, y]; drawSrc(); cvS.setPointerCapture(e.pointerId);
+});
+cvS.addEventListener('pointermove', (e) => { if (dragCorner < 0) return; const [x, y] = evPos(cvS, e); profile.corners[dragCorner] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; drawSrc(); });
+cvS.addEventListener('pointerup', () => { if (dragCorner >= 0) { dragCorner = -1; analyze(); } });
+
+// ---------- Zones (canvas tableau) ----------
+const cvB = $('cvBoard'), ctxB = cvB.getContext('2d');
+function drawBoard() {
+  ctxB.fillStyle = '#000'; ctxB.fillRect(0, 0, cvB.width, cvB.height);
+  if (boardImg) ctxB.drawImage(boardImg, 0, 0, cvB.width, cvB.height);
+  for (const z of profile.zones) {
+    const [x, y, w, h] = [z.x * cvB.width, z.y * cvB.height, z.w * cvB.width, z.h * cvB.height];
+    const col = FIELDS[z.field][1];
+    ctxB.strokeStyle = col; ctxB.lineWidth = z.id === selected ? 3 : 2; ctxB.setLineDash(z.id === selected ? [] : [6, 4]);
+    ctxB.strokeRect(x, y, w, h); ctxB.setLineDash([]);
+    const r = lastResults[z.id];
+    const label = `${FIELDS[z.field][0]}${r && r.text ? ' : ' + (r.ok ? fmtVal(z, r) : r.text) : ''}`;
+    ctxB.font = 'bold 13px Barlow'; const tw = ctxB.measureText(label).width + 10;
+    ctxB.fillStyle = col; ctxB.fillRect(x, Math.max(0, y - 18), tw, 18);
+    ctxB.fillStyle = '#081226'; ctxB.fillText(label, x + 5, Math.max(13, y - 5));
+    if (z.id === selected) { ctxB.fillStyle = col; ctxB.fillRect(x + w - 6, y + h - 6, 12, 12); }
+  }
+  if (drawing) { ctxB.strokeStyle = '#fff'; ctxB.lineWidth = 2; ctxB.strokeRect(drawing.x * cvB.width, drawing.y * cvB.height, drawing.w * cvB.width, drawing.h * cvB.height); }
+}
+let drawing = null, moving = null;
+cvB.addEventListener('pointerdown', (e) => {
+  const [x, y] = evPos(cvB, e); cvB.setPointerCapture(e.pointerId);
+  const sel = profile.zones.find((z) => z.id === selected);
+  if (sel && Math.abs(x - (sel.x + sel.w)) < 0.02 && Math.abs(y - (sel.y + sel.h)) < 0.035) { moving = { z: sel, resize: true }; return; }
+  const hit = [...profile.zones].reverse().find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
+  if (hit) { selected = hit.id; moving = { z: hit, dx: x - hit.x, dy: y - hit.y }; renderZones(); drawBoard(); return; }
+  drawing = { x0: x, y0: y, x, y, w: 0, h: 0 };
+});
+cvB.addEventListener('pointermove', (e) => {
+  const [x, y] = evPos(cvB, e);
+  if (drawing) { drawing.x = Math.min(x, drawing.x0); drawing.y = Math.min(y, drawing.y0); drawing.w = Math.abs(x - drawing.x0); drawing.h = Math.abs(y - drawing.y0); drawBoard(); }
+  else if (moving) {
+    const z = moving.z;
+    if (moving.resize) { z.w = Math.max(0.02, Math.min(1 - z.x, x - z.x)); z.h = Math.max(0.03, Math.min(1 - z.y, y - z.y)); }
+    else { z.x = Math.max(0, Math.min(1 - z.w, x - moving.dx)); z.y = Math.max(0, Math.min(1 - z.h, y - moving.dy)); }
+    drawBoard();
+  }
+});
+cvB.addEventListener('pointerup', () => {
+  if (drawing) {
+    if (drawing.w > 0.02 && drawing.h > 0.03) {
+      const used = profile.zones.map((z) => z.field);
+      const field = ['home', 'away', 'clock', 'period'].find((f) => !used.includes(f)) || 'none';
+      const z = { id: zid(), field, x: drawing.x, y: drawing.y, w: drawing.w, h: drawing.h, mode: 'segments', color: '', sensitivity: 50, join: 0.04, samples: [] };
+      profile.zones.push(z); selected = z.id; renderZones();
+    }
+    drawing = null; drawBoard(); analyze();
+  }
+  if (moving) { moving = null; analyze(); }
+});
+addEventListener('keydown', (e) => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && !/INPUT|SELECT/.test(document.activeElement.tagName)) {
+    profile.zones = profile.zones.filter((z) => z.id !== selected); selected = null; renderZones(); drawBoard();
+  }
+});
+
+// ---------- Cartes de zones ----------
+function renderZones() {
+  const el = $('zones');
+  if (!profile.zones.length) { el.innerHTML = '<div class="panel hint" style="grid-column:1/-1">Aucune zone. Trace un rectangle sur le tableau redressé autour du score domicile, puis du score extérieur, du chrono et de la période.</div>'; return; }
+  el.innerHTML = profile.zones.map((z) => {
+    const r = lastResults[z.id] || {};
+    const learnedN = (z.samples || []).length;
+    return `<div class="zone ${z.id === selected ? 'sel' : ''}" data-z="${z.id}" style="--zc:${FIELDS[z.field][1]}">
+      <div class="head"><select data-k="field">${Object.entries(FIELDS).map(([k, v]) => `<option value="${k}" ${k === z.field ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><button data-act="del">Supprimer</button></div>
+      <div class="read">${r.mask ? `<img src="${r.mask}" alt="">` : '<span class="hint" style="margin:0">en attente…</span>'}<div class="val ${r.ok ? '' : 'bad'}">${esc(r.ok ? fmtVal(z, r) : (r.text || '—'))}<small>${r.ok ? 'lu' : 'illisible'}${r.threshold ? ` · seuil ${r.threshold}` : ''}</small></div></div>
+      <div class="opts">
+        <label>Lecture<select data-k="mode"><option value="segments" ${z.mode !== 'learned' ? 'selected' : ''}>Segments LED (auto)</option><option value="learned" ${z.mode === 'learned' ? 'selected' : ''}>Apprentissage (${learnedN})</option></select></label>
+        <label>Couleur des chiffres<select data-k="color">${COLORS.map(([v, n]) => `<option value="${v}" ${String(z.colorUi ?? z.color ?? '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label>Sensibilité <input type="range" min="0" max="100" value="${z.sensitivity ?? 50}" data-k="sensitivity"></label>
+        <label>Fusion des points LED <input type="range" min="0" max="12" value="${Math.round((z.join ?? 0.04) * 100)}" data-k="join"></label>
+      </div>
+      ${z.mode === 'learned' ? learnBlock(z, r) : ''}
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.zone').forEach((card) => drawDigitThumbs(card));
+}
+function fmtVal(z, r) {
+  if (z.field === 'clock' && r.value) { const s = r.value.seconds; return r.value.format === 'tenths' ? s.toFixed(1) : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`; }
+  return r.value ?? r.text;
+}
+function learnBlock(z, r) {
+  const ds = r.digits || [];
+  return `<div class="learn"><span class="hint">Tape la bonne valeur sous chaque chiffre détecté puis « Apprendre ». Répète avec plusieurs valeurs (0 à 9) pendant l’échauffement.</span>
+    <div class="digits">${ds.map((d, i) => `<div class="dg"><canvas width="40" height="60" data-i="${i}"></canvas><input maxlength="1" inputmode="numeric" data-i="${i}" value="${d.digit ?? ''}"></div>`).join('') || '<span class="hint">Aucun chiffre détecté : ajuste la sensibilité.</span>'}</div>
+    <div style="display:flex;gap:8px"><button data-act="learn" class="main">Apprendre</button><button data-act="forget">Tout oublier</button></div></div>`;
+}
+function drawDigitThumbs(card) {
+  const z = profile.zones.find((x) => x.id === card.dataset.z), r = lastResults[z.id];
+  if (!r || !r.mask) return;
+  const img = new Image();
+  img.onload = () => card.querySelectorAll('.dg canvas').forEach((c) => {
+    const d = r.digits[c.dataset.i], ctx = c.getContext('2d');
+    const k = img.width / r.size.w;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 40, 60);
+    ctx.drawImage(img, d.box.x0 * k, d.box.y0 * k, (d.box.x1 - d.box.x0 + 1) * k, (d.box.y1 - d.box.y0 + 1) * k, 4, 4, 32, 52);
+  });
+  img.src = r.mask;
+}
+$('zones').addEventListener('click', (e) => {
+  const card = e.target.closest('.zone'); if (!card) return;
+  const z = profile.zones.find((x) => x.id === card.dataset.z);
+  const act = e.target.closest('[data-act]');
+  if (!act) { if (selected !== z.id) { selected = z.id; drawBoard(); document.querySelectorAll('.zone').forEach((c) => c.classList.toggle('sel', c.dataset.z === z.id)); } return; }
+  if (act.dataset.act === 'del') { profile.zones = profile.zones.filter((x) => x !== z); renderZones(); drawBoard(); }
+  if (act.dataset.act === 'forget') { if (confirm('Oublier tous les chiffres appris pour cette zone ?')) { z.samples = []; analyze(); } }
+  if (act.dataset.act === 'learn') {
+    const r = lastResults[z.id]; let n = 0;
+    card.querySelectorAll('.dg input').forEach((inp) => {
+      const v = inp.value.trim(); if (!/^\d$/.test(v)) return;
+      z.samples = z.samples || []; z.samples.push({ digit: Number(v), f: r.digits[inp.dataset.i].feat }); n++;
+    });
+    if (z.samples && z.samples.length > 300) z.samples = z.samples.slice(-300);
+    msg(n ? `${n} chiffre${n > 1 ? 's' : ''} appris : pense à enregistrer la salle` : 'Tape au moins un chiffre', !n); analyze();
+  }
+});
+$('zones').addEventListener('change', (e) => {
+  const k = e.target.dataset.k; if (!k) return;
+  const z = profile.zones.find((x) => x.id === e.target.closest('.zone').dataset.z);
+  let v = e.target.value;
+  if (k === 'sensitivity') v = Number(v);
+  if (k === 'join') v = Number(v) / 100;
+  if (k === 'mode' && v === 'learned') { const r = lastResults[z.id]; z.shear = r && r.shear ? r.shear : 0; }
+  if (k === 'mode' && v === 'segments') delete z.shear;
+  if (k === 'color') { z.colorUi = v; z.color = v === 'white' ? '' : v; if (v === 'white') z.minBrightness = 200; else delete z.minBrightness; }
+  else z[k] = v;
+  renderZones(); drawBoard(); analyze();
+});
+$('zones').addEventListener('input', (e) => {
+  if (e.target.type !== 'range') return;
+  const z = profile.zones.find((x) => x.id === e.target.closest('.zone').dataset.z);
+  z[e.target.dataset.k] = e.target.dataset.k === 'join' ? Number(e.target.value) / 100 : Number(e.target.value);
+  analyzeSoon();
+});
+
+// ---------- Analyse ----------
+let busy = false, again = false, soonT = null;
+function analyzeSoon() { clearTimeout(soonT); soonT = setTimeout(analyze, 250); }
+async function analyze(quiet) {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const r = await fetch('/api/ocr/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: stripProfile() }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    lastResults = j.results;
+    const img = new Image();
+    img.onload = () => { boardImg = img; cvB.height = Math.round(cvB.width * img.height / img.width); drawBoard(); };
+    img.src = j.board;
+    // on ne redessine pas les cartes pendant qu'on écrit dans un champ d'apprentissage
+    if (!document.activeElement || !document.activeElement.closest('.learn')) renderZones();
+  } catch (e) { if (!quiet) msg(e.message, true); }
+  busy = false;
+  if (again) { again = false; analyze(); }
+}
+setInterval(() => { if ($('live').checked && profile.zones.length && !$('expert').classList.contains('off') && document.visibilityState === 'visible') analyze(true); }, 1500);
+$('bAnalyze').onclick = () => analyze();
+
+TABLO.onState((s) => {
+  const first = !S; S = s;
+  renderProfiles(); renderSources();
+  if (first) {
+    const cur = s.profiles.find((p) => p.id === s.config.ocr.profileId);
+    if (cur) { $('prof').value = cur.id; $('prof').onchange({ target: { value: cur.id }, silent: true }); }
+    grab(true);
+  }
+});
+renderZones(); drawSrc(); drawBoard();
+
+// ================= Assistant en 3 gestes =================
+const W = { step: 1, corners: [], found: [], board: null };
+const ROLE = { home: ['Domicile', '#FF5A6E'], away: ['Extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période', '#2BD97C'], none: ['Ignorer', '#8C9BBE'] };
+function showExpert(on) { document.body.classList.toggle('wizmode', !on); $('expert').classList.toggle('off', !on); $('wiz').classList.toggle('off', on); }
+function wStep(n) {
+  W.step = n;
+  for (let i = 1; i <= 4; i++) $('w' + i).style.display = i === n ? '' : 'none';
+  for (let i = 1; i <= 3; i++) { $('ws' + i).className = i === n ? 'on' : i < n ? 'ok' : ''; }
+  $('w' + n).classList.remove('la'); void $('w' + n).offsetWidth; $('w' + n).classList.add('la'); if (n > 1) scrollTo({ top: 0, behavior: 'smooth' });
+  drawW();
+}
+function fitCanvas(c) { if (srcImg) c.height = Math.round(c.width * srcImg.height / srcImg.width); }
+function drawW() {
+  for (const id of ['cvW1', 'cvW2']) {
+    const c = $(id), x = c.getContext('2d'); fitCanvas(c);
+    x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+    if (srcImg) x.drawImage(srcImg, 0, 0, c.width, c.height);
+    c.parentElement.classList.toggle('vide', !srcImg);
+  }
+  const c = $('cvW2'), x = c.getContext('2d');
+  const pts = W.corners.map(([a, b]) => [a * c.width, b * c.height]);
+  if (pts.length > 1) { x.strokeStyle = '#2E7BFF'; x.lineWidth = 3; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); if (pts.length === 4) x.closePath(); x.stroke(); }
+  if (pts.length === 4) { x.fillStyle = 'rgba(46,123,255,.12)'; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fill(); }
+  pts.forEach(([a, b]) => { x.fillStyle = '#2E7BFF'; x.beginPath(); x.arc(a, b, 12, 0, 7); x.fill(); x.strokeStyle = '#081226'; x.lineWidth = 3; x.stroke(); });
+  const names = ['en haut à gauche', 'en haut à droite', 'en bas à droite', 'en bas à gauche'];
+  $('w2t').textContent = W.corners.length < 4 ? `Touche le coin ${names[W.corners.length]}` : 'Parfait ! Ajuste si besoin';
+  $('wNext2').disabled = W.corners.length < 4;
+  if (W.step === 3 && W.board) {
+    const c3 = $('cvW3'), x3 = c3.getContext('2d');
+    c3.height = Math.round(c3.width * W.board.height / W.board.width);
+    x3.drawImage(W.board, 0, 0, c3.width, c3.height);
+    W.found.forEach((f, i) => {
+      const col = ROLE[f.role][1], z = f.zone;
+      x3.strokeStyle = col; x3.lineWidth = 4; x3.setLineDash(f.role === 'none' ? [8, 6] : []); x3.strokeRect(z.x * c3.width, z.y * c3.height, z.w * c3.width, z.h * c3.height); x3.setLineDash([]);
+      x3.fillStyle = col; x3.font = 'bold 18px Barlow'; const t = `${i + 1} · ${ROLE[f.role][0]}`; const tw = x3.measureText(t).width + 14;
+      x3.fillRect(z.x * c3.width, Math.max(0, z.y * c3.height - 26), tw, 26); x3.fillStyle = '#081226'; x3.fillText(t, z.x * c3.width + 7, Math.max(19, z.y * c3.height - 7));
+    });
+  }
+}
+// ordre automatique des coins : haut-gauche, haut-droit, bas-droit, bas-gauche
+function orderCorners(p) {
+  const s = [...p].sort((a, b) => a[1] - b[1]);
+  const top = s.slice(0, 2).sort((a, b) => a[0] - b[0]), bot = s.slice(2).sort((a, b) => a[0] - b[0]);
+  return [top[0], top[1], bot[1], bot[0]];
+}
+let wDrag = -1;
+$('cvW2').addEventListener('pointerdown', (e) => {
+  const [x, y] = evPos($('cvW2'), e);
+  const i = W.corners.findIndex(([a, b]) => Math.hypot(a - x, (b - y) * 0.56) < 0.03);
+  if (i >= 0) { wDrag = i; $('cvW2').setPointerCapture(e.pointerId); return; }
+  if (W.corners.length < 4) { W.corners.push([x, y]); if (W.corners.length === 4) W.corners = orderCorners(W.corners); drawW(); }
+});
+$('cvW2').addEventListener('pointermove', (e) => { if (wDrag < 0) return; const [x, y] = evPos($('cvW2'), e); W.corners[wDrag] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; drawW(); });
+$('cvW2').addEventListener('pointerup', () => { if (wDrag >= 0) { wDrag = -1; W.corners = orderCorners(W.corners); drawW(); } });
+
+function wSources() {
+  const list = (S.obs.sources || []).filter((n) => !/^(ZAPP LIVE · |TABLO )/.test(n));
+  const cur = S.config.ocr.useTestImage ? '__photo' : S.config.ocr.source;
+  const opts = (S.obs.connected ? '<option value="">— Choisir la caméra du tableau —</option>' : '<option value="">OBS pas connecté</option>') + list.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + '<option value="__photo">Photo chargée</option>';
+  if ($('wSrc').dataset.k !== opts) { $('wSrc').innerHTML = opts; $('wSrc').dataset.k = opts; }
+  if (document.activeElement !== $('wSrc')) $('wSrc').value = cur || '';
+}
+$('wSrc').onchange = (e) => { $('src').value = e.target.value; $('src').onchange({ target: { value: e.target.value } }); setTimeout(() => grab(), 400); };
+$('wPhoto').onchange = async () => { $('photo').files = $('wPhoto').files; await $('photo').onchange(); };
+$('wGrab').onclick = () => grab();
+$('wNext1').onclick = () => { if (!srcImg) return msg('Aucune image du tableau pour l’instant', true); W.corners = []; wStep(2); };
+$('wBack2').onclick = () => wStep(1);
+$('wReset2').onclick = () => { W.corners = []; drawW(); };
+$('wNext2').onclick = async () => {
+  $('wNext2').textContent = 'Je cherche…';
+  try {
+    const r = await fetch('/api/ocr/autodetect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ corners: W.corners }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    W.found = j.found.map((f) => ({ ...f, role: f.guess }));
+    const img = new Image(); img.onload = () => { W.board = img; wStep(3); renderFound(); }; img.src = j.board;
+  } catch (e) { msg(e.message, true); }
+  $('wNext2').textContent = 'Trouver les nombres';
+};
+function fmtFound(f) { if (f.role === 'clock' && f.text.length >= 3) return f.text.slice(0, -2) + ':' + f.text.slice(-2); return f.text; }
+function renderFound() {
+  const n = W.found.length;
+  $('w3t').textContent = n ? `J’ai trouvé ${n} nombre${n > 1 ? 's' : ''}` : 'Je n’ai trouvé aucun nombre';
+  $('w3l').textContent = n ? 'Vérifie juste à quoi correspond chacun : j’ai déjà deviné pour toi.' : 'Vérifie que le tableau est allumé et bien cadré, ou trace les zones à la main en mode expert.';
+  $('found').innerHTML = W.found.map((f, i) => `<div class="fd ${f.role === 'none' ? 'ign' : ''}" style="--fc:${ROLE[f.role][1]}"><div class="v">${esc(fmtFound(f))}</div><div class="q">Nombre ${i + 1} : c’est quoi ?</div><div class="ch">${Object.entries(ROLE).map(([k, v]) => `<button data-i="${i}" data-r="${k}" class="${f.role === k ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>`).join('');
+  drawW();
+}
+$('found').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  const f = W.found[b.dataset.i], r = b.dataset.r;
+  if (r !== 'none') W.found.forEach((o) => { if (o !== f && o.role === r) o.role = 'none'; }); // un rôle = un seul nombre
+  f.role = r; renderFound();
+});
+$('wBack3').onclick = () => wStep(2);
+$('wSave').onclick = () => {
+  const name = $('wName').value.trim(); if (!name) { $('wName').focus(); return msg('Donne un nom à la salle', true); }
+  const zones = W.found.filter((f) => f.role !== 'none').map((f) => ({ id: zid(), field: f.role, ...f.zone, samples: [] }));
+  if (!zones.length) return msg('Choisis au moins un nombre', true);
+  profile = { id: zid() + zid(), name, corners: W.corners, zones };
+  TABLO.cmd('profileSave', { profile: stripProfile() });
+  TABLO.cmd('config', { patch: { ocr: { profileId: profile.id, enabled: true } } });
+  $('pname').value = name; renderZones(); drawSrc(); wStep(4); liveRead();
+};
+let liveT = null;
+async function liveRead() {
+  clearTimeout(liveT); if (W.step !== 4) return;
+  try {
+    const r = await fetch('/api/ocr/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: stripProfile() }) });
+    const j = await r.json();
+    $('live4').innerHTML = profile.zones.map((z) => { const res = j.results[z.id] || {}; return `<div style="--fc:${ROLE[z.field][1]}"><b>${esc(res.ok ? fmtVal(z, res) : '…')}</b><small>${ROLE[z.field][0]}</small></div>`; }).join('');
+  } catch (e) { /* on réessaie */ }
+  liveT = setTimeout(liveRead, 1500);
+}
+$('wFine').onclick = () => { clearTimeout(liveT); showExpert(true); renderProfiles(); analyze(); };
+$('wDone').onclick = () => { clearTimeout(liveT); location.href = '/pc'; };
+$('wExpert').onclick = () => { showExpert(true); analyze(true); };
+$('bWiz').onclick = () => { profile = newProfile(); $('pname').value = ''; showExpert(false); wStep(1); grab(true); };
+setInterval(() => { if (!$('wiz').classList.contains('off') && W.step <= 2) drawW(); }, 700);
+TABLO.onState(() => wSources());
+showExpert(false); wStep(1);
+</script>
+</body>
+</html>

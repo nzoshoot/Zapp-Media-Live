@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Zapp Media Live — Habillage</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+  :root {
+    /* Charte Zapp Media : marine, bleu électrique, jaune éclair */
+    --navy: #081226; --navy2: #0D1A33; --navy3: #11203F; --accent: #2E7BFF; --yellow: #FFD43B; --white: #F4F7FF;
+    --home: #2E7BFF; --away: #FFD43B; --u: 1px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow: hidden; }
+  body { width: 1920px; height: 1080px; position: relative; font-family: 'Barlow Condensed', sans-serif; color: var(--white); -webkit-font-smoothing: antialiased; }
+  body.vertical { width: 1080px; height: 1920px; }
+  body.preview { background: #444 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="20" height="20" fill="%23555"/><rect x="20" y="20" width="20" height="20" fill="%23555"/></svg>'); }
+
+  /* ---------- Barre compacte ---------- */
+  .bar { position: absolute; left: 64px; top: 52px; display: flex; flex-direction: column; transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
+  body.vertical .bar { left: 50%; top: 96px; transform: translateX(-50%); }
+  .bar.off { opacity: 0; transform: translateY(-24px); }
+  body.vertical .bar.off { transform: translate(-50%, -24px); }
+  .row { display: flex; height: 64px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.35)); }
+  .brand { width: 76px; background: var(--navy); display: flex; align-items: center; justify-content: center; }
+  .brand svg { width: 46px; height: auto; fill: var(--accent); }
+  body.vertical .row .brand { width: 84px; }
+  .team { display: flex; align-items: center; background: var(--navy); height: 100%; position: relative; }
+  .team .stripe { width: 8px; height: 100%; background: var(--c); }
+  .team .logo { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: var(--navy2); }
+  .team .logo img { max-width: 48px; max-height: 48px; object-fit: contain; }
+  .team .logo .ini { width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: var(--navy); font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .team .name { font-weight: 700; font-size: 34px; letter-spacing: 1.5px; padding: 0 18px; min-width: 104px; text-align: center; text-transform: uppercase; }
+  .score { background: var(--navy3); min-width: 76px; padding: 0 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 46px; font-variant-numeric: tabular-nums; }
+  .team.away { flex-direction: row-reverse; }
+  .mid { width: 14px; background: var(--navy3); display: flex; align-items: center; justify-content: center; }
+  .mid::after { content: ''; width: 2px; height: 26px; background: rgba(244,247,255,.28); }
+  .clockbox { display: flex; align-items: stretch; height: 100%; }
+  .clock { background: var(--accent); color: #fff; font-weight: 800; font-size: 44px; min-width: 132px; padding: 0 18px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+  .period { background: var(--navy); color: var(--yellow); font-weight: 700; font-size: 26px; padding: 0 34px 0 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); display: flex; align-items: center; letter-spacing: 1px; white-space: nowrap; }
+  .clockbox.noclock .clock { display: none; }
+  body.vertical .row { height: 72px; }
+  .sponsor-strip { align-self: flex-start; margin-top: 0; height: 40px; background: rgba(244,247,255,.96); color: var(--navy); display: flex; align-items: center; gap: 12px; padding: 0 14px 0 12px; overflow: hidden; transition: opacity .4s; }
+  body.vertical .sponsor-strip { align-self: center; }
+  .sponsor-strip.hide { display: none; }
+  .sponsor-strip .lbl { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; opacity: .6; }
+  .sponsor-strip .sp { height: 40px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 22px; transition: opacity .35s ease; }
+  .sponsor-strip .sp img { height: 30px; width: auto; max-width: 170px; object-fit: contain; }
+  .sponsor-strip .sp.fade { opacity: 0; }
+
+  /* ---------- Écran au centre (mi-temps / fin) ---------- */
+  .full { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 48%, rgba(5,12,26,.64) 30%, rgba(5,12,26,.42) 85%); transition: opacity .5s ease; } /* le terrain reste visible derrière, assombri */
+  .full.off { opacity: 0; }
+  .card { width: 1180px; display: flex; flex-direction: column; align-items: center; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+  .full.off .card { transform: scale(.96) translateY(16px); }
+  body.vertical .card { width: 940px; }
+  .fbrand { height: 120px; margin-bottom: 34px; filter: drop-shadow(0 2px 14px rgba(5,12,26,.55)); }
+  body.vertical .fbrand { height: 140px; }
+  .tag { background: var(--yellow); color: var(--navy); clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding-left: 40px !important; padding-right: 40px !important; font-weight: 800; font-size: 34px; letter-spacing: 6px; padding: 6px 28px 4px; text-transform: uppercase; }
+  .duel { margin-top: 36px; width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; background: var(--navy); border-top: 6px solid var(--accent); }
+  body.vertical .duel { grid-template-columns: 1fr; }
+  .fteam { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 44px 24px 36px; gap: 18px; position: relative; }
+  .fteam::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--c); }
+  .fteam .flogo { width: 150px; height: 150px; display: flex; align-items: center; justify-content: center; }
+  .fteam .flogo img { max-width: 150px; max-height: 150px; object-fit: contain; }
+  .fteam .flogo .ini { width: 130px; height: 130px; border-radius: 50%; background: var(--c); color: var(--navy); font-weight: 800; font-size: 52px; display: flex; align-items: center; justify-content: center; }
+  .fteam .fname { font-weight: 700; font-size: 40px; letter-spacing: 1px; text-transform: uppercase; text-align: center; line-height: 1.05; }
+  .fscore { display: flex; align-items: center; gap: 26px; padding: 0 30px; font-weight: 800; font-size: 150px; font-variant-numeric: tabular-nums; line-height: 1; }
+  .fscore .sep { color: var(--yellow); font-size: 90px; }
+  body.vertical .fscore { padding: 18px 0 24px; order: 0; justify-content: center; }
+  body.vertical .fteam.away { order: 1; }
+  .fmeta { margin-top: 18px; font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 2px 12px rgba(5,12,26,.9); }
+  .fsponsor { margin-top: 34px; display: flex; align-items: center; gap: 24px; background: rgba(244,247,255,.97); color: var(--navy); padding: 16px 34px; }
+  .fsponsor.hide { display: none; }
+  .fsponsor .lbl { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 2.4px; text-transform: uppercase; opacity: .6; }
+  .fsponsor img { height: 84px; width: auto; max-width: 360px; object-fit: contain; }
+  .fsponsor .nm { font-weight: 800; font-size: 40px; }
+
+  /* ---------- Bandeau sponsor ---------- */
+  .banner { position: absolute; left: 50%; bottom: 84px; transform: translate(-50%, 0); display: flex; align-items: stretch; height: 112px; filter: drop-shadow(0 10px 30px rgba(0,0,0,.4)); transition: opacity .45s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
+  body.vertical .banner { bottom: 260px; }
+  body:not(.vertical) .full:not(.off) ~ .banner { bottom: 40px; } /* sous « Présenté par » */
+  .banner.off { opacity: 0; transform: translate(-50%, 40px); }
+  .banner .side { background: var(--accent); color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0 26px; font-weight: 800; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; line-height: 1.1; }
+  .banner .main { background: var(--white); color: var(--navy); display: flex; align-items: center; gap: 24px; padding: 0 40px; min-width: 420px; }
+  .banner .main img { height: 80px; width: auto; max-width: 340px; object-fit: contain; }
+  .banner .main .nm { font-weight: 800; font-size: 44px; }
+
+  /* ---------- Nouvelle période, 6 s ---------- */
+  .ann { position: absolute; left: 50%; bottom: 84px; transform: translate(-50%, 0); display: flex; align-items: center; background: var(--navy); color: var(--white); font-weight: 800; font-size: 64px; line-height: 1; letter-spacing: 3px; text-transform: uppercase; white-space: nowrap; padding: 24px 70px 24px 46px; border-left: 18px solid var(--yellow); clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); transition: opacity .35s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
+  .ann.off { opacity: 0; transform: translate(-50%, 40px); } body.vertical .ann { bottom: 430px; }
+  /* ---------- Interview : nom de la personne ---------- */
+  .itw { position: absolute; left: 64px; bottom: 76px; display: flex; flex-direction: column; align-items: flex-start; max-width: 1300px; filter: drop-shadow(0 10px 30px rgba(0,0,0,.45)); transition: opacity .35s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
+  .itw.off { opacity: 0; transform: translateX(-70px); }
+  .itw .tag { background: var(--yellow); color: var(--navy); font-weight: 800; font-size: 34px; letter-spacing: 6px; line-height: 1; padding: 11px 38px 10px 24px; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+  .itw .box { display: flex; align-items: stretch; background: var(--navy); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%); }
+  .itw .zm { width: 124px; flex: none; background: var(--accent); display: flex; align-items: center; justify-content: center; } .itw .zm svg { width: 72px; fill: #fff; }
+  .itw .who { padding: 18px 64px 20px 32px; min-width: 420px; } .itw .n { font-weight: 800; font-size: 76px; line-height: 1; color: var(--white); text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+  .itw .r { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 32px; line-height: 1.2; margin-top: 8px; color: #BFD3FF; } .itw .r:empty { display: none; }
+  .itw.long .n { font-size: 58px; } .itw.xlong .n { font-size: 46px; }
+  body.vertical .itw { left: 50px; bottom: 430px; max-width: 980px; } body.vertical .itw .n { font-size: 62px; } body.vertical .itw.long .n { font-size: 46px; } body.vertical .itw.xlong .n { font-size: 36px; }
+  body.itwon .banner { bottom: 330px; } body.vertical.itwon .banner { bottom: 700px; } /* le bandeau partenaire passe au-dessus du nom */
+
+  /* Ta signature (@) : collée à la barre, visible sur le direct et sur chaque clip */
+  .sub { display: flex; align-items: stretch; align-self: flex-start; }
+  body.vertical .sub { align-self: center; }
+  .handle { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 19px; letter-spacing: .3px; white-space: nowrap; }
+  .handle.hide { display: none; }
+  .handle svg { width: 18px; height: 18px; color: var(--yellow); flex: none; }
+  .fhandle { margin-top: 22px; display: flex; align-items: center; gap: 12px; font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 30px; color: var(--white); }
+  .fhandle svg { width: 30px; height: 30px; color: var(--yellow); }
+  .fhandle.hide { display: none; }
+  .lost { position: absolute; left: 8px; bottom: 8px; width: 10px; height: 10px; border-radius: 50%; background: #ff3b3b; display: none; }
+  body.preview .lost.on { display: block; }
+  /* Badge pendant la lecture */
+  .rbadge { position: absolute; left: 64px; top: 52px; display: flex; align-items: stretch; height: 64px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
+  .rbadge.on { opacity: 1; transform: none; }
+  .rbadge .zm { width: 76px; background: var(--navy); display: flex; align-items: center; justify-content: center; }
+  .rbadge .zm svg { width: 46px; height: auto; fill: var(--accent); }
+  .rbadge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 38px; letter-spacing: 4px; padding: 0 24px; display: flex; align-items: center; gap: 14px; }
+  .rbadge .lbl i { width: 14px; height: 14px; border-radius: 50%; background: var(--yellow); animation: blink 1s infinite; }
+  .rbadge .sc { background: var(--navy); font-weight: 700; font-size: 32px; padding: 0 40px 0 22px; display: flex; align-items: center; gap: 12px; letter-spacing: 1px; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+  .rbadge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 22px; padding: 0 18px; display: flex; align-items: center; margin-left: -12px; }
+  .rbadge .hd:empty { display: none; }
+  .rbadge .sc b { font-weight: 800; font-size: 38px; font-variant-numeric: tabular-nums; }
+  .rbar { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--yellow); width: 0; }
+  @keyframes blink { 50% { opacity: .2; } }
+  /* pendant l'action, seul l'habillage du replay reste */
+  body.rp .bar, body.rp .full, body.rp .banner, body.rp .ann, body.rp .itw { display: none; }
+</style>
+</head>
+<body>
+  <div class="bar off" id="bar">
+    <div class="row">
+      <div class="brand"><svg viewBox="0 0 786 714"><path d="M634.5 0.0 L36.6 0.0 L109.9 88.0 L446.7 88.0 L327.5 230.9 L390.0 293.4 Z M187.9 536.0 L274.3 432.3 L211.8 369.8 L-0.0 624.0 L466.0 624.0 L378.0 536.0 Z M785.5 714.0 L785.5 182.0 L499.6 468.0 L213.6 182.0 L213.6 306.5 L499.6 592.5 L697.5 394.5 L697.5 714.0 Z"/></svg></div>
+      <div class="team home" id="tHome"><div class="stripe"></div><div class="logo"></div><div class="name"></div><div class="score"></div></div>
+      <div class="mid"></div><div class="team away" id="tAway"><div class="stripe"></div><div class="logo"></div><div class="name"></div><div class="score"></div></div>
+      <div class="clockbox" id="clockbox"><div class="clock" id="clock">0:00</div><div class="period" id="period"></div></div>
+    </div>
+    <div class="sub"><div class="sponsor-strip hide" id="strip"><span class="lbl">Présenté par</span><div class="sp" id="sp"></div></div><div class="handle hide" id="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg><span></span></div></div>
+  </div>
+
+  <div class="full off" id="full">
+    <div class="card">
+      <img class="fbrand" src="/marque/logo-horizontal.svg" alt="Zapp Media Live">
+      <div class="tag" id="fTag">MI-TEMPS</div>
+      <div class="duel">
+        <div class="fteam home" id="fHome"><div class="flogo"></div><div class="fname"></div></div>
+        <div class="fscore"><span id="fsH">0</span><span class="sep">–</span><span id="fsA">0</span></div>
+        <div class="fteam away" id="fAway"><div class="flogo"></div><div class="fname"></div></div>
+      </div>
+      <div class="fmeta" id="fMeta"></div>
+      <div class="fhandle hide" id="fSig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg><span></span></div>
+      <div class="fsponsor hide" id="fSponsor"><span class="lbl">Présenté par</span><img alt=""><span class="nm"></span></div>
+    </div>
+  </div>
+
+  <div class="banner off" id="banner"><div class="side">Partenaire<br>officiel</div><div class="main"><img alt=""><span class="nm"></span></div></div>
+  <div class="ann off" id="ann"></div>
+  <div class="itw off" id="itw"><div class="tag">INTERVIEW</div><div class="box"><div class="zm"><svg viewBox="0 0 786 714"><path d="M634.5 0.0 L36.6 0.0 L109.9 88.0 L446.7 88.0 L327.5 230.9 L390.0 293.4 Z M187.9 536.0 L274.3 432.3 L211.8 369.8 L-0.0 624.0 L466.0 624.0 L378.0 536.0 Z M785.5 714.0 L785.5 182.0 L499.6 468.0 L213.6 182.0 L213.6 306.5 L499.6 592.5 L697.5 394.5 L697.5 714.0 Z"/></svg></div><div class="who"><div class="n" id="itN"></div><div class="r" id="itR"></div></div></div></div>
+  <div class="rbadge" id="rbadge"><div class="zm"><svg viewBox="0 0 786 714"><path d="M634.5 0.0 L36.6 0.0 L109.9 88.0 L446.7 88.0 L327.5 230.9 L390.0 293.4 Z M187.9 536.0 L274.3 432.3 L211.8 369.8 L-0.0 624.0 L466.0 624.0 L378.0 536.0 Z M785.5 714.0 L785.5 182.0 L499.6 468.0 L213.6 182.0 L213.6 306.5 L499.6 592.5 L697.5 394.5 L697.5 714.0 Z"/></svg></div><div class="lbl"><i></i><span id="rLbl">REPLAY</span></div><div class="sc" id="rSc"></div><div class="hd" id="rHd"></div></div>
+  <div class="rbar" id="rBar"></div>
+  <div class="lost" id="lost"></div>
+
+<script src="/js/client.js"></script>
+<script src="/js/wipe.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const vertical = location.pathname.includes('vertical');
+  document.body.classList.toggle('vertical', vertical);
+  if (new URLSearchParams(location.search).has('apercu')) document.body.classList.add('preview');
+
+  // Mise à l'échelle si la source navigateur OBS n'a pas la taille prévue
+  function fit() {
+    const W = vertical ? 1080 : 1920, H = vertical ? 1920 : 1080;
+    const k = Math.min(innerWidth / W, innerHeight / H);
+    document.body.style.transformOrigin = '0 0';
+    document.body.style.transform = Math.abs(k - 1) > 0.01 ? `scale(${k})` : '';
+  }
+  addEventListener('resize', fit); fit();
+
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function initials(t) { return esc([...(t.short || t.name || '?')].slice(0, 3).join('')); }
+  function logoHtml(t, big) {
+    return t.logo ? `<img src="${esc(t.logo)}" alt="" data-fb="${initials(t)}" data-fbc="ini">` : `<div class="ini">${initials(t)}</div>`;
+  }
+  // logo introuvable (fichier supprimé) : on affiche le nom ou les initiales, jamais un carré vide
+  document.addEventListener('error', (e) => {
+    const img = e.target; if (!img || img.tagName !== 'IMG') return;
+    if (img.dataset.fb !== undefined) { const d = document.createElement(img.dataset.fbc ? 'div' : 'span'); if (img.dataset.fbc) d.className = img.dataset.fbc; d.textContent = img.dataset.fb; img.replaceWith(d); }
+    else if (img.dataset.nm) { img.style.display = 'none'; const nm = img.parentNode.querySelector('.nm'); if (nm) nm.textContent = img.dataset.nm; }
+  }, true);
+  function setText(el, v) { if (el.textContent !== String(v)) el.textContent = v; }
+  function setHtml(el, v) { if (el.dataset.h !== v) { el.innerHTML = v; el.dataset.h = v; } }
+
+  // Volet replay par-dessus le direct (jamais sur la version verticale, qui a ses propres scènes).
+  // La même page sert dans la scène replay : elle couvre, montre l'action avec son badge, couvre, puis rend le direct.
+  const wipe = vertical ? null : zappWipe(false);
+  if (wipe) TABLO.onStatus((ok) => { if (!ok) setTimeout(() => { if (!TABLO.connected) wipe.set(false); }, 1500); }); // appli fermée : ne jamais cacher le direct
+  let st = null;
+  function renderTeam(el, t) {
+    el.style.setProperty('--c', t.color || '#2E7BFF');
+    setHtml(el.querySelector('.logo'), logoHtml(t));
+    setText(el.querySelector('.name'), t.short || t.name);
+    setText(el.querySelector('.score'), t.score);
+  }
+  function renderFull(el, t) {
+    el.style.setProperty('--c', t.color || '#2E7BFF');
+    setHtml(el.querySelector('.flogo'), logoHtml(t, true));
+    setText(el.querySelector('.fname'), t.name);
+  }
+
+  // Rotation des sponsors dans la barre
+  // Le logo affiché dépend de l'heure du PC : l'appli sait ainsi exactement qui est à l'image (bilans partenaires)
+  let spId = null, spKey = '';
+  function activeSponsors() { return (st.sponsors || []).filter((s) => s.active !== false); }
+  function showSponsor() {
+    const list = activeSponsors(), el = $('sp');
+    $('strip').classList.toggle('hide', !list.length);
+    if (!list.length) return;
+    const s = list[Math.floor(TABLO.now() / ((st.config.sponsorInterval || 8) * 1000)) % list.length];
+    if (s.id === spId) return; spId = s.id;
+    el.classList.add('fade');
+    setTimeout(() => {
+      el.innerHTML = s.logo ? `<img src="${esc(s.logo)}" alt="" data-fb="${esc(s.name)}">` : `<span>${esc(s.name)}</span>`;
+      el.classList.remove('fade');
+    }, 350);
+  }
+  setInterval(() => { if (st) showSponsor(); }, 250);
+
+  TABLO.onState((s) => {
+    st = s;
+    const m = s.match;
+    if (wipe) { const p = s.playback || {}; wipe.text(p); wipe.set(p.kind === 'replay' && ['in', 'out', 'back'].includes(p.phase), p.phase === 'in' || p.phase === 'out');
+      const act = p.kind === 'replay' && p.phase === 'play';
+      document.body.classList.toggle('rp', act || (p.kind === 'replay' && p.phase === 'out'));
+      $('rbadge').classList.toggle('on', act);
+      if (act) { setText($('rLbl'), p.label || 'REPLAY'); setText($('rHd'), (s.config.signature || '').trim()); setHtml($('rSc'), `${esc(m.home.short)} <b>${m.home.score}</b> – <b>${m.away.score}</b> ${esc(m.away.short)}`); }
+    }
+    renderTeam($('tHome'), m.home); renderTeam($('tAway'), m.away);
+    renderFull($('fHome'), m.home); renderFull($('fAway'), m.away);
+    setText($('fsH'), m.home.score); setText($('fsA'), m.away.score);
+    setText($('period'), s.periodText);
+    $('clockbox').classList.toggle('noclock', s.sports[m.sport].direction === 'none');
+    setText($('fTag'), m.overlay.label || 'MI-TEMPS');
+    setText($('fMeta'), `${s.sports[m.sport].name} · ${s.periodText}`);
+    $('bar').classList.toggle('off', m.overlay.mode !== 'bar' || !!s.interview); // pendant une interview, le score laisse la place ; il revient dès que le nom est retiré
+    $('full').classList.toggle('off', m.overlay.mode !== 'full');
+    const sig = (s.config.signature || '').trim();
+    for (const id of ['sig', 'fSig']) { $(id).classList.toggle('hide', !sig); setText($(id).querySelector('span'), sig); }
+
+    const main = s.sponsors.find((x) => x.main && x.active !== false);
+    const fs = $('fSponsor');
+    fs.classList.toggle('hide', !main);
+    if (main) {
+      sponsorLogo(fs, main);
+    }
+    const key = activeSponsors().map((x) => x.id + x.logo + x.name).join('|');
+    if (key !== spKey) { spKey = key; spId = null; showSponsor(); }
+    renderAnnounce();
+    const it = s.playback && s.playback.kind ? null : s.interview; // caché pendant un replay ou une pub, revient après
+    if (it) { setText($('itN'), it.name); setText($('itR'), it.role); }
+    const L = it ? it.name.length : 0;
+    if (it) $('itw').className = 'itw' + (L > 28 ? ' xlong' : L > 20 ? ' long' : ''); else $('itw').classList.add('off');
+    document.body.classList.toggle('itwon', !!it);
+    renderBanner();
+  });
+
+  let annTimer = null;
+  function renderAnnounce() {
+    const a = st.match.announce, on = !!a && a.until > TABLO.now() && !st.interview && !(st.match.banner.until > TABLO.now()) && st.match.overlay.mode === 'bar';
+    if (on) setText($('ann'), a.text);
+    $('ann').classList.toggle('off', !on);
+    clearTimeout(annTimer); if (on) annTimer = setTimeout(renderAnnounce, a.until - TABLO.now() + 50);
+  }
+  // seulement quand le partenaire change : sinon le nom affiché à la place d'un logo introuvable serait effacé au point suivant
+  function sponsorLogo(box, s) {
+    const key = JSON.stringify([s.id, s.logo, s.name]); if (box.dataset.k === key) return; box.dataset.k = key;
+    const img = box.querySelector('img'); img.dataset.nm = s.name; img.style.display = s.logo ? '' : 'none'; if (s.logo) img.src = s.logo;
+    setText(box.querySelector('.nm'), s.logo ? '' : s.name);
+  }
+  let bannerTimer = null;
+  function renderBanner() {
+    const b = st.match.banner, sp = st.sponsors.find((x) => x.id === b.sponsorId);
+    const on = sp && b.until > TABLO.now();
+    const el = $('banner');
+    if (sp) {
+      sponsorLogo(el, sp);
+    }
+    el.classList.toggle('off', !on);
+    clearTimeout(bannerTimer);
+    if (on) bannerTimer = setTimeout(renderBanner, b.until - TABLO.now() + 50);
+  }
+
+  function tick() {
+    if (st) {
+      const p = st.playback || {}, act = wipe && p.kind === 'replay' && p.phase === 'play' && p.endsAt;
+      $('rBar').style.width = act ? `${Math.max(0, Math.min(100, 100 - ((p.endsAt - TABLO.now()) / Math.max(1, p.endsAt - (p.playAt || p.startedAt))) * 100))}%` : '0';
+      const sp = st.sports[st.match.sport];
+      setText($('clock'), TABLO.formatClock(TABLO.clockSeconds(st), sp.direction, st.match.clock.format));
+    }
+    setTimeout(tick, 50);
+  }
+  tick();
+  TABLO.onStatus((ok) => $('lost').classList.toggle('on', !ok));
+</script>
+</body>
+</html>

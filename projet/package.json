@@ -1,0 +1,32 @@
+{
+  "name": "zapp-media-live",
+  "version": "1.0.0",
+  "description": "Zapp Media Live — direct sport multicaméra pour OBS (score auto, replays, clips)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node test/synthetic.js && node test/photo.js && node test/learned.js && node test/clock-sync.js && node test/playback.js && node test/setup.js && node test/resilience.js && node test/courses.js && node test/bilans.js && node test/cameras.js && node test/direct.js && node test/ouverture.js && node test/ordinateur.js && node test/volet.js && node test/maj.js && node test/selection.js && node test/pages.js && node test/solidite.js && node test/gestes.js",
+    "build:win": "pkg . --targets node22-win-x64 --output dist/ZappMediaLive.exe --compress GZip --no-bytecode --public-packages \"*\" --public",
+    "test:ui": "node test/ui.js"
+  },
+  "dependencies": {
+    "jpeg-js": "^0.4.4",
+    "node-forge": "^1.4.5",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  },
+  "bin": "src/main.js",
+  "private": true,
+  "pkg": {
+    "assets": [
+      "public/**/*",
+      "assets/**/*"
+    ],
+    "scripts": [
+      "src/**/*.js"
+    ]
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.27.0"
+  }
+}

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zapp Media Live — Poste PC</title>
+<link rel="icon" href="/zapp-onglet.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  body { padding: 24px 32px 48px; }
+  .wrap { max-width: 1680px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; } header img { height: 34px; max-width: 100%; display: block; } header p { margin-left: auto; color: var(--mute); font-size: 15px; }
+  .grid { display: grid; grid-template-columns: minmax(400px, 31%) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .card > h2 { font-size: 25px; margin-bottom: 14px; } .tete { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; } .tete h2 { font-size: 25px; } .tete button { height: 40px; font-size: 14px; padding: 0 16px; }
+
+  /* Où on en est : quatre segments en biais, comme le logo */
+  .etat { padding: 0; overflow: hidden; } .hero { padding: 24px 22px 20px; } .hero h1 { font-size: 40px; } .hero p { color: var(--mute); margin-top: 5px; }
+  .prog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 18px; } .prog i { height: 13px; background: var(--s2); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); position: relative; overflow: hidden; } .prog i::after { content: ''; position: absolute; inset: 0; background: var(--green); transform: translateX(-101%); transition: transform .8s var(--out); } .prog i.ok::after { transform: none; } .prog i:nth-child(2)::after { transition-delay: .07s; } .prog i:nth-child(3)::after { transition-delay: .14s; } .prog i:nth-child(4)::after { transition-delay: .21s; }
+  .step { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 15px 22px; border-top: 1px solid var(--line); transition: background-color .3s; } .step.now { background: var(--s2); } .step.now .num { background: var(--accent); }
+  .step b.t { display: block; font-size: 17px; line-height: 1.25; } .step small { display: block; color: var(--mute); font-size: 14px; line-height: 1.42; margin-top: 2px; } .step.now small { color: #C3CEE8; } .step small b { color: var(--white); font-weight: 700; }
+  .step > :nth-child(3):empty { display: none; } .step > :nth-child(2):has(+ :empty) { grid-column: 2 / 4; } .step .btn, .step button { height: 42px; font-size: 14px; padding: 0 16px; } .step.now button { background: var(--accent); }
+  .step .more { grid-column: 1 / 4; margin-top: 12px; } .step.done .more { margin-top: 0; padding-left: 52px; } .step.done details[open] { margin-bottom: 8px; } .step.done .qrbox { margin-top: 10px; }
+  .qrbox { display: flex; gap: 18px; align-items: center; } .qr { flex: none; padding: 11px; border-radius: 14px; background: #fff; } .qr img { width: 158px; height: 158px; display: block; image-rendering: pixelated; } .qrbox > div:last-child { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .qrbox ol { padding-left: 18px; font-size: 14.5px; line-height: 1.5; color: #C3CEE8; } .qrbox li { padding: 1px 0; } .qrbox ol b { color: var(--white); } .url { margin-top: 8px; font-weight: 700; font-size: 16px; color: #8DB8FF; user-select: all; } .qrbox .hint { margin-top: 5px; font-size: 13.5px; line-height: 1.4; color: #B4C0DC; }
+  .alt { margin-top: 12px; font-size: 13.5px; color: #B4C0DC; } .alt div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; } .alt button { height: 34px !important; padding: 0 12px !important; font-size: 13.5px; background: var(--s3) !important; } .alt button.on { background: var(--accent) !important; }
+
+  /* Aperçu */
+  .colonne { display: grid; gap: 22px; } .rang { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 22px; align-items: start; }
+  .stage, .vert { position: relative; overflow: hidden; border-radius: var(--r); background: linear-gradient(180deg, #26324A 0 43%, #1C2639 43% 44%, #BC884E 44%); } .stage { aspect-ratio: 16 / 9; } .vert { aspect-ratio: 9 / 16; }
+  .court { position: absolute; left: 7%; right: 7%; top: 57%; bottom: -46%; border: 3px solid rgba(255,255,255,.55); border-radius: 50% 50% 0 0; } .court::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: 0; border-left: 3px solid rgba(255,255,255,.55); }
+  iframe { position: absolute; left: 0; top: 0; border: 0; color-scheme: light; transform-origin: 0 0; background: transparent; z-index: 2; pointer-events: none; } .stage .tag { position: absolute; left: 16px; bottom: 16px; z-index: 3; }
+
+  /* Pubs, clips, bilans */
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 124px; padding: 20px; border-radius: var(--rb); background: var(--navy); border: 2px dashed var(--s3); color: var(--mute); text-align: center; cursor: pointer; transition: border-color .2s, background-color .2s; } .drop b { color: var(--white); font: 800 23px/1.1 'Barlow Condensed'; } .drop:hover, .drop.over { border-color: var(--accent); background: #0A1A3A; } .drop input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+  .envoi { height: 6px; margin-top: 12px; border-radius: 9px; background: var(--s2); overflow: hidden; display: none; } .envoi.on { display: block; } .envoi i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .3s; } #uplog { font-size: 14px; margin-top: 8px; } #uplog:empty { display: none; }
+  .adl { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; margin-top: 14px; } .adl:empty, .cl:empty { display: none; } .adc { border-radius: var(--rb); overflow: hidden; background: var(--s2); } .adc .th { aspect-ratio: 16 / 9; background: var(--s3) center / cover; } .adc .in { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; font-size: 14px; font-weight: 600; } .adc .in span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .adc button { height: 34px; padding: 0 12px; font-size: 13px; background: var(--s3); }
+  details.main { margin-top: 14px; } .copie { display: flex; align-items: center; gap: 12px; margin-top: 10px; } .copie code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #8DB8FF; font: 600 14.5px 'Barlow'; } .copie button { height: 38px; font-size: 14px; padding: 0 15px; } .tip { font-size: 14.5px; line-height: 1.5; }
+  .cl { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; margin-top: 14px; } .clc { position: relative; aspect-ratio: 9 / 16; border-radius: var(--rb); overflow: hidden; background: var(--s2) center / cover; color: var(--white); text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; transition: transform .4s var(--pop); } a.clc[href]:hover { transform: translateY(-4px); } .clc div { position: absolute; inset: auto 0 0; padding: 34px 11px 10px; background: linear-gradient(transparent, rgba(3,8,18,.92)); font-weight: 500; font-size: 12.5px; line-height: 1.3; } .clc b { display: block; font-size: 14px; font-weight: 700; } .clc em { font-style: normal; color: #FF97A2; } .clc.fait { color: var(--mute); }
+  .bil { padding: 14px 0; border-top: 1px solid var(--line); } .bil:first-child { border: 0; } .bil > b { font: 800 21px/1 'Barlow Condensed'; } .bil > span { color: var(--mute); font-size: 14px; margin-left: 8px; } .bil div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .bil button { height: 40px; padding: 0 15px; font-size: 14px; } .bil svg { width: 16px; height: 16px; color: #8DB8FF; }
+  @media (max-width: 1180px) { header p { display: none; } header .btn { margin-left: auto; } }
+  @media (max-width: 1020px) { body { padding: 18px 16px 40px; } .grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 620px) { .rang { grid-template-columns: minmax(0, 1fr); } .vert { max-width: 220px; } .qrbox { flex-direction: column; align-items: flex-start; } header { flex-wrap: wrap; gap: 14px; } header .btn { margin: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<div class="coupee" id="coupee" role="status">Zapp Media Live ne répond plus. Relance l’appli sur ce PC : cette page revient toute seule.</div>
+<div class="wrap">
+<header>
+  <img src="/marque/logo-ligne.svg" alt="Zapp Media Live">
+  <p>Laisse la fenêtre noire de Zapp Media Live ouverte pendant le direct.</p>
+  <a class="btn go" id="pilot" href="/">Piloter depuis cet ordinateur</a>
+</header>
+<div class="grid vient">
+  <div class="card etat">
+    <div class="hero"><h1 id="heroT">On prépare ton direct</h1><p id="heroS">Chaque étape passe au vert toute seule.</p><div class="prog" id="prog" role="img"><i></i><i></i><i></i><i></i></div></div>
+    <div id="steps"><div class="step"></div><div class="step"></div><div class="step"></div><div class="step"></div><div class="step opt"></div></div>
+  </div>
+  <div class="colonne">
+    <div class="stage" id="stage"><div class="court"></div><iframe id="ifH" width="1920" height="1080" src="/overlay" title="Aperçu du direct" tabindex="-1"></iframe><span class="tag">Vu par tes spectateurs</span></div>
+    <div class="rang">
+      <div class="colonne">
+        <div class="card">
+          <h2>Pubs de tes partenaires</h2>
+          <label class="drop" id="drop"><b>Glisse tes spots ici</b>Vidéo MP4 ou MOV, image JPG ou PNG. Un clic ouvre tes dossiers.<input type="file" id="adFiles" accept="video/*,image/*" multiple></label>
+          <div class="envoi" id="envoi"><i></i></div><div id="uplog" class="tip" role="status"></div>
+          <div class="adl" id="adl"></div>
+          <details class="main"><summary>Ajouter l’habillage à la main (si besoin)</summary>
+            <div class="copie"><code id="l1"></code><button data-copy="l1">Copier</button></div>
+            <div class="copie"><code id="l2"></code><button data-copy="l2">Copier</button></div>
+            <p class="tip" style="margin-top:10px">Dans OBS : Sources, puis +, puis Navigateur. Colle le lien, en 1920 × 1080 (ou 1080 × 1920 pour le vertical).</p>
+          </details>
+        </div>
+        <div class="card">
+          <h2>Bilans pour tes partenaires</h2>
+          <p class="tip" id="bilanTip"></p>
+          <div id="bilans"></div>
+        </div>
+      </div>
+      <div><div class="vert" id="vert"><iframe id="ifV" width="1080" height="1920" src="/overlay/vertical" title="Aperçu vertical" tabindex="-1"></iframe></div><p class="tip" style="text-align:center;margin-top:10px">Version verticale<br>TikTok et Reels</p></div>
+    </div>
+    <div class="card">
+      <div class="tete"><h2>Clips verticaux pour tes réseaux</h2><button id="openClips">Ouvrir le dossier</button></div>
+      <p class="tip" id="clipTip"></p>
+      <div class="cl" id="cl"></div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="/js/client.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const put = (el, html) => { if (el._h === html) return false; el._h = html; el.innerHTML = html; return true; }; // on ne réécrit que ce qui change : jamais un bouton sous le clic
+  const COCHE = '<svg viewBox="0 0 24 24"><path d="M20 6.5 9.5 17 4 11.5"/></svg>', FLECHE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+  let info = { links: [] }, S = null, pick = 0, toastT = 0;
+  function toast(t, k = '') { const e = $('toast'); e.textContent = t; e.className = 'toast on ' + k; clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), k === 'err' ? 6000 : 3200); }
+  const readInfo = () => fetch('/api/info').then((r) => r.json()).then((i) => { info = i; if (pick >= info.links.length) pick = 0; render(); }).catch(() => {});
+  readInfo(); setInterval(readInfo, 15000); // le PC change de Wi-Fi : le QR code suit
+  const base = `http://localhost:${location.port}`;
+  $('l1').textContent = base + '/overlay'; $('l2').textContent = base + '/overlay/vertical';
+  const scale = () => { $('ifH').style.transform = `scale(${$('stage').clientWidth / 1920})`; $('ifV').style.transform = `scale(${$('vert').clientWidth / 1080})`; };
+  const ro = new ResizeObserver(scale); ro.observe($('stage')); ro.observe($('vert')); scale();
+
+  function qrBox() {
+    const L = info.links[pick] || info.links[0], img = L ? L.qr || info.qr : info.qr;
+    const others = info.links.length > 1 ? `<div class="alt">Safari ne trouve pas la page ? Essaie une autre adresse :<div>${info.links.map((l, i) => `<button class="${i === pick ? 'on' : ''}" data-pick="${i}">${esc(l.ip)}</button>`).join('')}</div></div>` : '';
+    return `<div class="qrbox">${img ? `<div class="qr"><img src="${img}" alt="QR code à scanner avec l’iPhone"></div>` : ''}<div><ol><li>Scanne, puis ouvre le lien dans <b>Safari</b></li><li><b>Partager</b>, puis <b>Sur l’écran d’accueil</b></li><li>Ouvre <b>Zapp Media Live</b> depuis l’écran d’accueil</li></ol><div class="url">${L ? esc(L.url) : 'Connecte le PC au Wi-Fi'}</div><div class="hint">Le code ne réagit pas ? Tape cette adresse dans <b>Safari</b>.</div>${others}</div></div>`;
+  }
+  function steps() {
+    const rb = (S.playback || {}).replayBuffer || {}, ov = S.obs.overlay || {}, ph = (S.devices || {}).phones || 0, au = S.config.obs.auto || {}, all = ov.total > 0 && ov.installed === ov.total;
+    return [
+      { done: S.obs.connected, t: 'OBS connecté', s: S.obs.connected ? 'Connexion automatique, rien à taper.' : au.found && !au.enabled ? 'Dans OBS : <b>Outils</b>, <b>Paramètres du serveur WebSocket</b>, puis coche <b>Activer le serveur WebSocket</b>. Zapp Media Live se connecte ensuite tout seul.' : 'Ouvre <b>OBS</b> sur ce PC : Zapp Media Live le trouve et s’y connecte tout seul.' },
+      { done: S.obs.connected && all, t: 'Habillage installé dans OBS', s: !S.obs.connected ? 'Dès qu’OBS est connecté.' : all ? `Score et chrono ajoutés dans tes ${ov.total} scènes.` : 'Un clic ajoute le score dans toutes tes scènes, au premier plan.', btn: S.obs.connected && !all ? ['Installer', 'installOverlay'] : null },
+      { done: ph > 0, t: 'iPhone connecté', s: ph > 0 ? `${ph} iPhone relié${ph > 1 ? 's' : ''} : tu pilotes tout depuis ta poche.` : 'Scanne ce code avec l’appareil photo de l’iPhone, sur le même Wi-Fi que ce PC.', more: ph > 0 ? `<details><summary>Ajouter un autre téléphone</summary>${qrBox()}</details>` : qrBox() },
+      { done: !!rb.active, t: 'Replays et ralentis', s: rb.active ? 'Prêts : un seul bouton suffit.' : 'Dans OBS : <b>Paramètres</b>, <b>Sortie</b>, <b>Tampon de relecture</b>, puis coche <b>Activer</b>, durée <b>30 s</b>.', btn: S.obs.connected && !rb.active ? ['C’est fait, vérifier', 'replaySetup'] : null },
+      { done: S.config.ocr.enabled && S.ocr.status !== 'erreur', opt: true, t: 'Lecture auto du tableau', s: S.config.ocr.enabled ? 'Le score est lu tout seul sur le tableau de la salle.' : 'Facultatif : une fois par salle, en 3 gestes.', link: ['Régler une salle', '/calibrage'] },
+    ];
+  }
+  function render() {
+    if (!S) return;
+    const list = steps(), main = list.filter((x) => !x.opt), done = main.filter((x) => x.done).length, all = done === main.length, now = list.findIndex((x) => !x.done && !x.opt);
+    list.forEach((x, i) => {
+      const e = $('steps').children[i], open = !!e.querySelector('details[open]');
+      e.classList.toggle('done', x.done); e.classList.toggle('now', i === now);
+      if (put(e, `<div class="num">${x.done ? COCHE : i + 1}</div><div><b class="t">${x.t}</b><small>${x.s}</small></div><div>${x.btn ? `<button data-cmd="${x.btn[1]}">${x.btn[0]}</button>` : ''}${x.link ? `<a class="btn" href="${x.link[1]}">${x.link[0]}</a>` : ''}</div>${x.more ? `<div class="more">${x.more}</div>` : ''}`) && open && e.querySelector('details')) e.querySelector('details').open = true;
+    });
+    [...$('prog').children].forEach((e, i) => e.classList.toggle('ok', main[i].done)); $('prog').setAttribute('aria-label', `${done} étapes prêtes sur ${main.length}`);
+    $('heroT').textContent = all ? 'Tout est prêt. Bon direct !' : 'On prépare ton direct';
+    $('heroS').textContent = all ? 'Pilote tout depuis ton iPhone ou depuis cet ordinateur.' : done === main.length - 1 ? 'Plus qu’une étape. Elle passe au vert toute seule.' : `Encore ${main.length - done} étapes. Chacune passe au vert toute seule.`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cmd]'), p = e.target.closest('[data-pick]');
+    if (p) { pick = Number(p.dataset.pick); render(); }
+    if (!b || b.disabled) return;
+    const t = b.textContent; b.disabled = true; b.textContent = 'Un instant…'; TABLO.cmd(b.dataset.cmd); setTimeout(() => { b.disabled = false; b.textContent = t; }, 4000);
+  });
+  addEventListener('tablo-error', (e) => toast(e.detail, 'err'));
+  let coupT = 0; TABLO.onStatus((ok) => { clearTimeout(coupT); if (ok) { $('coupee').classList.remove('on'); readInfo(); } else coupT = setTimeout(() => $('coupee').classList.add('on'), 2500); });
+
+  document.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => {
+    const t = $(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    b.textContent = 'Copié'; clearTimeout(b._t); b._t = setTimeout(() => (b.textContent = 'Copier'), 1500);
+  });
+  // plusieurs lots à la suite : ils attendent leur tour
+  let file = Promise.resolve();
+  const sendFiles = (files) => { file = file.then(() => sendAll(files)); };
+  async function sendAll(files) {
+    const bar = $('envoi'), bad = []; let ok = 0; bar.classList.add('on');
+    for (const f of files) {
+      const say = (p) => { bar.firstElementChild.style.setProperty('--p', p); $('uplog').textContent = `Envoi de ${f.name} : ${Math.round(p * 100)} %`; };
+      say(0); try { await TABLO.uploadAd(f, say); ok++; } catch (e) { bad.push(`${f.name} : ${e.message}`); }
+    }
+    bar.classList.remove('on'); $('uplog').textContent = bad.join(' · ');
+    if (ok) toast(ok > 1 ? `${ok} pubs ajoutées : leurs boutons sont dans l’appli` : 'Pub ajoutée : son bouton est dans l’appli', 'good'); else if (bad.length) toast('Envoi impossible', 'err');
+  }
+  $('adFiles').onchange = () => { sendFiles([...$('adFiles').files]); $('adFiles').value = ''; };
+  const drop = $('drop'), withFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  addEventListener('dragover', (e) => { if (!withFiles(e)) return; e.preventDefault(); drop.classList.add('over'); }); // lâché à côté du cadre : le spot est pris quand même, la page ne s'en va pas
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) drop.classList.remove('over'); });
+  addEventListener('drop', (e) => { if (!withFiles(e)) return; e.preventDefault(); drop.classList.remove('over'); sendFiles([...e.dataTransfer.files]); });
+  $('adl').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (b && confirm('Supprimer cette pub ?')) TABLO.cmd('adDelete', { id: b.dataset.del }); });
+  $('openClips').onclick = () => fetch('/api/clips/open', { method: 'POST' }).then((r) => { if (!r.ok) throw 0; }).catch(() => toast('Le dossier ne s’ouvre pas : relance Zapp Media Live', 'err'));
+  function renderClips(s) {
+    const list = s.clips || [], ok = list.filter((c) => c.status === 'prêt').length;
+    put($('clipTip'), !s.clipsReady ? '<b>ffmpeg.exe</b> est introuvable : remets-le à côté de ZappMediaLive.exe pour fabriquer les clips.' : ok ? `${ok} clip${ok > 1 ? 's' : ''} prêt${ok > 1 ? 's' : ''}. Un clic en télécharge un, ou ouvre le dossier pour les poster depuis le PC.` : 'Chaque replay et chaque ralenti devient une vidéo verticale avec le score et ton @, prête pour TikTok, Reels et Shorts.');
+    put($('cl'), list.slice(0, 24).map((c) => c.status === 'prêt' ? `<a class="clc" href="/clips/${encodeURIComponent(c.file)}?dl" download style="background-image:url('/clips/${encodeURIComponent(c.thumb)}')"><div><b>${esc(c.label)}</b>${esc(c.score)}</div></a>` : `<div class="clc fait">${c.status === 'erreur' ? '<em>Clip raté</em>' : 'Fabrication…'}<div><b>${esc(c.label)}</b>${esc(c.score)}</div></div>`).join(''));
+  }
+  // Bilans partenaires : un clic fabrique le PDF, puis le télécharge
+  let bilanWait = '';
+  function renderBilans(s) {
+    const list = (s.bilans || []).slice(0, 5);
+    put($('bilanTip'), list.length ? 'Un PDF par partenaire, avec son temps d’antenne et des captures du direct. Prêt à joindre à un mail.' : 'Dès qu’OBS diffuse ou enregistre, le temps d’antenne de chaque partenaire est mesuré. Tu lui envoies son bilan après le match.');
+    put($('bilans'), list.map((r) => `<div class="bil"><b>${esc(r.home.short)} ${r.home.score} – ${r.away.score} ${esc(r.away.short)}</b><span>${new Date(r.id).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span>
+      <div>${r.partners.map((p) => `<button data-bilan="${r.id}" data-key="${esc(p.key)}">${p.doc && p.doc.status === 'en cours' ? 'Création… ' : FLECHE}${esc(p.name)} · ${esc(p.time)}</button>`).join('') || '<span class="tip">Aucun partenaire à l’antenne pendant ce match.</span>'}</div></div>`).join(''));
+    if (!bilanWait) return;
+    for (const r of list) for (const p of r.partners) if (r.id + '/' + p.key === bilanWait && p.doc && p.doc.status !== 'en cours') { bilanWait = ''; if (p.doc.status === 'prêt') getBilan(r, p); else toast(p.doc.error || 'Bilan impossible', 'err'); }
+  }
+  function getBilan(r, p) { const a = document.createElement('a'); a.href = `/bilans/${r.id}/${encodeURIComponent(p.doc.pdf)}?dl`; a.download = p.doc.pdf; document.body.append(a); a.click(); a.remove(); }
+  $('bilans').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bilan]'); if (!b) return;
+    const r = S.bilans.find((x) => x.id === Number(b.dataset.bilan)), p = r && r.partners.find((x) => x.key === b.dataset.key); if (!p) return;
+    if (p.doc && p.doc.status === 'prêt') return getBilan(r, p);
+    if (p.doc && p.doc.status === 'en cours') { bilanWait = r.id + '/' + p.key; return; }
+    bilanWait = r.id + '/' + p.key; TABLO.cmd('bilanMake', { id: r.id, key: p.key });
+  });
+  TABLO.onState((s) => {
+    S = s; render(); renderClips(s); renderBilans(s);
+    put($('adl'), s.ads.map((a, i) => `<div class="adc"><div class="th"${a.thumb ? ` style="background-image:url('${esc(a.thumb)}')"` : ''}></div><div class="in"><span>${i + 1} · ${esc(a.name)}</span><button data-del="${esc(a.id)}">Supprimer</button></div></div>`).join(''));
+  });
+</script>
+</body>
+</html>

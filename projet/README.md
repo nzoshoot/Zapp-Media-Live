@@ -1,0 +1,365 @@
+# Zapp Media Live — le direct sport de Zapp Media dans OBS
+
+Zapp Media Live lit le tableau officiel du gymnase ou du stade à partir d'une caméra branchée dans OBS. Il transforme les chiffres en un tableau des scores propre, style TV, incrusté dans ton direct. Depuis ton iPhone, tu changes de scène, tu corriges le score, tu gères le chrono et tu lances les sponsors.
+
+Tout fonctionne en local : PC, OBS et iPhone sur le même Wi-Fi. Aucune connexion internet n'est nécessaire dans la salle.
+
+---
+
+## 1. Installation (une seule fois)
+
+1. Copie le dossier `ZappMediaLive` sur ton PC Windows 11, par exemple dans `Documents\ZappMediaLive`. (Tu avais l’ancienne version TABLO ? Recopie son dossier `donnees` à côté du nouvel exe : équipes, salles et réglages sont repris, et tes scènes OBS sont renommées toutes seules.)
+2. Double-clique sur **`ZappMediaLive.exe`**.
+   - **Windows SmartScreen** (« Windows a protégé votre ordinateur ») : clique **Informations complémentaires**, puis **Exécuter quand même**. Ça arrive parce que le logiciel n'est pas signé par un éditeur connu.
+   - **Pare-feu Windows** : coche **Réseaux privés** et clique **Autoriser**. Sans ça, l'iPhone ne pourra pas se connecter.
+3. Une fenêtre noire s'ouvre (le serveur Zapp Media Live), puis la page **Zapp Media Live — Poste PC** dans ton navigateur.
+   - Laisse la fenêtre noire ouverte pendant tout le direct.
+   - Tes réglages, équipes, sponsors et salles sont enregistrés dans le dossier `donnees`, à côté de l'exe. Sauvegarde ce dossier de temps en temps.
+
+### OBS : rien à taper
+
+Ouvre OBS sur le même PC. Zapp Media Live lit tout seul les réglages WebSocket d'OBS et s'y connecte en quelques secondes, sans mot de passe à recopier.
+
+- Si la page PC dit « Active le serveur WebSocket » : dans OBS, **Outils → Paramètres du serveur WebSocket** → coche **Activer le serveur WebSocket**. Zapp Media Live se connecte dans les 4 secondes qui suivent.
+- Ensuite, clique **Installer dans OBS** sur la page PC : Zapp Media Live ajoute l'habillage (score + chrono) dans **toutes tes scènes**, au premier plan, à la bonne taille. Un deuxième clic ne crée pas de doublon.
+- OBS sur un autre PC ? Réglages de l'iPhone → **Avancé** → désactive « Connexion OBS automatique » et saisis l'adresse et le mot de passe.
+
+La page PC est une **liste de contrôle** : chaque étape passe au vert toute seule (OBS, habillage, iPhone, replays). Quand les 4 barres du haut sont vertes, tu es prêt.
+
+### Installer l'appli sur l'iPhone
+
+1. Scanne le QR code de la page PC avec l'appareil photo de l'iPhone.
+2. Ouvre la page dans **Safari**. Si l'iPhone l'ouvre dans Google ou Chrome, tape plutôt l'adresse écrite sous le QR code directement dans Safari.
+   Touche **Partager**, puis **Sur l'écran d'accueil**.
+   - Le QR code ne mène nulle part ? Sous le code, la page PC propose les autres adresses du PC : touche-en une, puis rescanne.
+3. Ouvre Zapp Media Live depuis l'écran d'accueil : elle s'affiche en plein écran, comme une appli. Au premier lancement, 3 écrans te présentent l'appli, puis Nouveau match.
+
+> Si l'adresse IP du PC change (autre Wi-Fi, partage de connexion), rescanne le QR code et refais « Sur l'écran d'accueil ». Astuce : dans ta box, réserve une adresse IP fixe pour ton PC.
+
+### Activer les replays dans OBS (une fois)
+
+Dans OBS : **Paramètres → Sortie → Tampon de relecture**.
+
+1. Coche **Activer le tampon de relecture**.
+2. Mets la **durée maximale à 30 s**.
+3. Valide.
+
+Zapp Media Live démarre tout seul le tampon et crée dans OBS les scènes **ZAPP LIVE · Replay** et **ZAPP LIVE · Pub**. N'y touche pas : elles sont gérées automatiquement et n'apparaissent pas dans les boutons de l'iPhone.
+
+> Le tampon enregistre ce qui passe à l'antenne. Le replay montre donc l'action telle que le public l'a vue.
+>
+> OBS laisse aussi un fichier de 30 s dans ton dossier d'enregistrement pour chaque replay, clip et moment fort. Garde ceux qui t'intéressent pour tes montages, efface les autres de temps en temps.
+
+---
+
+## 2. Régler une salle (3 gestes, la première fois)
+
+Sur la page PC, clique **Régler une salle**.
+
+1. **Photo** : choisis la caméra OBS qui filme le tableau (ou charge une photo pour t'entraîner chez toi).
+2. **4 coins** : clique les 4 coins du tableau, dans n'importe quel ordre. Zapp Media Live le redresse, même filmé de biais.
+3. **Vérifier** : Zapp Media Live trouve tout seul les nombres allumés et devine qui est qui (Domicile, Extérieur, Chrono, Période). Corrige d'un clic si besoin, donne un nom à la salle, **Enregistrer**. C'est actif tout de suite pour le direct.
+
+**Mode expert** (bouton « Affiner ») : zones à la main, couleur des LED, sensibilité, fusion des points, et **Apprentissage** pour les tableaux qui ne sont pas à segments (écran vidéo, police spéciale).
+
+**Conditions pour une lecture fiable :**
+- Caméra du tableau **sur trépied, sans bouger, sans zoom** une fois calibrée.
+- Tableau assez grand dans l'image : idéalement au moins 1/3 de la largeur.
+- Mise au point et exposition fixes, sans exposition auto qui « pompe ».
+
+Quand tu reviens dans la même salle, choisis-la dans **Réglages → Lecture auto du tableau → Salle**. Si la caméra n'est pas exactement au même endroit, recale juste les 4 coins.
+
+---
+
+## 3. Pendant le direct (sur l'iPhone)
+
+L'appli suit les trois moments de ta soirée.
+
+**Avant** : l'écran **Nouveau match** (sport, équipes, salle) montre aussi ce qui est prêt et ce qui manque : OBS, caméras, replays, son. Touche une ligne pour voir comment la régler.
+
+**Pendant** : tout tient sur un seul écran, du haut vers le bas :
+
+1. **La vraie image de ton direct**, prise dans OBS et rafraîchie environ chaque seconde (c'est un aperçu, pas une vidéo fluide). En haut à gauche, **DIRECT** et sa durée en rouge, ou **PAS EN DIRECT** si OBS ne diffuse et n'enregistre rien. Le bouton **Clip** garde la dernière action.
+2. **Tes 3 caméras en images** : touche une vignette, elle passe à l'antenne (contour rouge). **CAM 1** : plan large. **CAM 2** : équipe à domicile. **CAM 3** : équipe extérieure. Les noms et les couleurs suivent les équipes du match. Le bouton **…** ouvre tes autres scènes OBS.
+3. **Le score** aux couleurs des équipes, puis **le chrono**.
+4. **REPLAY** et **RALENTI**, côte à côte, sous ton pouce.
+5. **La barre du bas** : Direct, Interview, Pub, Écran, Clips. Une plaque bleue montre la page ouverte.
+
+**Après** : touche **Fin du match** (ou **Écran → FIN DU MATCH**). Le résumé, la carte score final, les clips, le bilan des partenaires et le match suivant sont réunis au même endroit.
+
+Les réglages sont derrière la roue dentée, en haut à droite.
+
+### Piloter depuis l'ordinateur
+
+C'est la même appli, avec les mêmes boutons, rangée pour un grand écran.
+
+- Sur la page du PC, clique **Piloter depuis cet ordinateur** (ou ouvre `http://localhost:8787`). Depuis un autre ordinateur du même réseau, tape l'adresse écrite sous le QR code.
+- À gauche les pages, au centre l'image et les 3 caméras, à droite le score, le chrono, **REPLAY** et **RALENTI**, toujours visibles.
+- Sous le chrono, le panneau à onglets lance tout en un clic, sans cacher l'image : **Pubs** (bandeau ou spot), **Écrans** (temps mort, mi-temps…), **Interviews** (noms préparés), **Clips** (les derniers). Si le chrono tourne, un spot ou un écran demande un second clic, pour ne pas couper le jeu par accident.
+- En direct, l'état de la connexion s'affiche en haut. Clique dessus pour le détail.
+- Fenêtre très basse (moins de 620 points) : le panneau disparaît, **Pub** et **Écran** reviennent dans le menu de gauche.
+- Le téléphone et l'ordinateur marchent en même temps : ce que fait l'un se voit sur l'autre.
+- L'affichage ordinateur apparaît dès que la fenêtre fait 1000 points de large. Plus étroite, elle reprend l'affichage du téléphone.
+
+| Touche | Action |
+|---|---|
+| Espace | Lancer ou arrêter le chrono |
+| 1 · 2 · 3 | Caméra à l'antenne |
+| R · S | Replay · Ralenti |
+| C | Clip de la dernière action |
+| A · Z · E | Domicile : +1, puis les autres points du sport (+2, +3 au basket) |
+| I · O · P | Extérieur : pareil |
+| Maj + A ou I | Retirer un point |
+| Ctrl + Z | Annuler |
+| Échap | Fermer une fenêtre, arrêter un replay ou une pub |
+
+Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est ouverte. Pour les couper : **Raccourcis clavier**, en haut à droite. Elles ne marchent que si la fenêtre de l'appli est au premier plan : quand tu cliques dans OBS, elles s'arrêtent.
+
+### Lancer, surveiller et arrêter le direct
+
+- Touche **PAS EN DIRECT** (en haut à gauche), puis **Lancer le direct**. Il part vers la plateforme réglée dans OBS (Paramètres → Stream), avec, si tu veux, un enregistrement sur le PC. **Enregistrer sans diffuser** sert aux répétitions et aux captations.
+- Sur YouTube, un direct programmé peut attendre ton « Passer en direct » dans YouTube Studio si le démarrage automatique n'est pas coché : vérifie une fois.
+- Pour arrêter : touche **DIRECT**, puis **maintiens** le bouton. Un simple toucher n'arrête rien.
+- **La jauge** sur l'image montre le son que le public entend.
+- **Alertes** en haut de l'écran : connexion faible ou coupée, direct arrêté, aucun son, son saturé, PC à la peine, disque presque plein. L'iPhone ne vibre pas (Safari ne le permet pas) : garde l'appli à l'écran.
+
+**Régler tes 3 caméras (une fois, OBS ouvert)**
+- Touche un bouton **CAM** vide, choisis la caméra dans la liste, **Enregistrer**. Le nom se remplit tout seul ; tu peux en taper un autre.
+- La liste propose les caméras branchées au PC, celles déjà présentes dans OBS et tes scènes OBS. L'appli crée la scène « Caméra 1, 2 ou 3 » dans OBS, habillage compris. Elle ne modifie jamais tes scènes à toi.
+- Sans OBS ouvert, les 3 boutons restent visibles mais grisés : ouvre OBS et ils s'activent.
+- Pour changer plus tard : **appui long** sur le bouton, ou **Réglages → Mes 3 caméras**.
+- Les équipes changent de côté à la mi-temps ? **Réglages → Mes 3 caméras → Inverser CAM 2 et CAM 3**.
+
+**Nouveau quart-temps, nouvelle mi-temps, nouvelle période, nouveau set**
+- À la fin du temps, chrono arrêté, un bouton **Passer à : 3e quart-temps** apparaît sous le chrono, avec le bon mot selon le sport. À tout autre moment, touche la **pastille de période** à côté du chrono. Il passe à la période suivante, prépare le chrono (à l'arrêt) et l'annonce 6 secondes sur le direct.
+- Chrono qui descend (basket, handball…) : il repart plein. Football : il repart de 45:00. Volley : les points repartent à 0. Les prolongations sont gérées.
+- Touché par erreur : **Annuler**.
+
+**Les gestes du score**
+- **Toucher** = +1.
+- **Glisser vers le bas** = −1.
+- **Appui long** = corriger (valeur exacte).
+- **+2 / +3** au basket, **+2 / +3 / +5** au rugby.
+- Après chaque action, **Annuler** reste 5 secondes. Il ne remet que cette action : équipes, bandeau et interview ne bougent pas.
+- **Double toucher** : sur le score, chaque toucher compte. Ailleurs (REPLAY, période, chrono, fenêtres), le second toucher est ignoré s'il suit de moins d'une demi-seconde. L'astuce sous le score disparaît une fois les gestes appris.
+
+**REPLAY et RALENTI : un bouton chacun**
+- **REPLAY** : l'action en vitesse normale.
+- **RALENTI** : l'action au ralenti. Un simple toucher suffit, plus d'appui long.
+- Pendant la lecture, l'image s'entoure de rouge et les deux boutons deviennent un seul **STOP**, avec un **compte à rebours** qui indique dans combien de secondes Zapp Media Live revient au direct tout seul. Touche-le pour revenir tout de suite.
+- Si tu changes de caméra toi-même pendant un replay, Zapp Media Live s'efface et garde ton choix.
+- **RALENTI juste après un REPLAY** : il repasse la même action. Quelques secondes plus tard, il prend la nouvelle.
+- Les durées s'adaptent au sport :
+
+| Sport | Replay | Ralenti | Vitesse |
+|---|---|---|---|
+| Basket, futsal, handball | 8 s | 4 s | 50 % |
+| Football | 12 s | 5 s | 50 % |
+| Rugby | 15 s | 5 s | 50 % |
+| Volley | 10 s | 4 s | 50 % |
+| Hockey / roller | 8 s | 4 s | 50 % |
+| Water-polo, hockey sur gazon | 10 s | 4 s | 50 % |
+
+  Tu peux les retoucher dans **Réglages → Replays et clips** : chaque sport garde tes propres durées, et « Revenir aux durées conseillées » annule tes retouches.
+
+  **Page de transition REPLAY** : elle reste 3 secondes à l'écran avant l'action. Tu peux la régler de 1 à 4 secondes au même endroit.
+
+**PUB : tes partenaires**
+- **Bandeau 10 s** : touche un logo, il passe en bas de l'image **sans couper le jeu**.
+- **Spots plein écran** (PUB 1, PUB 2…) : une vidéo est jouée en entier, une image reste le temps choisi, puis Zapp Media Live revient au direct. Si le chrono tourne, l'appli te conseille d'attendre un arrêt de jeu.
+
+**ÉCRAN : mi-temps, fin de match**
+- **MI-TEMPS, TEMPS MORT, FIN DU MATCH**… ou ton propre texte : score, équipes et partenaire principal au centre, **le terrain reste visible derrière, un peu assombri**, avec un contour bleu autour de l'image pour te rappeler que c'est à l'antenne. Touche **Retour** pour revenir au match.
+- **Masquer le score** : image seule (cérémonies, hommages).
+- Après **FIN DU MATCH**, l'appli te propose la **carte « score final »** pour ta story (voir section 4).
+
+**INTERVIEW**
+- Écris le **nom**, et si tu veux la fonction ou le club, puis **Afficher sur le direct** : le nom apparaît en bas à gauche avec le mot **INTERVIEW**. Il reste jusqu'à ce que tu touches **Retirer** (aussi disponible sur l'écran Direct).
+- **La barre du score et du temps se cache toute seule** pendant l'interview, avec les logos partenaires qui y sont accrochés, et revient dès que tu touches **Retirer**. Le score et le chrono continuent de tourner. Pour montrer un partenaire pendant l'interview, lance son **bandeau** : il passe au-dessus du nom.
+- **Préparer pour plus tard** : saisis tes invités avant le match, ils s'affichent ensuite en un geste. Vérifie l'orthographe avec la personne.
+- Les 3 caméras sont aussi sur cette page. Pendant un replay ou une pub, le nom se cache et revient tout seul.
+
+**Le reste**
+- **Pastille d'alerte en haut** (OBS ?, À régler, Son coupé) : elle n'apparaît que s'il y a un souci. Touche-la pour voir ce qui cloche et le réparer.
+- **🔒 Verrou** : bloque l'écran contre les fausses manipulations. Maintiens le cadenas pour déverrouiller.
+- L'écran de l'iPhone **ne se met pas en veille** pendant que l'appli est ouverte (sauf iPhone en iOS antérieur à 18.4, en mode appli d'écran d'accueil).
+- **Nouveau match** : bouton **+ Nouveau** en haut de l'écran (un simple **+** pendant le match, pour ne pas le toucher par erreur). Les scores repartent à zéro, tes clips sont gardés, et **Annuler** reste proposé quelques secondes.
+- **Lecture auto du tableau** : la ligne « Lu sur le tableau » n'apparaît que si elle est réglée. Une valeur n'est acceptée qu'après 3 lectures identiques. **Pause** si la caméra est bousculée : tu passes en manuel et tes corrections sont gardées.
+- **Chrono** : lu sur le tableau officiel ou à la main. Touche-le pour le régler : `1234` ou `12,34` valent 12:34, pas besoin des deux-points. Il passe au jaune dans la dernière minute, au rouge dans les 10 dernières secondes.
+- **Animations** : elles montrent ce qui vient de se passer (le point qui tombe, la caméra qui part à l'antenne, le clip qui se fabrique) et ne retardent jamais une commande. Tu n'en vois aucune ? Sur l'iPhone : **Réglages → Accessibilité → Mouvement**, « Réduire les animations » doit être désactivé.
+
+## 4. Clips verticaux pour tes réseaux (automatique)
+
+Chaque **REPLAY** et **RALENTI** devient tout seul une vidéo **verticale 9:16**, prête pour TikTok, Reels et Shorts :
+- l'action au centre, sur un fond flouté ;
+- en haut : REPLAY / RALENTI, le score du moment en grand, le sport, la période et le chrono ;
+- en bas : **ton @** ;
+- le son suit, ralenti lui aussi pour les ralentis.
+
+Tu n'as rien à faire pendant le match. Le clip se fabrique en quelques secondes, en priorité basse, pour ne pas ralentir ton direct.
+
+- **Le rendu** : en haut, une carte de score aux **couleurs et logos des équipes** ; au milieu, l'action en entier (rien n'est coupé sur les côtés) ; en bas, **ton @** et « Tous les matchs en direct ». Tout est placé hors des zones cachées par les boutons de TikTok et Instagram.
+- **Carte « score final »** : une image verticale (score, logos, noms, date, ton @, partenaire principal) pour ta story. Proposée après FIN DU MATCH, ou bouton **Score final** dans l'onglet Clips. Pour l'enregistrer : appui long sur l'image → Ajouter à Photos.
+- **Clip** (sur l'image du direct) : garde la dernière action en clip **sans la repasser à l'antenne**. Juste après un replay ou une pub, il attend 4 secondes de direct pour ne garder que du jeu.
+- **Onglet Clips** sur l'iPhone : regarde, enregistre ou supprime chaque clip. Le clip arrive dans Fichiers → Téléchargements ; de là, Partager → **Enregistrer la vidéo** pour l'avoir dans Photos.
+- **Sur le PC** : tous les clips sont dans `donnees\clips` (bouton **Ouvrir le dossier** sur la page PC). Les noms sont lisibles : `2026-12-23_21h04-12_ASM-66-73-VBC_ralenti.mp4`.
+- Pour couper les clips automatiques : **Réglages → Replays et clips** → « Un clip à chaque replay ».
+
+> Les clips sont fabriqués par **ffmpeg.exe**, livré dans le dossier de l'appli. Laisse-le à côté de ZappMediaLive.exe.
+
+### Moments forts
+
+- L'appli repère les actions importantes d'après le score et le chrono : 3 points au basket, buts, essais, égalités et changements de leader en deuxième moitié de match, fins serrées, points au buzzer, sets gagnés.
+- Ils sont rangés **à part** : Clips → **Moments forts**. **Garder** les met dans **Mes clips** ; supprime le reste.
+- Le bouton **Clip** et les replays marchent comme avant. Si tu gardes toi-même une action, l'appli ne la garde pas en double.
+- Le résumé du match utilise tes clips ; les moments forts seulement si tu n'en as gardé aucun.
+- Il faut noter les points au bon moment : l'appli garde les secondes d'avant. Pour couper : **Réglages → Replays et clips**.
+
+### Plusieurs clips à la fois
+
+Onglet **Clips → Sélectionner** (ou appui long sur un clip), puis touche les clips voulus. **Tout**, **Ce match** et **Anciens matchs** cochent d'un coup.
+
+- **Partager** : jusqu'à 10 clips ensemble. Dans le menu de l'iPhone, « Enregistrer » les met tous dans Photos.
+- **Enregistrer** : un seul fichier zip, pratique pour livrer un club.
+- **Montage** : 2 à 12 clips assemblés à la suite (les 7 dernières secondes de chacun). Ajoute une carte « score final » à la sélection pour la mettre à la fin.
+- **Supprimer** : efface aussi les fichiers du PC, sans retour possible.
+
+## 5. Ton @ sur les réseaux
+
+Dans **Réglages → Ton @ sur les réseaux** (ou au premier lancement), tape par exemple `@toncompte`. Il apparaît :
+- dans l'habillage, collé sous la barre du score, sur tout le direct ;
+- sur l'écran plein (mi-temps, fin de match) et pendant les replays ;
+- en bas de chaque clip vertical.
+
+Chaque spectateur qui partage ton direct ou un clip fait connaître ton compte. Laisse vide pour ne rien afficher.
+
+## 6. Si quelque chose coupe pendant le direct
+
+- **Zapp Media Live plante ou est fermé par erreur** : il redémarre tout seul en 1 seconde. Le score, le chrono (qui a continué dans la salle), les équipes et l'habillage reprennent tels quels. L'iPhone affiche « Zapp Media Live a redémarré tout seul : match repris ».
+- **Coupure en plein replay ou en pleine pub** : OBS revient tout seul sur la caméra d'avant, il ne reste pas bloqué sur l'image du replay.
+- **Wi-Fi qui coupe** : un bandeau rouge « Connexion au PC perdue » s'affiche sur l'iPhone. Continue à noter le score : tes points sont gardés et envoyés dès le retour du Wi-Fi (jusqu'à 30 secondes), et un **Stop** du chrono compte à l'heure où tu l'as touché. L'iPhone se reconnecte tout seul, même après l'avoir verrouillé.
+- **OBS fermé puis rouvert** : Zapp Media Live s'y reconnecte seul et relance le tampon de relecture.
+- Si le PC lui-même redémarre et que tu relances Zapp Media Live dans les 10 minutes, le match reprend aussi. Au-delà, le score est gardé mais le chrono est mis à l'arrêt.
+
+## 7. Ajouter des pubs
+
+- **Depuis la page PC**, carte **Pubs de tes partenaires** : glisse tes fichiers MP4, MOV, JPG ou PNG n'importe où sur la page. C'est le plus rapide pour les grosses vidéos.
+- **Depuis l'iPhone**, **Pub → Gérer pubs, partenaires et bilans** : « + Ajouter une pub » (photos et vidéos de la pellicule).
+- Au même endroit, tu peux renommer une pub, régler la durée d'une image, changer l'ordre (flèche) ou la supprimer. Il n'y a pas de limite de nombre.
+
+## 8. La visibilité des partenaires
+
+Zapp Media Live propose quatre niveaux d'affichage :
+
+| Formule | Ce que voit le public |
+|---|---|
+| Logo tournant | Dans la barre, sous le score, en continu (rotation réglable) |
+| Bandeau | 10 secondes en bas de l'écran, à chaque temps mort |
+| Sponsor principal | En grand sur l'écran mi-temps, plus le logo tournant |
+| Spot vidéo | Plein écran à chaque temps mort ou à la mi-temps (PUB 1 à PUB 5…) |
+
+### Le bilan à envoyer à chaque partenaire
+
+Dès qu'OBS **diffuse ou enregistre**, l'appli mesure le temps où chaque partenaire est vraiment à l'écran, et garde quelques captures de l'antenne. Rien à lancer.
+
+1. Après le match : **Réglages → Pubs, partenaires et bilans → Bilans à envoyer → Voir** (ou la page PC, carte **Bilans pour tes partenaires**).
+2. Facultatif : tape le nombre de **vues du direct**, il s'ajoute au bilan.
+3. Touche **Créer** en face d'un partenaire : son document A4 se fabrique en quelques secondes. Tu l'enregistres en PDF, ou tu l'envoies directement si le partage en 1 geste est activé.
+
+Bon à savoir :
+- Seul le temps réellement visible compte. Pendant un replay, le logo n'est pas à l'image : ce temps n'est pas compté. Un bandeau et le logo sous le score en même temps ne comptent qu'une fois.
+- Une pub est rattachée au partenaire qui porte le même nom. Sinon, choisis-le dans la page des pubs, **Modifier → Partenaire**.
+- Lance bien **Nouveau match** avant chaque rencontre : chaque match a son propre bilan.
+- Les fichiers sont aussi sur le PC, dans `donnees\bilans`.
+
+Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Mets ton nom de marque : chaque spectateur la voit.
+
+---
+
+## 9. Checklist avant le premier vrai direct (10 minutes)
+
+1. [ ] `ZappMediaLive.exe` lancé, la page PC s'ouvre, le pare-feu est autorisé.
+2. [ ] OBS ouvert : la page PC affiche **OBS connecté** en vert, sans rien taper.
+3. [ ] **Installer dans OBS** cliqué : l'habillage apparaît dans toutes tes scènes.
+4. [ ] L'iPhone ouvre l'appli depuis l'écran d'accueil : aucune pastille d'alerte en haut, l'image du direct s'affiche, les 4 barres de la page PC sont vertes.
+5. [ ] Toucher une caméra sur l'iPhone change bien la scène dans OBS, et toucher un score l'affiche à l'antenne.
+6. [ ] Salle réglée en 3 gestes : l'écran « C'est réglé » affiche les bonnes valeurs.
+7. [ ] Un point marqué sur le tableau officiel apparaît dans l'habillage en moins d'une seconde.
+8. [ ] Le chrono de l'overlay suit le tableau, s'arrête et repart avec lui.
+9. [ ] Pause de la lecture auto, +1 manuel, **Annuler**, puis reprise : tout fonctionne.
+10. [ ] ÉCRAN (MI-TEMPS, Masquer le score) et PUB → bandeau partenaire fonctionnent.
+11. [ ] Tampon de relecture activé dans OBS : la ligne « Replays et ralentis » est verte.
+12. [ ] REPLAY, puis RALENTI : l’action est rejouée, puis retour automatique à la bonne caméra.
+13. [ ] Une pub vidéo et une pub image passent à l'antenne puis reviennent au direct. Le bouton STOP coupe tout de suite.
+13 bis. [ ] Lance un enregistrement OBS de 2 minutes avec un partenaire actif : son bilan apparaît dans la page des pubs.
+14. [ ] Après un REPLAY, un clip vertical apparaît dans l'onglet Clips en quelques secondes, avec le score et ton @.
+15. [ ] (Facultatif) Pendant un essai, débranche le Wi-Fi 10 secondes en notant 2 points : le bandeau rouge apparaît, puis les points arrivent au retour.
+
+## 10. La marque Zapp Media Live (kit livré)
+
+Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu électrique #2E7BFF**, **jaune éclair #FFD43B**, police **Barlow Condensed**, monogramme **ZM plein**.
+
+- **Barre de score** : symbole ZM, équipes, chrono bleu, période jaune, bord coupé à 45°.
+- **Mi-temps / fin** : plein écran aux couleurs de la marque (logo, étiquette jaune, score géant).
+- **Transition replay** : trois bandes balaient lentement l'écran à 45° ; la dernière amène le ZM avec REPLAY ou RALENTI, puis tout repart. Automatique à chaque replay.
+- **Clips et carte de fin** : logo « ZAPP MEDIA LIVE » en haut de chaque vidéo. Chaque partage fait connaître le média.
+- **Écrans pour OBS** (dossier `marque/3-Images-JPEG`, fichiers `ecran-…`) : « Le direct commence bientôt », « Pause », « Mi-temps », « Fin du direct ». Dans OBS : crée une scène, ajoute une source **Image**, choisis l'image.
+- **Kit complet** (dossier `marque`) : logos en PNG transparents et en SVG (vectoriel), écrans, stories, fonds, photos de profil, et la **charte graphique** en PDF.
+
+> Après la mise à jour, supprime l'ancienne icône TABLO de l'écran d'accueil de l'iPhone et ajoute à nouveau l'appli (Partager → Sur l'écran d'accueil) pour avoir l'icône Zapp Live.
+
+## Mises à jour
+
+- Au lancement sur le PC, l'appli cherche une nouvelle version sur internet, la télécharge et redémarre dessus toute seule. Plus de zip à remplacer.
+- **Jamais pendant un direct**, un chrono qui tourne, un replay ou une interview : la mise à jour attend.
+- L'iPhone, la page PC et l'habillage OBS se rechargent seuls.
+- Pas d'internet : l'appli marche normalement. Une version qui ne démarre pas est écartée, l'appli revient à la précédente.
+- État et bouton « Vérifier maintenant » : **Réglages → Mises à jour**.
+
+## Dépannage
+
+| Problème | Solution |
+|---|---|
+| Écran entièrement noir en ouvrant l'icône | L'iPhone ne trouve pas le PC : mets-les sur le même Wi-Fi (ou le PC sur le partage de connexion de l'iPhone), ouvre Zapp Media Live sur le PC. Si le réseau a changé, rescanne le QR code. |
+| « OBS envoie une image noire » | OBS est connecté mais la scène n'affiche rien : caméra éteinte, débranchée, ou scène vide. |
+| L'iPhone n'ouvre pas la page | Même Wi-Fi que le PC ? Pare-feu autorisé (relance Zapp Media Live) ? Essaie les autres adresses affichées sur la page PC. |
+| « Mot de passe OBS incorrect » | Réglages de l'iPhone → Avancé → réactive « Connexion OBS automatique ». |
+| OBS injoignable | OBS est-il ouvert ? Serveur WebSocket coché ? Port 4455 ? |
+| Un chiffre est mal lu | Choisis la couleur des chiffres, ajuste la sensibilité, agrandis légèrement la zone. Sinon, utilise le mode Apprentissage. |
+| Le 1 est mal lu | Laisse de la marge à gauche dans la zone : le 1 est souvent décalé à droite de sa case. |
+| « Active le tampon de relecture » | OBS → Paramètres → Sortie → Tampon de relecture → Activer, 30 s. |
+| Le replay est noir ou ne se lance pas | Le tampon vient de démarrer et il est vide : attends 10 à 30 s de direct avant le premier replay. |
+| La pub vidéo ne se lance pas | Le fichier doit être lisible par OBS (MP4 H.264 conseillé). Convertis-le si besoin. |
+| « Zapp Media Live est déjà lancé » | Une fenêtre Zapp Media Live tourne déjà : utilise-la, ou ferme-la avant de relancer. |
+| Pas de clip / « ffmpeg.exe introuvable » | Remets `ffmpeg.exe` dans le même dossier que `ZappMediaLive.exe` (il est dans le zip). |
+| Bandeau rouge « Connexion au PC perdue » | Le Wi-Fi a coupé : continue, tes points partent dès le retour. S'il reste, vérifie que la fenêtre Zapp Media Live est ouverte sur le PC. |
+
+---
+
+## Pour les développeurs
+
+```
+src/ocr.js       moteur de lecture (redressement, segments, apprentissage, filtre de stabilité)
+src/obs.js       client OBS WebSocket v5
+src/server.js    serveur local : état du match, commandes, boucle OCR, API calibrage
+src/playback.js  replays, ralentis et pubs dans OBS (scènes ZAPP LIVE · Replay / ZAPP LIVE · Pub)
+src/cameras.js   les 3 caméras (sources et scènes OBS)
+src/direct.js    lancer et arrêter le direct, santé de la diffusion, niveau du son
+src/moments.js   moments forts repérés d'après le score
+src/update.js    mises à jour directes (vérification, installation, retour arrière)
+outils/publier.js prépare une mise à jour à mettre en ligne
+outils/sauvegarder.js copie de secours du projet dans l'espace en ligne
+public/          appli (app.html, téléphone et ordinateur), overlay, page PC, calibrage ; pages.css : style commun des pages du PC
+test/            tests : simulations, tableau en photo, apprentissage, synchro chrono, faux OBS
+```
+
+- Reprendre le projet à zéro : `REPRENDRE.md`.
+- Lancer depuis les sources : `npm install`, puis `npm start`.
+- Tests : `npm test`.
+- Publier une mise à jour : augmenter `build` et écrire les nouveautés dans `src/version.js`, puis `node outils/publier.js <dossier>`.
+- Compiler l'exe Windows : `npm run build:win` (produit `dist/ZappMediaLive.exe`).
+- Tester sans OBS : `node test/mock-obs.js` démarre un faux OBS (mot de passe `secret123`) qui renvoie l'image d'un tableau de marque.
+
+---
+
+`ffmpeg.exe` est un logiciel libre (licence GPL) : https://ffmpeg.org
