@@ -73,7 +73,7 @@ class Clips {
   unique(base) { let b = base; for (let n = 2; this.list.some((c) => c.file.startsWith(b + '.')); n++) b = `${base}-${n}`; return b; }
   get available() { return !!this.ffmpeg; }
   // les moments forts ne poussent jamais tes propres clips hors de la liste
-  publicList(n = 60) { let own = 0, auto = 0; return this.list.filter((c) => (c.auto ? auto++ < 40 : own++ < n)); }
+  publicList(n = 60) { let own = 0, auto = 0; return this.list.filter((c) => (c.auto ? auto++ < 40 : own++ < n)).map(({ src, ...c }) => c); }
   // « Garder » : le moment fort rejoint tes clips
   keep(ids) {
     const want = new Set([].concat(ids).map(String)); let n = 0;
@@ -88,6 +88,8 @@ class Clips {
     const base = this.unique(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}h${pad(d.getMinutes())}-${pad(d.getSeconds())}_${clean(job.home.short)}-${job.home.score}-${job.away.score}-${clean(job.away.short)}_${clean(label).toLowerCase()}`);
     const clip = { id: Math.random().toString(16).slice(2, 10), file: base + '.mp4', thumb: base + '.jpg', label, score: `${job.home.short} ${job.home.score} – ${job.away.score} ${job.away.short}`, meta: job.meta || '', at: Date.now(), status: 'en cours', error: '', seconds: Math.round(job.durSec * (job.speed ? 100 / job.speed : 1)) };
     if (job.auto) clip.auto = true;
+    // la vidéo d'OBS, et le passage : c'est elle qui repasse en plein écran à la mi-temps (le clip, lui, est vertical)
+    clip.src = { file: job.src, dur: job.durSec, speed: job.speed || 100, slow: !!job.slow, ...(job.fromEnd !== undefined ? { fromEnd: job.fromEnd } : { start: job.startSec }) };
     if (!this.ffmpeg) { clip.status = 'erreur'; clip.error = 'ffmpeg.exe introuvable : il doit être à côté de ZappMediaLive.exe'; }
     this.list.unshift(clip); this.save(); this.onChange();
     if (this.ffmpeg) { this.queue.push({ clip, job, run: () => this.render(clip, job) }); this.next(); }

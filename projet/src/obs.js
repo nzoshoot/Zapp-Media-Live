@@ -69,7 +69,7 @@ class OBS extends EventEmitter {
       if (!p) return;
       this.pending.delete(d.requestId);
       if (d.requestStatus && d.requestStatus.result) p.resolve(d.responseData || {});
-      else p.reject(new Error((d.requestStatus && d.requestStatus.comment) || 'Requête OBS refusée'));
+      else p.reject(Object.assign(new Error((d.requestStatus && d.requestStatus.comment) || 'Requête OBS refusée'), { code: d.requestStatus && d.requestStatus.code }));
     }
   }
 

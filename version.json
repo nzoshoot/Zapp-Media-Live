@@ -1,11 +1,11 @@
 {
-  "build": 20270110,
-  "name": "3.1",
-  "sha256": "846648503bd91c102293e0e12eb8170312c42f9dc5db1add8c44343fc5ed8308",
+  "build": 20270117,
+  "name": "3.2",
+  "sha256": "071f2501106f91c641b45beb6e5b1ea1428704ceb5f4499c3ebc87f80a18dc05",
   "notes": [
-    "Nouvelle barre de score",
-    "AVANT-MATCH : l’heure et le lieu",
-    "Le gymnase est retenu",
-    "Mi-temps et fin de match assortis"
+    "Tes actions à la mi-temps",
+    "Le temps avant la reprise",
+    "Le micro se coupe, puis revient",
+    "Replays plus propres"
   ]
 }

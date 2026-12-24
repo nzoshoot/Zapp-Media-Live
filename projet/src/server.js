@@ -17,7 +17,7 @@ const { Updater } = require('./update');
 const VERSION = require('./version');
 const { Cameras } = require('./cameras');
 const { Vue } = require('./vue');
-const { Playback, IN_OVERLAY, isInternalName, migrateNames } = require('./playback');
+const { Playback, IN_OVERLAY, SOUND_IN, CUT_GAP_MS, isInternalName, migrateNames } = require('./playback');
 const { ASSEMBLED, Clips } = require('./clips');
 const { Direct } = require('./direct');
 const { Moments, SETTLE_MS } = require('./moments');
@@ -122,6 +122,7 @@ const match = Object.assign({
   period: 1,
   clock: { seconds: 600, running: false, at: Date.now(), source: 'manuel' },
   overlay: { mode: 'bar', label: 'MI-TEMPS' },
+  pause: null, // { at, until } : reprise annoncée sur l'écran MI-TEMPS (until 0 : pas affichée)
   pre: { time: '', place: '', auto: true }, // écran d'avant-match : heure « 20:00 » et lieu ; auto = lieu retrouvé tout seul, pas écrit pour ce match
   banner: { until: 0, sponsorId: '' },
   ocrPaused: false,
@@ -184,7 +185,7 @@ function obsFriendlyError() {
 const obs = new OBS();
 const vue = new Vue({ obs });
 const cameras = new Cameras({ obs, config, save: () => changed('config'), putOverlay: (sc) => putOverlay(sc) });
-const playback = new Playback({ obs, config, port: config.port, onChange: () => broadcast(), getReplay: () => effectiveReplay(), overlayName: () => onAir.overlay || OVERLAY_INPUT });
+const playback = new Playback({ obs, config, port: config.port, onChange: () => broadcast(), getReplay: () => effectiveReplay(), overlayName: () => onAir.overlay || OVERLAY_INPUT, save: () => changed('config') });
 const direct = new Direct({
   obs, onChange: () => broadcast(), inPlayback: () => !!playback.state.kind,
   onLevel: (v) => { const msg = JSON.stringify({ type: 'level', v }); for (const c of clients) if (c.role === 'app' && c.readyState === 1 && c.bufferedAmount < 20000) c.send(msg); },
@@ -261,7 +262,7 @@ function publicState() {
     bilanLive: onAir.live, liveSince: onAir.since, mic: onAir.mic, direct: direct.publicState(),
     obs: obsState,
     ocr: ocrState,
-    playback: playback ? { ...playback.state, replayBuffer: playback.replayBuffer } : {},
+    playback: playback ? { ...playback.state, replayBuffer: playback.replayBuffer } : {}, best: bestInfo(),
     ads,
     sports: SPORTS,
     periodText: periodLabel(match.sport, match.period),
@@ -283,6 +284,7 @@ function broadcast() {
 }
 function changed(what) {
   if (what === 'match' || !what) save('match', match);
+  if (what === 'match' && playback.state.best && match.overlay.mode !== 'full') stopBest(); // le jeu reprend, ou une interview commence
   if (what === 'teams') save('equipes', teams);
   if (what === 'sponsors') save('sponsors', sponsors);
   if (what === 'config') save('reglages', config);
@@ -323,12 +325,42 @@ function cleanTime(v) {
   const h = Number(m[1]), mn = Number(m[2] || 0); return h < 24 && mn < 60 ? `${String(h).padStart(2, '0')}:${String(mn).padStart(2, '0')}` : '';
 }
 
+// ---------- Mi-temps : les actions gardées repassent en plein écran, et la reprise est annoncée ----------
+const HALF = 'MI-TEMPS', gone = new Set(); // gone : vidéos effacées du PC
+// Les actions gardées pendant ce match, de la plus ancienne à la plus récente. La même action gardée deux fois
+// (REPLAY puis CLIP) ne passe qu'une fois ; un ralenti s'ajoute à la vitesse normale.
+function bestList(all) {
+  const since = Math.max(match.startedAt || 0, Date.now() - 6 * 3600 * 1000), out = [];
+  for (const c of clips.list) { // du plus récent au plus ancien
+    const a = c.src; if (c.at < since || !a || c.auto || (!all && gone.has(a.file))) continue;
+    const twice = out.some((o) => o.slow === a.slow && (o.file === a.file || Math.min(o.at, c.at) - Math.max(o.at - o.dur * 1000, c.at - a.dur * 1000) > 500 * Math.min(o.dur, a.dur)));
+    if (!twice) out.push({ ...a, at: c.at, text: [String(c.meta || '').split(' · ').slice(1).join(' · '), c.score].filter(Boolean).join(' · ') });
+  }
+  return out.reverse();
+}
+function bestInfo() { const l = bestList(); return { n: l.length, sec: Math.round(l.reduce((t, a) => t + (a.dur * 100) / a.speed, 0) + (Math.max(1, l.length) - 1) * (CUT_GAP_MS / 1000)) }; }
+async function checkBest() { // vidéos effacées ou disque débranché : on le sait avant de les proposer
+  const files = [...new Set(bestList(true).map((a) => a.file))], was = [...gone].join();
+  const bad = await Promise.all(files.map((f) => fs.promises.access(f).then(() => '', () => f)));
+  gone.clear(); for (const f of bad) if (f) gone.add(f);
+  if ([...gone].join() !== was) broadcast();
+}
+function stopBest() { if (playback.state.best) Promise.resolve(playback.stop()).catch(() => {}); }
+// Reprise annoncée : lancée avec l'écran MI-TEMPS, gardée si tu passes par une interview pendant la même pause
+const halfMinutes = () => { const own = (config.halfBySport || {})[match.sport]; return own === undefined ? (SPORTS[match.sport] || SPORTS.basket).half : own; };
+const pauseAlive = (now) => !!match.pause && now < (match.pause.until || match.pause.at + 20 * 60000) + 5 * 60000;
+function updatePause(now) {
+  const half = match.overlay.mode === 'full' && match.overlay.label === HALF;
+  if (half && !pauseAlive(now)) match.pause = { at: now, until: halfMinutes() ? now + halfMinutes() * 60000 : 0 };
+  else if (!half && match.pause && now - match.pause.at < 20000) match.pause = null; // écran mis par erreur, vite enlevé
+}
+
 // Annuler : instantanés du match avant chaque action de l'utilisateur
 const UNDOABLE = { score: 'Score', period: 'Période', nextPeriod: 'Période', clockSet: 'Chrono', clockReset: 'Chrono', swapTeams: 'Équipes inversées', setTeam: 'Équipe', overlay: 'Affichage', newMatch: 'Nouveau match', sport: 'Sport' };
 let cameraBusy = false;
 const undoStack = [];
 // ce que chaque action change dans le match : « Annuler » ne remet que ça
-const UNDO_KEYS = { period: ['period'], overlay: ['overlay'], clockSet: ['clock'], clockReset: ['clock'], sport: ['sport', 'clock'], nextPeriod: ['period', 'clock', 'overlay'], newMatch: ['sport', 'startedAt', 'home', 'away', 'period', 'clock', 'overlay', 'pre'] };
+const UNDO_KEYS = { period: ['period'], overlay: ['overlay', 'pause'], clockSet: ['clock'], clockReset: ['clock'], sport: ['sport', 'clock'], nextPeriod: ['period', 'clock', 'overlay', 'pause'], newMatch: ['sport', 'startedAt', 'home', 'away', 'period', 'clock', 'overlay', 'pre', 'pause'] };
 let stoppedAt = 0; // dernier appui sur Stop
 async function handle(cmd) {
   if (!cmd || typeof cmd !== 'object') return;
@@ -371,7 +403,7 @@ async function handle(cmd) {
       if (!Number.isFinite(v)) return;
       match.period = Math.max(1, Math.min(20, v)); return changed('match');
     }
-    case 'clockStart': { const run = match.clock.running; clockSet(clockNow(), true, 'manuel'); if (!run) match.clock.at -= ago; return changed('match'); }
+    case 'clockStart': { const run = match.clock.running; clockSet(clockNow(), true, 'manuel'); if (!run) match.clock.at -= ago; match.pause = null; stopBest(); return changed('match'); } // le jeu reprend
     case 'clockStop': stoppedAt = Date.now() - ago; clockSet(clockNow(stoppedAt), false, 'manuel'); return changed('match');
     case 'clockSet': clockSet(Number(cmd.seconds) || 0, match.clock.running && cmd.keepRunning, 'manuel'); if (match.clock.running) match.clock.at -= ago; return changed('match');
     case 'clockReset': {
@@ -398,7 +430,7 @@ async function handle(cmd) {
     case 'newMatch': { moments.cancel();
       match.home.score = 0; match.away.score = 0; match.period = 1;
       const s = SPORTS[match.sport]; clockSet(s.direction === 'down' ? s.length : 0, false, 'manuel');
-      match.overlay.mode = 'bar'; endInterview();
+      match.overlay.mode = 'bar'; match.pause = null; endInterview();
       match.startedAt = Date.now();
       if (cmd.sport && SPORTS[cmd.sport]) { match.sport = cmd.sport; const sp2 = SPORTS[cmd.sport]; clockSet(sp2.direction === 'down' ? sp2.length : 0, false, 'manuel'); }
       if (cmd.home !== undefined) applyTeam('home', cmd.home);
@@ -413,7 +445,22 @@ async function handle(cmd) {
       if (['bar', 'full', 'hidden'].includes(cmd.mode)) match.overlay.mode = cmd.mode;
       if (cmd.mode === 'full') endInterview();
       if (cmd.label !== undefined) match.overlay.label = String(cmd.label).slice(0, 30);
+      updatePause(Date.now() - ago); if (match.overlay.mode === 'full') checkBest();
       return changed('match');
+    case 'pauseSet': { // « la reprise est dans… » ; 0 : ne rien annoncer
+      const min = Math.max(0, Math.min(60, Math.round(Number(cmd.minutes) || 0))), now = Date.now() - ago;
+      if (!pauseAlive(now)) match.pause = { at: now, until: 0 };
+      match.pause.until = min ? now + min * 60000 : 0;
+      if (now - match.pause.at < 120000) { config.halfBySport = { ...config.halfBySport, [match.sport]: min }; changed('config'); } // choisi au début de la pause : retenu pour ce sport
+      return changed('match');
+    }
+    case 'bestPlay': {
+      if (match.overlay.mode !== 'full') throw new Error('Affiche d’abord MI-TEMPS, puis rejoue tes actions');
+      await checkBest(); const list = bestList();
+      if (!list.length) throw new Error(gone.size ? 'Les vidéos de ces actions ne sont plus sur le PC' : 'Aucune action gardée dans ce match : touche REPLAY, RALENTI ou CLIP pendant le jeu');
+      return playback.best(list);
+    }
+    case 'bestNext': return playback.next(cmd.i);
     case 'preMatch': {
       if (cmd.time !== undefined) {
         const t = cleanTime(cmd.time); if (!t && tidy(cmd.time, 12)) throw new Error('Heure pas comprise : écris par exemple 20:00');
@@ -459,7 +506,7 @@ async function handle(cmd) {
       // chrono qui descend : il repart plein. Chrono qui monte : il reprend où la période précédente devait finir (45:00 au foot).
       clockSet(s.direction === 'down' ? len : s.direction === 'up' ? s.length * Math.min(match.period - 1, s.periods) + Math.max(0, extra - 1) * len : 0, false, 'manuel');
       if (match.sport === 'volley') { match.home.score = 0; match.away.score = 0; } // les points repartent à 0 à chaque set
-      match.overlay.mode = 'bar'; endInterview();
+      match.overlay.mode = 'bar'; match.pause = null; endInterview();
       match.announce = { text: periodName(match.sport, match.period), until: Date.now() + 6000 };
       return changed('match');
     }
@@ -529,7 +576,7 @@ async function handle(cmd) {
     case 'replay': return playback.replay(!!cmd.slow);
     case 'clip': {
       // OBS garde ce qui passe à l'antenne : pendant un replay ou une pub, l'action en direct n'est pas enregistrée
-      const busyAir = () => { const p = playback.state; if (p.kind === 'ad') throw new Error('Une pub passe à l’antenne : rien à garder pour l’instant'); if (p.kind && (config.clips.enabled || p.phase !== 'save')) throw new Error(config.clips.enabled ? 'Ce replay est déjà gardé dans Clips' : 'Un replay passe à l’antenne : réessaie juste après'); };
+      const busyAir = () => { const p = playback.state; if (p.best) throw new Error('Tes actions repassent à l’antenne : rien à garder pour l’instant'); if (p.kind === 'ad') throw new Error('Une pub passe à l’antenne : rien à garder pour l’instant'); if (p.kind && (config.clips.enabled || p.phase !== 'save')) throw new Error(config.clips.enabled ? 'Ce replay est déjà gardé dans Clips' : 'Un replay passe à l’antenne : réessaie juste après'); };
       const fresh = () => (Date.now() - (playback.endedAt || 0)) / 1000 - 1; // secondes de direct depuis le dernier replay ou la dernière pub
       busyAir();
       if (clipWait || Date.now() - ownClipAt < 1000) return; // double appui, deux téléphones : un seul clip
@@ -666,15 +713,15 @@ async function readOutputs() {
   }
 }
 // Un direct sans son, ça se voit trop tard : on regarde si au moins une entrée son d'OBS est ouverte
-const SOUND_IN = /wasapi_input|dshow_input|coreaudio_input|pulse_input|alsa_input/i;
 async function readMic() {
   let mic = '';
+  if (playback.hushed().length && !playback.quiet) playback.openMics(); // OBS avait refusé de rouvrir un micro : on insiste jusqu'à ce qu'il revienne
   try {
     const { inputs } = await obs.call('GetInputList');
     const muted = [];
     for (const i of (inputs || []).filter((x) => SOUND_IN.test(x.inputKind || '') && !isInternalScene(x.inputName))) {
       const r = await obs.call('GetInputMute', { inputName: i.inputName }).catch(() => null); // refusé : la source n'a pas de son
-      if (r) muted.push(!!r.inputMuted);
+      if (r) muted.push(!!r.inputMuted && !(playback.quiet && playback.hushed().includes(i.inputName))); // coupé par l'appli pendant les temps forts : il revient tout seul
     }
     mic = !muted.length ? 'absent' : muted.every(Boolean) ? 'coupé' : 'ok';
   } catch (e) { /* OBS occupé ou fermé : on ne dit rien */ }
@@ -720,6 +767,7 @@ function adPartner(ad) {
 function partnersOnAir(now) {
   if (isInternalScene(obsState.current)) {
     const pb = playback.state;
+    if (pb.best) { const s = pb.phase === 'play' && playback.shared && sponsors.find((x) => x.active !== false && x.main); return s ? [{ key: s.id, name: s.name, logo: s.logo, kind: 'best' }] : []; } // « présenté par », tout le temps des actions
     return pb.kind === 'ad' && pb.phase === 'play' && airingAd ? [{ ...adPartner(airingAd), kind: 'ad' }] : [];
   }
   if (!onAir.scenes.has(obsState.current)) return [];

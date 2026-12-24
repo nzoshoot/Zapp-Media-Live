@@ -9,11 +9,11 @@ const { frDate, frNumber } = require('./fr');
 
 const MAX_REPORTS = 60;
 const STALE_MS = 3 * 3600 * 1000; // match fini depuis longtemps : l'antenne d'aujourd'hui n'est pas pour lui
-const SHOT_AFTER = { bar: 1500, banner: 1500, full: 1500, ad: 2000 };
+const SHOT_AFTER = { bar: 1500, banner: 1500, full: 1500, best: 2500, ad: 2000 };
 const SHOT_GAP = Number(process.env.TABLO_SHOT_GAP_MS) || 5 * 60 * 1000, SHOTS_PER_KIND = 2;
-const KINDS = ['ad', 'full', 'banner', 'bar']; // du plus fort au plus discret
-const LABEL = { bar: 'Logo sous le score', banner: 'Bandeau « Partenaire officiel »', full: 'Écran plein (mi-temps, fin du match…)', ad: 'Spot plein écran' };
-const SHORT = { bar: 'Sous le score', banner: 'Bandeau', full: 'Écran plein', ad: 'Spot' };
+const KINDS = ['ad', 'best', 'full', 'banner', 'bar']; // du plus fort au plus discret
+const LABEL = { bar: 'Logo sous le score', banner: 'Bandeau « Partenaire officiel »', full: 'Écran plein (mi-temps, fin du match…)', best: 'Temps forts rejoués en plein écran', ad: 'Spot plein écran' };
+const SHORT = { bar: 'Sous le score', banner: 'Bandeau', full: 'Écran plein', best: 'Temps forts', ad: 'Spot' };
 const BOLD = 'BarlowCondensed-800.ttf', TEXT = 'Barlow-600.ttf';
 
 const cleanName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'Partenaire';

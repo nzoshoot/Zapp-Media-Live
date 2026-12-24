@@ -540,6 +540,15 @@
   .when { position: relative; } .when i { display: none; } @media (pointer: coarse) { .when.vide input { color: transparent; -webkit-text-fill-color: transparent; } .when.vide i { display: block; position: absolute; left: 15px; bottom: 0; font: 400 17px/54px 'Barlow'; color: #8797BC; pointer-events: none; } }
   @media (max-width: 999px) and (max-height: 760px) and (orientation: portrait) { .mon .itwlive { margin-top: 8px; padding: 4px 5px 4px 14px; } .mon .itwlive em { font-size: 10.5px; } .mon .itwlive b { font-size: 15.5px; } .mon .itwlive button { height: 40px; padding: 0 15px; } .mon:has(.itwlive.on) ~ .tabl .score { min-height: 46px; } .mon:has(.itwlive.av.on) ~ .tabl .steps { display: none; } } /* petit téléphone : le chrono reste visible */
   .itwlive.av { background: rgba(46,123,255,.17); } .itwlive.av em { color: #A9C8FF; } .itwlive.av button { background: var(--accent); }
+  /* Mi-temps : la reprise annoncée, et les actions gardées à rejouer */
+  .itwlive.mt { padding: 7px; gap: 7px; } .itwlive.mt em { font-size: 11px; letter-spacing: 1px; } .itwlive.mt button { height: 54px; } .itwlive.mt s { text-decoration: none; }
+  .itwlive.mt .rp2 { position: relative; flex: 0 0 auto; min-width: 122px; padding: 0 38px 0 14px; text-align: left; background: rgba(5,12,26,.42); } .itwlive.mt .rp2 b { font: 800 25px/1 'Barlow Condensed'; margin-top: 3px; font-variant-numeric: tabular-nums; } .itwlive.mt .rp2 b.t { font-size: 21px; } .itwlive.mt .rp2 svg { position: absolute; right: 12px; top: 50%; width: 17px; height: 17px; margin-top: -8px; color: #8DB8FF; } .itwlive.mt .rp2.seul { flex: 1; }
+  .itwlive.mt .go2 { flex: 1; min-width: 0; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; } .itwlive.mt .go2 svg { width: 20px; height: 20px; flex: none; } .itwlive.mt .go2 b { font-size: 17px; line-height: 1.15; } .itwlive.mt .go2 small { display: block; font-size: 12.5px; font-weight: 500; opacity: .86; white-space: nowrap; }
+  .itwlive.mt.joue { padding-left: 16px; background: rgba(255,59,78,.17); } .itwlive.mt.joue em { color: #FF9AA5; } .itwlive.mt.joue button { height: 48px; } .itwlive.mt.joue button:disabled { opacity: .45; } .mon:has(.itwlive.joue) .clipbtn { visibility: hidden; } /* rien à garder : ces actions le sont déjà */
+  .mins { grid-template-columns: repeat(4, 1fr); gap: 8px; } .mins button { padding: 0; font-size: 25px; font-weight: 800; } .mins button small { font: 600 13px 'Barlow'; opacity: .72; margin-left: 3px; }
+  .vu .vuc { display: none; font-size: 13.5px; font-weight: 700; } .vu.hush { background: rgba(5,12,26,.86); color: #FFD43B; } .vu.hush .vub { display: none; } .vu.hush .vuc { display: block; }
+  @media (max-width: 374px) { .itwlive.mt .rp2 { min-width: 104px; padding: 0 30px 0 11px; } .itwlive.mt .rp2 svg { right: 9px; width: 15px; } .itwlive.mt .go2 svg { display: none; } .itwlive.mt .go2 b { font-size: 16px; } .itwlive.mt em { letter-spacing: .4px; } }
+  @media (max-width: 999px) and (max-height: 760px) and (orientation: portrait) { .mon .itwlive.mt { padding: 5px; } .mon .itwlive.mt button { height: 44px; } .mon .itwlive.mt .rp2 b { font-size: 21px; } .mon .itwlive.mt.joue { padding-left: 14px; } }
 
   /* Clips, partenaires, interview, réglages */
   .acts { gap: 8px; } .acts button, .acts button:first-child, .acts button:last-child { border-radius: var(--rb); background: var(--s1); } .acts svg { color: #7FB0FF; } .clip { border-radius: 16px; } .clip .keep { border-radius: 11px; } .selbar { border-radius: var(--r); background: var(--s1); } .selbar button { border-radius: 12px; background: var(--s2); }
@@ -683,7 +692,7 @@
   <!-- ===== DIRECT ===== -->
   <section id="s-live" class="on">
     <div class="mon"><div class="screen fake" id="screen"><img id="vue" alt="Image du direct"><iframe id="vueOv" scrolling="no" tabindex="-1" title="Ce que voient les spectateurs"></iframe>
-      <div class="noir" id="noir"><b>OBS envoie une image noire</b><small id="noirTx"></small></div><div class="vu" id="vu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="vub"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="noir" id="noir"><b>OBS envoie une image noire</b><small id="noirTx"></small></div><div class="vu" id="vu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="vub"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="vuc">Micro coupé</span></div>
       <button class="clipbtn" id="bClip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>Clip<kbd class="dk k">C</kbd></button></div>
     <div class="camrow"><div class="cams" data-cams></div><button class="morescn" id="bScenes" aria-label="Autres scènes OBS"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
     <div class="scenes" id="scenes"></div>
@@ -1309,15 +1318,43 @@ async function openCam(i) {
   });
 }
 
+// ---------- Mi-temps : la reprise annoncée, et les actions gardées qui repassent à l'antenne ----------
+const HALF = 'MI-TEMPS', mmss = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`, parle = (n) => (n < 60 ? `${n} s` : `${Math.floor(n / 60)} min${n % 60 ? ' ' + String(n % 60).padStart(2, '0') : ''}`);
+const CRAYON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>';
+// temps avant la reprise : null s'il n'est pas annoncé, 0 quand elle est imminente
+function reprise() { const z = S.match.pause, o = S.match.overlay, n = z && z.until ? Math.ceil((z.until - TABLO.now()) / 1000) : null; return n === null || n < -600 || o.mode !== 'full' || o.label !== HALF ? null : Math.max(0, n); }
+function mtRow() {
+  const pb = S.playback || {}, o = S.match.overlay, b = S.best || {}, r = reprise(), k = pb.best;
+  if (k) return `<div class="tx"><em>${r === null ? 'À L’ANTENNE' : r ? 'REPRISE DANS <s data-mtc></s>' : 'REPRISE IMMINENTE'}</em><b>${pb.phase === 'in' ? 'Ça commence…' : pb.phase === 'play' ? `Action ${k.i + 1} sur ${k.n}` : 'C’est fini, retour à l’écran'}</b></div>${pb.phase === 'play' && k.i + 1 < k.n ? `<button data-mtn="${k.i}" ${pb.cutAt ? 'disabled' : ''}>Suivante</button>` : ''}`;
+  if (pb.kind || o.mode !== 'full' || o.label === PRE || o.label === 'TEMPS MORT') return '';
+  return (o.label !== HALF ? '' : `<button class="rp2${b.n ? '' : ' seul'}" data-mth aria-label="Régler le temps avant la reprise"><em>${r === null ? 'REPRISE' : 'REPRISE DANS'}</em>${r === null ? '<b class="t">Annoncer</b>' : r ? '<b data-mtc></b>' : '<b class="t">Imminente</b>'}${CRAYON}</button>`)
+    + (b.n ? `<button class="go2" data-mtp>${PLAY}<span><b>Rejouer ${plur(b.n, 'action')}</b><small>${parle(Math.max(1, b.sec))} en plein écran</small></span></button>` : '');
+}
+function mtTick() { const r = reprise(), t = r === null ? '' : mmss(r); document.querySelectorAll('[data-mtc]').forEach((e) => { if (e.textContent !== t) e.textContent = t; }); if (r === 0 && document.querySelector('[data-mtc]')) renderItw(); }
+function openHalf() {
+  const z = S.match.pause, r = reprise(), own = z && z.until ? Math.round((z.until - z.at) / 60000) : 0;
+  openSheet(`<h3>Reprise du match</h3><p class="lead">Dans combien de temps ? Le compte à rebours s’affiche sous le score et pendant tes actions. Pour tomber juste, touche 8 quand le tableau affiche 8:00.</p>
+    <div class="bigchoices mins">${[3, 5, 8, 10, 12, 15, 20].map((n) => `<button data-min="${n}" class="${r && own === n ? 'on' : ''}">${n}<small>min</small></button>`).join('')}<button data-min="0" class="${r === null ? 'on' : ''}" style="font-size:18px">Masquer</button></div>`, (box) => {
+    box.querySelector('.mins').onclick = (e) => { const b = e.target.closest('[data-min]'); if (!b) return; const n = Number(b.dataset.min); act('pauseSet', { minutes: n }, n ? `Reprise dans ${n} min` : 'Reprise non affichée'); closeSheet(); };
+  });
+}
+document.querySelector('.mon [data-itw]').addEventListener('click', (e) => {
+  const n = e.target.closest('[data-mtn]');
+  if (e.target.closest('[data-mth]')) openHalf();
+  else if (n) { n.disabled = true; cmd('bestNext', { i: Number(n.dataset.mtn) }); }
+  else if (e.target.closest('[data-mtp]')) { if (!S.obs.connected) return openStatus(); cmd('bestPlay'); if (navigator.vibrate) navigator.vibrate(15); }
+});
+
 // ---------- Interview ----------
 function renderItw() {
   const it = S.interview, p = !it && isPre() && (S.match.pre || {}), hr = p && hourTx(p.time).replace(/<.?s>/g, ' ').replace(/  +/g, ' ');
   const av = p ? `<div class="tx"><em>HEURE ET LIEU</em><b>${[hr, esc(p.place)].filter(Boolean).join(' · ') || 'À compléter'}</b></div><button data-av>${hr || p.place ? 'Modifier' : 'Ajouter'}</button>` : '';
   const h = it ? `<div class="tx"><em>INTERVIEW · SCORE MASQUÉ</em><b>${esc(it.name)}</b></div><button data-itwoff>Retirer</button>` : '';
-  document.querySelectorAll('[data-itw]').forEach((el) => { const was = el.classList.contains('on'), x = h || (el.closest('.mon') ? av : ''); el.classList.toggle('on', !!x); el.classList.toggle('av', !!x && !h); put(el, x); if (x && !was) mv(el, [{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ms: 420, ease: E.out }); });
+  const mt = h || av ? '' : mtRow();
+  document.querySelectorAll('[data-itw]').forEach((el) => { const was = el.classList.contains('on'), x = h || (el.closest('.mon') ? av || mt : ''); el.classList.toggle('on', !!x); el.classList.toggle('av', !!x && !h); el.classList.toggle('mt', !!x && !!mt); el.classList.toggle('joue', !!x && !!mt && !!(S.playback || {}).best); put(el, x); if (x && !was) mv(el, [{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ms: 420, ease: E.out }); });
   const l = S.people.map((p) => `<div class="item"><div class="tx"><b>${esc(p.name)}</b><small>${esc(p.role)}</small></div><button data-itwshow="${p.id}">${it && it.id === p.id ? 'À l’antenne' : 'Afficher'}</button><button class="x" data-itwdel="${p.id}" aria-label="Supprimer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('');
   $('itwH').style.display = S.people.length ? '' : 'none'; $('itwVide').classList.toggle('hid', !!S.people.length);
-  put($('itwList'), l);
+  put($('itwList'), l); mtTick();
 }
 document.querySelectorAll('[data-itw]').forEach((el) => el.addEventListener('click', (e) => { if (e.target.closest('[data-itwoff]')) cmd('interviewHide'); else if (e.target.closest('[data-av]')) openPre(); }));
 // aperçu du bandeau pendant la saisie, dessiné comme à l'antenne
@@ -1445,8 +1482,8 @@ const SCREEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function airTick() {
   if (!S) return; const pb = S.playback || {}, o = S.match.overlay, n = Math.max(0, Math.floor((TABLO.now() - S.liveSince) / 1000)), p2 = (v) => String(v).padStart(2, '0');
   const time = S.liveSince ? ' ' + (n >= 3600 ? `${Math.floor(n / 3600)}:${p2(Math.floor(n / 60) % 60)}` : Math.floor(n / 60)) + ':' + p2(n % 60) : '';
-  const t = S.direct.busy ? { start: 'CONNEXION…', stop: 'ARRÊT…' }[S.direct.busy] || 'PATIENTE…' : pb.kind ? (pb.kind === 'ad' ? 'PUB' : pb.slow ? 'RALENTI' : 'REPLAY') : o.mode === 'full' ? o.label : !S.bilanLive ? 'PAS EN DIRECT' : (S.bilanLive === 'record' ? 'REC' : 'DIRECT') + time;
-  if ($('airT').textContent !== t) $('airT').textContent = t;
+  const t = S.direct.busy ? { start: 'CONNEXION…', stop: 'ARRÊT…' }[S.direct.busy] || 'PATIENTE…' : pb.kind ? (pb.kind === 'ad' ? 'PUB' : pb.best ? 'TEMPS FORTS' : pb.slow ? 'RALENTI' : 'REPLAY') : o.mode === 'full' ? o.label : !S.bilanLive ? 'PAS EN DIRECT' : (S.bilanLive === 'record' ? 'REC' : 'DIRECT') + time;
+  if ($('airT').textContent !== t) $('airT').textContent = t; mtTick();
 }
 setInterval(airTick, 500);
 $('bPer').onclick = () => {
@@ -1536,7 +1573,7 @@ function renderDirect() {
   const show = a && !(alHide[a.key] > now);
   $('alerte').className = 'alerte' + (show ? ' on ' + a.level : ''); $('alerte').dataset.k = a ? a.key : '';
   if (show) { const h = `${esc(a.text)}<small>${esc(a.help)}</small>`; put($('alTx'), h); }
-  $('vu').classList.toggle('on', !!d.sound); $('vu').classList.toggle('mute', d.sound === 'muet');
+  $('vu').classList.toggle('on', !!d.sound); $('vu').classList.toggle('mute', d.sound === 'muet'); $('vu').classList.toggle('hush', !!(S.config.hushed || []).length && !!S.playback.kind);
 }
 $('alTx').onclick = () => openLive();
 $('alX').onclick = () => { const k = $('alerte').dataset.k; if (k === 'arret') cmd('liveAck'); alHide[k] = Date.now() + 180000; $('alerte').classList.remove('on'); }; // revient au bout de 3 min si ça dure
@@ -1630,7 +1667,7 @@ function progTick() {
   const pb = S && S.playback; if (!pb || !pb.kind) { prog = 0; return; }
   const play = pb.phase === 'play' && pb.endsAt, total = play ? pb.endsAt - (pb.playAt || pb.startedAt) : 1, left = play ? pb.endsAt - TABLO.now() : 1;
   $('bStopPb').style.setProperty('--p', play ? `${Math.max(0, Math.min(100, 100 - (left / Math.max(1, total)) * 100)).toFixed(1)}%` : '0%');
-  const t = play ? String(Math.max(0, Math.ceil(left / 1000))) : '…'; if ($('pgC').textContent !== t) { $('pgC').textContent = t; mv($('pgC'), [{ transform: 'translateY(-45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ms: 300, ease: E.out }); }
+  const n = Math.max(0, Math.ceil(left / 1000)), t = play ? (n < 60 ? String(n) : mmss(n)) : '…'; if ($('pgC').textContent !== t) { $('pgC').textContent = t; mv($('pgC'), [{ transform: 'translateY(-45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ms: 300, ease: E.out }); }
   prog = requestAnimationFrame(progTick);
 }
 // ---------- État de l'installation ----------

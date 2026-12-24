@@ -76,6 +76,8 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
 - Les clips sont fabriqués par `ffmpeg` : OBS peut enregistrer sans son, les commandes doivent l'accepter.
 - Une commande perdue pendant une coupure de Wi-Fi est renvoyée au retour, avec l'heure du toucher. L'appli n'annonce « enregistré » qu'après la réponse du PC.
 - Sur le téléphone, un second toucher trop rapide est ignoré, sauf sur le score.
+- OBS enregistre ce qui passe à l'antenne : la barre de score est donc dans la vidéo d'un replay. Le badge REPLAY doit rester opaque et au moins aussi large qu'elle.
+- Actions rejouées à la mi-temps (`best` dans `src/playback.js`) : une seule source vidéo, dont le fichier change pendant que le balayage couvre l'image. Les micros à couper sont notés dans les réglages (`hushed`) avant d'être coupés, puis rouverts quoi qu'il arrive. Ne jamais couper un micro autrement.
 
 ## Règles de design à garder
 

@@ -12,7 +12,7 @@
   body { width: 1920px; height: 1080px; position: relative; font-family: 'Barlow Condensed', sans-serif; color: var(--white); transform-origin: 0 0; }
 
   /* Badge pendant la lecture : mêmes cases en diagonale que la barre de score (voir .rbadge dans overlay.html) */
-  .badge { --s: 22px; --g: 4px; position: absolute; left: 64px; top: 52px; display: flex; height: 80px; white-space: nowrap; filter: drop-shadow(0 8px 20px rgba(0,0,0,.42)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
+  .badge { --s: 22px; --g: 4px; z-index: 2; position: absolute; left: 64px; top: 52px; display: flex; height: 80px; white-space: nowrap; filter: drop-shadow(0 8px 20px rgba(0,0,0,.42)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
   .badge.on { opacity: 1; transform: none; }
   .badge > * { display: flex; align-items: center; margin-left: calc(var(--g) - var(--s)); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
   .badge .zm { margin-left: 0; padding: 0 34px 0 19px; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
@@ -38,7 +38,7 @@
   addEventListener('resize', fit); fit();
   let st = null;
   // La page reste pleine tant que l'action ne joue pas : quand OBS affiche cette scène, elle est déjà couverte.
-  const wipe = zappWipe(true);
+  const wipe = zappWipe(true), cut = zappCut();
   const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   TABLO.onState((s) => {
     st = s;
@@ -47,9 +47,10 @@
     wipe.text(p);
     $('lbl').textContent = p.label || 'REPLAY';
     $('hd').textContent = (s.config.signature || '').trim();
-    $('sc').innerHTML = `${esc(s.match.home.short)} <b>${s.match.home.score}</b> – <b>${s.match.away.score}</b> ${esc(s.match.away.short)}`;
+    $('sc').innerHTML = p.best ? `<b>${p.best.i + 1}</b> / <b>${p.best.n}</b>` : `${esc(s.match.home.short)} <b>${s.match.home.score}</b> – <b>${s.match.away.score}</b> ${esc(s.match.away.short)}`;
     wipe.set(!(isReplay && p.phase === 'play'), isReplay && p.phase === 'out');
     $('badge').classList.toggle('on', isReplay && p.phase === 'play');
+    cut.set(isReplay && p.phase === 'play' && !!p.cutAt, true);
   });
   // barre de progression du replay
   (function tick() {

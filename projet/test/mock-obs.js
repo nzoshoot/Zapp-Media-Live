@@ -38,10 +38,10 @@ function createMock({ port = 4455, password = 'secret123', image, replayBuffer =
       }
       if (op !== 6) return;
       const q = d.requestData || {};
-      const reply = (responseData = {}, ok = true, comment) => ws.send(JSON.stringify({ op: 7, d: { requestType: d.requestType, requestId: d.requestId, requestStatus: { result: ok, code: ok ? 100 : 600, comment }, responseData } }));
+      const reply = (responseData = {}, ok = true, comment, code = 600) => ws.send(JSON.stringify({ op: 7, d: { requestType: d.requestType, requestId: d.requestId, requestStatus: { result: ok, code: ok ? 100 : code, comment }, responseData } }));
       st.log.push([d.requestType, q]);
       const names = Object.keys(st.scenes);
-      if (st.refuse && st.refuse[d.requestType] > 0) { st.refuse[d.requestType]--; return reply({}, false, 'OBS occupé'); } // panne passagère demandée par un test
+      if (st.refuse && st.refuse[d.requestType] > 0) { st.refuse[d.requestType]--; return reply({}, false, 'OBS occupé', 207); } // panne passagère demandée par un test
       switch (d.requestType) {
         case 'GetSceneList': return reply({ currentProgramSceneName: st.current, scenes: names.map((n, i) => ({ sceneName: n, sceneIndex: names.length - 1 - i })) });
         case 'GetCurrentProgramScene': return reply({ currentProgramSceneName: st.current, sceneName: st.current });
@@ -98,11 +98,11 @@ function createMock({ port = 4455, password = 'secret123', image, replayBuffer =
           if (inp.kind === 'ffmpeg_source' && q.inputSettings.local_file) {
             const isReplay = /Replay/i.test(q.inputSettings.local_file);
             st.media[q.inputName] = { duration: 0, cursor: 0, speed: inp.settings.speed_percent || 100, state: 'OBS_MEDIA_STATE_OPENING' };
-            setTimeout(() => { const m = st.media[q.inputName]; m.duration = isReplay ? replayMs : adMs; schedulePlay(q.inputName); }, 120);
+            setTimeout(() => { const m = st.media[q.inputName]; if (/illisible/.test(q.inputSettings.local_file)) { m.state = 'OBS_MEDIA_STATE_ENDED'; return; } m.duration = isReplay ? replayMs : adMs; schedulePlay(q.inputName); }, 120);
           }
           return;
         }
-        case 'GetMediaInputStatus': { const m = st.media[q.inputName]; return m ? reply({ mediaState: m.state, mediaDuration: m.duration, mediaCursor: m.cursor }) : reply({}, false, 'Pas de média'); }
+        case 'GetMediaInputStatus': { const m = st.media[q.inputName]; return m ? reply({ mediaState: m.state, mediaDuration: m.duration, mediaCursor: /PLAYING/.test(m.state) ? Math.min(m.duration, m.cursor + ((Date.now() - m.playStart) * m.speed) / 100) : m.cursor }) : reply({}, false, 'Pas de média'); }
         case 'SetMediaInputCursor': { const m = st.media[q.inputName]; if (m) { m.cursor = q.mediaCursor; if (m.state === 'OBS_MEDIA_STATE_PLAYING') schedulePlay(q.inputName); } return reply(); }
         case 'TriggerMediaInputAction': {
           const m = st.media[q.inputName]; reply();
@@ -128,6 +128,7 @@ function createMock({ port = 4455, password = 'secret123', image, replayBuffer =
         case 'GetOutputList': return reply({ outputs: [{ outputName: 'Replay Buffer', outputKind: 'replay_buffer', outputActive: st.rbActive }, ...st.outputs.map((k) => ({ outputName: k, outputKind: k, outputActive: true }))] });
         case 'GetInputSettings': { const i = st.inputs[q.inputName]; return i ? reply({ inputSettings: i.settings || {}, inputKind: i.kind }) : reply({}, false, 'Source introuvable'); }
         case 'GetInputMute': { const i = st.inputs[q.inputName]; return i && /dshow|wasapi/.test(i.kind) ? reply({ inputMuted: !!i.muted }) : reply({}, false, 'Pas de son sur cette source'); }
+        case 'SetInputMute': { const i = st.inputs[q.inputName]; if (!i) return reply({}, false, 'Source introuvable'); const was = !!i.muted; i.muted = !!q.inputMuted; reply(); if (was !== i.muted) emit('InputMuteStateChanged', { inputName: q.inputName, inputMuted: i.muted }); return; }
         case 'GetStreamStatus': case 'GetRecordStatus': {
           const on = st.outputs.some((k) => (d.requestType === 'GetStreamStatus') === /rtmp|whip|srt/.test(k)), n = st.net;
           if (on && d.requestType === 'GetStreamStatus' && !n.stuck) { n.bytes += n.step; n.total += 100; n.skip += n.lose; }

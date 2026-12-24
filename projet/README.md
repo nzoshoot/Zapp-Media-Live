@@ -48,7 +48,7 @@ Zapp Media Live démarre tout seul le tampon et crée dans OBS les scènes **ZAP
 
 > Le tampon enregistre ce qui passe à l'antenne. Le replay montre donc l'action telle que le public l'a vue.
 >
-> OBS laisse aussi un fichier de 30 s dans ton dossier d'enregistrement pour chaque replay, clip et moment fort. Garde ceux qui t'intéressent pour tes montages, efface les autres de temps en temps.
+> OBS laisse aussi un fichier de 30 s dans ton dossier d'enregistrement pour chaque replay, clip et moment fort. Garde ceux qui t'intéressent pour tes montages, efface les autres de temps en temps, mais jamais pendant un match : la mi-temps s'en sert pour rejouer tes actions.
 
 ---
 
@@ -111,7 +111,7 @@ C'est la même appli, avec les mêmes boutons, rangée pour un grand écran.
 | I · O · P | Extérieur : pareil |
 | Maj + A ou I | Retirer un point |
 | Ctrl + Z | Annuler |
-| Échap | Fermer une fenêtre, arrêter un replay ou une pub |
+| Échap | Fermer une fenêtre, arrêter un replay, les actions de la mi-temps ou une pub |
 
 Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est ouverte. Pour les couper : **Raccourcis clavier**, en haut à droite. Elles ne marchent que si la fenêtre de l'appli est au premier plan : quand tu cliques dans OBS, elles s'arrêtent.
 
@@ -177,6 +177,16 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **Masquer le score** : image seule (cérémonies, hommages).
 - Après **FIN DU MATCH**, l'appli te propose la **carte « score final »** pour ta story (voir section 4).
 
+**MI-TEMPS : tes actions repassent à l'antenne**
+- Affiche **Écran → MI-TEMPS** : une ligne apparaît sous les caméras, avec le temps avant la reprise et le bouton **Rejouer** suivi du nombre d'actions.
+- **Rejouer** repasse en plein écran tout ce que tu as gardé pendant le match, dans l'ordre : **REPLAY**, **RALENTI**, **Clip**, et les moments forts que tu as choisi de garder. À la fin, l'écran MI-TEMPS revient tout seul.
+- **Suivante** passe à l'action d'après, **STOP** arrête tout. Changer de caméra ou relancer le chrono arrête aussi la série.
+- En bas de l'image, le public voit le score, le temps avant la reprise et ton **partenaire principal**, du début à la fin.
+- **Le son** : tes micros se coupent pendant la série, pour que la musique de la salle ne passe pas dans le direct, puis ils reviennent tout seuls. Un micro que tu avais coupé reste coupé. Tu veux commenter tes actions ? Rouvre ton micro dans OBS : l'appli n'y touche plus.
+- **Le temps avant la reprise** démarre avec l'écran MI-TEMPS. Touche-le pour le corriger ou le masquer. Pour tomber juste, touche 8 quand le tableau affiche 8:00. Si tu le choisis dans les 2 premières minutes, il est retenu pour ce sport.
+- Durées de départ : 10 minutes au basket, au handball, au rugby et au hockey sur gazon ; 15 minutes au football, au futsal et au hockey ; 3 minutes au volley et au water-polo.
+- Le bouton **Rejouer** est aussi là sur **PAUSE**, **PROLONGATION**, **FIN DU MATCH** et avec ton propre texte.
+
 **INTERVIEW**
 - Écris le **nom**, et si tu veux la fonction ou le club, puis **Afficher sur le direct** : le nom apparaît en bas à gauche avec le mot **INTERVIEW**. Il reste jusqu'à ce que tu touches **Retirer** (aussi disponible sur l'écran Direct).
 - **La barre du score et du temps se cache toute seule** pendant l'interview, avec les logos partenaires qui y sont accrochés, et revient dès que tu touches **Retirer**. Le score et le chrono continuent de tourner. Pour montrer un partenaire pendant l'interview, lance son **bandeau** : il passe au-dessus du nom.
@@ -241,6 +251,7 @@ Chaque spectateur qui partage ton direct ou un clip fait connaître ton compte. 
 
 - **Zapp Media Live plante ou est fermé par erreur** : il redémarre tout seul en 1 seconde. Le score, le chrono (qui a continué dans la salle), les équipes et l'habillage reprennent tels quels. L'iPhone affiche « Zapp Media Live a redémarré tout seul : match repris ».
 - **Coupure en plein replay ou en pleine pub** : OBS revient tout seul sur la caméra d'avant, il ne reste pas bloqué sur l'image du replay.
+- **Coupure pendant les actions de la mi-temps** : pareil, et tes micros sont rouverts dès que l'appli retrouve OBS.
 - **Wi-Fi qui coupe** : un bandeau rouge « Connexion au PC perdue » s'affiche sur l'iPhone. Continue à noter le score : tes points sont gardés et envoyés dès le retour du Wi-Fi (jusqu'à 30 secondes), et un **Stop** du chrono compte à l'heure où tu l'as touché. L'iPhone se reconnecte tout seul, même après l'avoir verrouillé.
 - **OBS fermé puis rouvert** : Zapp Media Live s'y reconnecte seul et relance le tampon de relecture.
 - Si le PC lui-même redémarre et que tu relances Zapp Media Live dans les 10 minutes, le match reprend aussi. Au-delà, le score est gardé mais le chrono est mis à l'arrêt.
@@ -259,7 +270,7 @@ Zapp Media Live propose quatre niveaux d'affichage :
 |---|---|
 | Logo tournant | Dans la barre, sous le score, en continu (rotation réglable) |
 | Bandeau | 10 secondes en bas de l'écran, à chaque temps mort |
-| Sponsor principal | En grand sur l'écran mi-temps, plus le logo tournant |
+| Sponsor principal | En grand sur l'écran mi-temps et sous les actions rejouées, plus le logo tournant |
 | Spot vidéo | Plein écran à chaque temps mort ou à la mi-temps (PUB 1 à PUB 5…) |
 
 ### Le bilan à envoyer à chaque partenaire
@@ -271,7 +282,7 @@ Dès qu'OBS **diffuse ou enregistre**, l'appli mesure le temps où chaque parten
 3. Touche **Créer** en face d'un partenaire : son document A4 se fabrique en quelques secondes. Tu l'enregistres en PDF, ou tu l'envoies directement si le partage en 1 geste est activé.
 
 Bon à savoir :
-- Seul le temps réellement visible compte. Pendant un replay, le logo n'est pas à l'image : ce temps n'est pas compté. Un bandeau et le logo sous le score en même temps ne comptent qu'une fois.
+- Seul le temps réellement visible compte. Pendant un replay, ce temps n'est pas compté. Pendant les actions rejouées à la mi-temps, celui du partenaire principal est compté à part. Un bandeau et le logo sous le score en même temps ne comptent qu'une fois.
 - Une pub est rattachée au partenaire qui porte le même nom. Sinon, choisis-le dans la page des pubs, **Modifier → Partenaire**.
 - Lance bien **Nouveau match** avant chaque rencontre : chaque match a son propre bilan.
 - Les fichiers sont aussi sur le PC, dans `donnees\bilans`.
@@ -294,6 +305,7 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 10. [ ] ÉCRAN (AVANT-MATCH avec l'heure et le lieu, MI-TEMPS, Masquer le score) et PUB → bandeau partenaire fonctionnent.
 11. [ ] Tampon de relecture activé dans OBS : la ligne « Replays et ralentis » est verte.
 12. [ ] REPLAY, puis RALENTI : l’action est rejouée, puis retour automatique à la bonne caméra.
+12 bis. [ ] Écran → MI-TEMPS, puis Rejouer : les actions passent, STOP revient à l'écran, et ton micro bouge de nouveau dans OBS.
 13. [ ] Une pub vidéo et une pub image passent à l'antenne puis reviennent au direct. Le bouton STOP coupe tout de suite.
 13 bis. [ ] Lance un enregistrement OBS de 2 minutes avec un partenaire actif : son bilan apparaît dans la page des pubs.
 14. [ ] Après un REPLAY, un clip vertical apparaît dans l'onglet Clips en quelques secondes, avec le score et ton @.
@@ -306,6 +318,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 - **Barre de score** : symbole ZM, équipe à domicile, score, chrono au milieu, score, équipe extérieure. Cases coupées en diagonale, aux couleurs des équipes ; période en jaune.
 - **Avant-match, mi-temps, fin** : au centre, les deux équipes dans leurs couleurs et, au milieu, l'heure ou le score géant. Le terrain reste visible derrière, assombri.
 - **Transition replay** : trois bandes balaient lentement l'écran à 45° ; la dernière amène le ZM avec REPLAY ou RALENTI, puis tout repart. Automatique à chaque replay.
+- **Temps forts** : même badge que le replay, avec le numéro de l'action et le moment du match ; en bas, un bandeau avec le score, la reprise et le partenaire principal.
 - **Clips et carte de fin** : logo « ZAPP MEDIA LIVE » en haut de chaque vidéo. Chaque partage fait connaître le média.
 - **Écrans pour OBS** (dossier `marque/3-Images-JPEG`, fichiers `ecran-…`) : « Le direct commence bientôt », « Pause », « Mi-temps », « Fin du direct ». Dans OBS : crée une scène, ajoute une source **Image**, choisis l'image.
 - **Kit complet** (dossier `marque`) : logos en PNG transparents et en SVG (vectoriel), écrans, stories, fonds, photos de profil, et la **charte graphique** en PDF.
@@ -333,6 +346,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 | Le 1 est mal lu | Laisse de la marge à gauche dans la zone : le 1 est souvent décalé à droite de sa case. |
 | « Active le tampon de relecture » | OBS → Paramètres → Sortie → Tampon de relecture → Activer, 30 s. |
 | Le replay est noir ou ne se lance pas | Le tampon vient de démarrer et il est vide : attends 10 à 30 s de direct avant le premier replay. |
+| Pas de bouton « Rejouer » à la mi-temps | Aucune action gardée depuis **Nouveau match**, ou leurs vidéos ont été effacées du dossier d'enregistrement d'OBS. Les clips d'avant la version 3.2 ne peuvent pas repasser. |
 | La pub vidéo ne se lance pas | Le fichier doit être lisible par OBS (MP4 H.264 conseillé). Convertis-le si besoin. |
 | « Zapp Media Live est déjà lancé » | Une fenêtre Zapp Media Live tourne déjà : utilise-la, ou ferme-la avant de relancer. |
 | Pas de clip / « ffmpeg.exe introuvable » | Remets `ffmpeg.exe` dans le même dossier que `ZappMediaLive.exe` (il est dans le zip). |
@@ -346,7 +360,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 src/ocr.js       moteur de lecture (redressement, segments, apprentissage, filtre de stabilité)
 src/obs.js       client OBS WebSocket v5
 src/server.js    serveur local : état du match, commandes, boucle OCR, API calibrage
-src/playback.js  replays, ralentis et pubs dans OBS (scènes ZAPP LIVE · Replay / ZAPP LIVE · Pub)
+src/playback.js  replays, ralentis, temps forts et pubs dans OBS (scènes ZAPP LIVE · Replay / ZAPP LIVE · Pub)
 src/cameras.js   les 3 caméras (sources et scènes OBS)
 src/direct.js    lancer et arrêter le direct, santé de la diffusion, niveau du son
 src/moments.js   moments forts repérés d'après le score

@@ -69,7 +69,7 @@
   // Actions faites pendant une coupure : gardées et envoyées au retour (30 s max).
   // Si une seule est trop vieille, on n'envoie rien : un « Annuler » rejoué sans son action
   // annulerait un vrai point marqué avant la coupure.
-  const QUEUEABLE = ['score', 'period', 'clockStart', 'clockStop', 'clockSet', 'clockReset', 'overlay', 'preMatch', 'banner', 'undo', 'ocrPause'];
+  const QUEUEABLE = ['score', 'period', 'clockStart', 'clockStop', 'clockSet', 'clockReset', 'overlay', 'pauseSet', 'preMatch', 'banner', 'undo', 'ocrPause'];
   let queue = [], sent = [], num = 0;
   const me = Math.random().toString(36).slice(2);
   // « ago » : le PC remet le chrono à l'heure du toucher, pas à celle du retour du Wi-Fi

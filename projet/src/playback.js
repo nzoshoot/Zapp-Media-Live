@@ -33,27 +33,34 @@ async function migrateNames(obs) {
 }
 const COVER_MS = 1900; // temps que met le volet à couvrir l'écran (public/js/wipe.js)
 const LEAD_MS = 1300; // le volet met ce temps à découvrir l'image : l'action démarre un peu avant, rien n'est caché
+// Temps forts : entre deux actions, un balayage court couvre l'image (public/js/wipe.js, zappCut) pendant que la suivante s'ouvre
+const CUT_MS = 850, CUT_LEAD_MS = 800, CUT_GAP_MS = 2100; // il couvre ; l'action démarre un peu avant d'être découverte ; durée totale, pour le temps restant affiché
+const SOUND_IN = /wasapi_input|dshow_input|coreaudio_input|pulse_input|alsa_input/i; // micros et entrées son d'OBS
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Playback {
-  constructor({ obs, config, port, onChange, getReplay, overlayName }) {
+  constructor({ obs, config, port, onChange, getReplay, overlayName, save }) {
+    this.save = save || (() => {});
     this.overlayName = overlayName || (() => IN_OVERLAY);
     this.getReplay = getReplay || (() => config.replay);
     this.obs = obs; this.config = config; this.port = port; this.onChange = onChange;
-    this.state = { kind: '', label: '', phase: '', startedAt: 0, endsAt: 0, error: '' };
+    this.state = { kind: '', label: '', phase: '', startedAt: 0, endsAt: 0, error: '', best: null, cutAt: 0 };
     this.returnScene = ''; this.timer = null; this.token = 0; this.ready = false;
     this.replayBuffer = { active: false, error: '' };
     obs.on('event', (type, data) => this.onEvent(type, data));
-    obs.on('connected', () => { this.ready = false; this.ensureSetup().catch(() => {}); });
+    obs.on('connected', () => { this.ready = false; this.ensureSetup().catch(() => {}); this.openMics(); });
     // OBS coupé : on libère tout de suite la lecture en cours
     obs.on('status', () => {
-      if (!obs.connected) { this.ready = false; this.replayBuffer.active = false; if (this.state.kind) { clearTimeout(this.timer); this.token++; this.set({ kind: '', label: '', phase: '', startedAt: 0, endsAt: 0, error: 'Connexion OBS perdue pendant la lecture' }); } }
+      if (!obs.connected) { this.ready = false; this.replayBuffer.active = false; if (this.state.kind) { clearTimeout(this.timer); this.token++; this.wake(); this.set({ kind: '', label: '', phase: '', startedAt: 0, endsAt: 0, error: 'Connexion OBS perdue pendant la lecture' }); } }
     });
   }
 
   set(patch) {
-    if (patch.kind === '' && this.aired) { this.aired = false; this.endedAt = Date.now(); if (this.state.kind === 'ad') this.lastFile = ''; }
+    if (patch.kind === '') {
+      if (this.aired) { this.aired = false; this.endedAt = Date.now(); if (this.state.kind === 'ad' || this.state.best) this.lastFile = ''; }
+      this.state.best = null; this.state.cutAt = 0; this.openMics();
+    }
     Object.assign(this.state, patch); this.onChange();
   }
 
@@ -160,7 +167,7 @@ class Playback {
     if (token !== this.token || !this.state.kind || ['out', 'back'].includes(this.state.phase)) return;
     // nouveau jeton : une préparation encore en cours (sauvegarde, chargement) s'arrête d'elle-même
     const t = ++this.token;
-    clearTimeout(this.timer);
+    clearTimeout(this.timer); this.wake();
     // volet de retour, sauf si rien n'est encore passé à l'antenne (action en cours d'enregistrement)
     const wipe = this.state.kind === 'replay' && this.state.phase !== 'save' && this.obs.connected;
     // fin normale : la page reste moitié moins longtemps qu'à l'aller. Stop : retour au plus vite.
@@ -177,6 +184,7 @@ class Playback {
     } else this.set({ phase: 'out' });
     if (t !== this.token) return;
     await this.goBack(); // rien à faire si l'antenne n'est pas sur une scène de l'appli (Stop avant l'antenne)
+    this.openMics(); // le son de la salle revient avec la caméra
     if (wipe) {
       // la caméra est revenue sous la page : on laisse finir la transition d'OBS, puis le volet se retire
       if (t !== this.token) return;
@@ -203,7 +211,7 @@ class Playback {
     // tu as changé de caméra toi-même pendant un replay ou une pub : l'appli s'efface sans revenir en arrière
     // OBS annonce un changement de caméra à la fin de sa transition : celui d'avant le replay n'est pas une coupure (this.from)
     if (type === 'CurrentProgramSceneChanged' && this.state.kind && !['out', 'back'].includes(this.state.phase) && !INTERNAL.includes(data.sceneName) && data.sceneName !== this.from) {
-      this.token++; clearTimeout(this.timer);
+      this.token++; clearTimeout(this.timer); this.wake();
       this.obs.call('TriggerMediaInputAction', { inputName: this.state.kind === 'replay' ? IN_REPLAY : IN_AD_VIDEO, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP' }).catch(() => {});
       this.returnScene = data.sceneName;
       this.set({ kind: '', label: '', phase: '', startedAt: 0, endsAt: 0, error: '' });
@@ -212,8 +220,13 @@ class Playback {
     if (type === 'CurrentProgramSceneChanged' && INTERNAL.includes(data.sceneName) && !this.state.kind && !this.starting && Date.now() - (this.askedAt || 0) < 60000) this.goBack();
     if (type === 'MediaInputPlaybackEnded' && this.state.kind) {
       const mine = this.state.kind === 'replay' ? IN_REPLAY : (this.state.media === 'video' ? IN_AD_VIDEO : null);
-      if (data.inputName === mine && (this.state.kind !== 'replay' || this.state.phase === 'play')) this.finish(this.token, 'end');
+      if (data.inputName === mine && this.state.best) { if (this.state.phase === 'play' && !this.state.cutAt) this.wake(); } // temps forts : à la suivante
+      else if (data.inputName === mine && (this.state.kind !== 'replay' || this.state.phase === 'play')) this.finish(this.token, 'end');
     }
+    // micro rouvert à la main dans OBS pendant les temps forts : on n'y touche plus
+    if (type === 'InputMuteStateChanged' && !data.inputMuted && this.quiet) this.forgetMic(data.inputName);
+    if (type === 'InputRemoved') this.forgetMic(data.inputName);
+    if (type === 'InputNameChanged' && this.hushed().includes(data.oldInputName)) { this.config.hushed = this.hushed().map((n) => (n === data.oldInputName ? data.inputName : n)); this.save(); }
     if (type === 'ReplayBufferStateChanged') { this.replayBuffer.active = !!data.outputActive; if (data.outputActive) this.replayBuffer.startedAt = Date.now(); this.onChange(); }
     if (type === 'ReplayBufferSaved') { const w = this.waiters || []; this.waiters = []; w.forEach((f) => f(data.savedReplayPath)); }
   }
@@ -313,6 +326,149 @@ class Playback {
     }
   }
 
+  // ---------- Temps forts : les actions gardées, à la suite, en plein écran ----------
+  // todo : [{ file, start ou fromEnd (s), dur (s), speed }]. Une vidéo illisible est sautée ; à la fin, retour tout seul à la caméra d'avant.
+  async best(todo) {
+    if (!this.obs.connected) throw new Error('OBS non connecté');
+    if (this.state.kind || this.starting) throw new Error('Une lecture est déjà en cours');
+    this.starting = true;
+    try { await this.bestRun(todo.slice()); } finally { this.starting = false; }
+  }
+
+  async bestRun(todo) {
+    if (!this.ready || this.shared !== this.overlayName() || (await this.itemId(SC_REPLAY, IN_REPLAY)) === null) await this.ensureSetup();
+    await this.rememberScene(); this.from = this.returnScene;
+    const token = ++this.token, alive = () => { if (token !== this.token) throw CANCEL; };
+    const hold = this.wipeHold(), covered = Date.now() + COVER_MS;
+    this.aired = true;
+    this.set({ kind: 'replay', media: 'video', label: 'LES TEMPS FORTS', slow: false, phase: 'in', startedAt: Date.now(), endsAt: 0, error: '', best: { i: 0, n: todo.length }, cutAt: 0, wipeAt: Date.now(), wipeMs: COVER_MS + hold });
+    try {
+      // la première action s'ouvre pendant que le volet couvre l'écran
+      const loading = this.firstAction(todo, alive); loading.catch(() => {});
+      const fade = await this.sceneFadeMs(); alive();
+      await sleep(Math.max(0, covered - Date.now())); alive();
+      this.hushMics();
+      await this.rememberScene(); alive(); this.from = ''; this.askedAt = Date.now();
+      await this.obs.call('SetCurrentProgramScene', { sceneName: SC_REPLAY }); alive();
+      const a = await loading; alive();
+      await sleep(Math.max(fade, covered + hold - Date.now())); alive();
+      const left = await this.playAction(a, LEAD_MS); alive();
+      this.onAction(todo, 0, left);
+      this.chain(token, todo, left); // la suite se déroule toute seule
+    } catch (e) {
+      if (e === CANCEL) { this.starting = false; return this.cancelled(); }
+      this.state.error = e.message;
+      await this.finish(token, 'error');
+      throw e;
+    }
+  }
+
+  async firstAction(todo, alive) {
+    while (todo.length) {
+      try { return await this.openAction(todo[0], alive); } catch (e) { if (e === CANCEL) throw e; todo.shift(); }
+    }
+    throw new Error('OBS n’arrive pas à lire les vidéos de ces actions');
+  }
+
+  // Ouvre la vidéo, en pause, et calcule le passage à montrer (en ms dans le fichier).
+  // OBS change de fichier un peu après l'avoir promis : on arrête d'abord le précédent, sinon on lirait encore sa durée.
+  async openAction(a, alive) {
+    const inputName = IN_REPLAY, status = () => this.obs.call('GetMediaInputStatus', { inputName }).catch(() => ({}));
+    await this.media('STOP', inputName);
+    for (let k = 0; k < 20 && /PLAYING/.test((await status()).mediaState); k++) await sleep(40);
+    alive();
+    await this.obs.call('SetInputSettings', { inputName, inputSettings: { local_file: a.file, speed_percent: a.speed, is_local_file: true, looping: false }, overlay: true });
+    let st = {};
+    for (let k = 0; k < 40 && !(st.mediaDuration > 0 && /PLAYING/.test(st.mediaState)); k++) {
+      if (k === 4) await this.media('RESTART', inputName); // même vidéo que juste avant : OBS ne la rouvre pas de lui-même
+      await sleep(75); alive(); st = await status();
+    }
+    alive(); await this.media('PAUSE', inputName);
+    const D = st.mediaDuration; if (!(D > 0)) throw new Error('OBS n’arrive pas à lire le fichier');
+    const from = Math.max(0, a.fromEnd !== undefined ? D - a.fromEnd * 1000 : a.start * 1000), to = Math.min(D, from + a.dur * 1000);
+    if (to - from < 500) throw new Error('Action trop courte');
+    return { from, to, speed: a.speed, was: st.mediaCursor || 0 };
+  }
+
+  // Lance l'action et renvoie le temps qu'il lui reste. OBS repart de l'image complète d'avant, parfois quelques
+  // secondes plus tôt : on lit où il en est vraiment, pour ne jamais couper la fin de l'action.
+  async playAction(a, leadMs) {
+    const from = Math.max(0, a.from - (leadMs * a.speed) / 100); let at = from;
+    await this.obs.call('SetMediaInputCursor', { inputName: IN_REPLAY, mediaCursor: Math.round(from) });
+    await this.media('PLAY', IN_REPLAY);
+    for (let k = 0; k < 8; k++) {
+      await sleep(k ? 60 : 160);
+      const st = await this.obs.call('GetMediaInputStatus', { inputName: IN_REPLAY }).catch(() => ({})), c = Number(st.mediaCursor);
+      if (!/PLAYING/.test(st.mediaState) || !(c <= a.to)) continue;
+      at = c; if (Math.abs(c - from) <= Math.abs(c - a.was)) break; // sinon OBS n'a peut-être pas encore bougé : on relit
+    }
+    return ((a.to - at) * 100) / a.speed;
+  }
+
+  // l'action i est à l'image : où on en est, et combien de temps il reste en tout
+  onAction(todo, i, left) {
+    const now = Date.now(), rest = todo.slice(i + 1).reduce((t, a) => t + (a.dur * 1e5) / a.speed + CUT_GAP_MS, 0);
+    this.set({ phase: 'play', cutAt: 0, playAt: i ? this.state.playAt : now, endsAt: now + left + rest, best: { i, n: todo.length, from: now, to: now + left, text: todo[i].text || '' } });
+  }
+
+  async chain(token, todo, left) {
+    const alive = () => { if (token !== this.token) throw CANCEL; };
+    try {
+      for (let i = 0; ;) {
+        await this.stay(left - (i + 1 < todo.length ? CUT_MS - 100 : 800)); alive(); // l'image bouge encore pendant que le balayage la couvre
+        if (i + 1 >= todo.length) break;
+        this.set({ cutAt: Date.now() });
+        await sleep(CUT_MS); alive();
+        left = 0;
+        for (i++; i < todo.length && !left;) {
+          left = await this.openAction(todo[i], alive).then((a) => this.playAction(a, CUT_LEAD_MS)).catch(() => 0); alive();
+          if (!left) todo.splice(i, 1); // vidéo illisible : la suivante prend sa place
+        }
+        if (!left) break;
+        this.onAction(todo, i, left);
+      }
+      await this.finish(token, 'end');
+    } catch (e) { if (e !== CANCEL) await this.finish(token, 'error'); }
+  }
+
+  // « Suivante » ; i : l'action affichée sur le téléphone au moment du toucher (deux touchers n'en sautent pas deux)
+  next(i) { const b = this.state.best; if (b && this.state.phase === 'play' && !this.state.cutAt && (i === undefined || Number(i) === b.i)) this.wake(); }
+  stay(ms) { return new Promise((r) => { this.step = r; this.timer = setTimeout(r, Math.max(0, ms)); }); }
+  wake() { const f = this.step; this.step = null; if (f) { clearTimeout(this.timer); f(); } }
+
+  // ---------- Micros coupés pendant les temps forts : la musique d'une salle peut faire bloquer un direct ----------
+  // Les noms sont notés sur le disque avant de couper : même si l'appli ou OBS s'arrête au milieu, chaque micro est rouvert.
+  hushed() { return this.config.hushed || []; }
+  forgetMic(name) { if (this.hushed().includes(name)) { this.config.hushed = this.hushed().filter((n) => n !== name); this.save(); } }
+  // un travail à la fois, dans l'ordre : « couper » et « rouvrir » ne se croisent jamais
+  micJob(f) { this.mics = (this.mics || Promise.resolve()).then(f).catch(() => {}); return this.mics; }
+  hushMics() {
+    this.quiet = true;
+    return this.micJob(async () => {
+      const { inputs } = await this.obs.call('GetInputList'), open = [];
+      for (const i of inputs || []) {
+        if (!SOUND_IN.test(i.inputKind || '') || isInternalName(i.inputName)) continue;
+        const r = await this.obs.call('GetInputMute', { inputName: i.inputName }).catch(() => null); // refusé : la source n'a pas de son
+        if (r && !r.inputMuted) open.push(i.inputName); // un micro que tu avais coupé reste coupé
+      }
+      if (!this.quiet || !open.length) return;
+      this.config.hushed = [...new Set([...this.hushed(), ...open])]; this.save(); await sleep(250); // le temps de l'écrire sur le disque
+      for (const inputName of open) if (this.quiet) await this.obs.call('SetInputMute', { inputName, inputMuted: true }).catch(() => {});
+    });
+  }
+  openMics() {
+    this.quiet = false;
+    return this.micJob(async () => {
+      for (let k = 0; k < 6 && this.hushed().length && this.obs.connected && !this.quiet; k++) {
+        if (k) await sleep(600);
+        for (const inputName of this.hushed()) {
+          if (this.quiet) return; // de nouveaux temps forts ont commencé
+          await this.obs.call('SetInputMute', { inputName, inputMuted: false }).then(() => this.forgetMic(inputName), (e) => { if (e.code === 600) this.forgetMic(inputName); }); // 600 : la source n'existe plus
+        }
+      }
+    });
+  }
+
   // ---------- Pubs ----------
   async playAd(ad, dataDir) {
     if (!this.obs.connected) throw new Error('OBS non connecté');
@@ -362,4 +518,4 @@ class Playback {
 }
 
 const CANCEL = new Error('annulé');
-module.exports = { Playback, INTERNAL, IN_OVERLAY, isInternalName, migrateNames };
+module.exports = { Playback, INTERNAL, IN_OVERLAY, SOUND_IN, CUT_GAP_MS, isInternalName, migrateNames };

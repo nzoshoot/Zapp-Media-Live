@@ -21,29 +21,42 @@
   .wipe.cover .b2 { transition-delay: .25s; } .wipe.cover .b3, .wipe.cover .back { transition-delay: .5s; }
   .wipe.reveal .band { transform: rotate(45deg) translateY(-2200px); } .wipe.reveal .back { transform: translateY(2200px); }
   .wipe.reveal .b2 { transition-delay: .25s; } .wipe.reveal .b1 { transition-delay: .5s; }
+  .wipe .t.long { font-size: 128px; letter-spacing: 16px; padding-left: 16px; }
+  .wipe.cut { z-index: 1; } .wipe.cut .wcontent svg { width: 420px; }
+  .wipe.cut.cover .band, .wipe.cut.reveal .band, .wipe.cut.cover .back, .wipe.cut.reveal .back { transition-duration: .42s; }
+  .wipe.cut.cover .b2, .wipe.cut.reveal .b2 { transition-delay: .06s; } .wipe.cut.cover .b3, .wipe.cut.cover .back, .wipe.cut.reveal .b1 { transition-delay: .12s; }
   .wipe.now, .wipe.now * { transition: none !important; }`;
   document.head.append(css);
 
+  function volet(cls, covered, plus) {
+    const w = document.createElement('div'); let on = !!covered;
+    w.innerHTML = `<div class="band b1"></div><div class="band b2"></div><div class="band b3"><div class="back"><div class="wcontent"><svg viewBox="0 0 786 714"><path d="${LOGO}"/></svg>${plus}</div></div></div>`;
+    w.className = cls + (on ? ' cover now' : ''); document.body.append(w);
+    return {
+      w, get on() { return on; },
+      set(v, animate) {
+        if (v === on) return; on = v;
+        if (!v) { w.className = cls + ' reveal'; return; }
+        if (!animate) { w.className = cls + ' cover now'; return; }
+        w.className = cls + ' now'; void w.offsetWidth; // repart toujours du bas-gauche, hors écran
+        w.className = cls + ' cover';
+      },
+    };
+  }
+
   window.zappWipe = function (covered) {
-    const w = document.createElement('div');
-    w.innerHTML = `<div class="band b1"></div><div class="band b2"></div><div class="band b3"><div class="back"><div class="wcontent"><svg viewBox="0 0 786 714"><path d="${LOGO}"/></svg><div class="t">REPLAY</div><div class="u"><i></i></div></div></div></div>`;
-    const t = w.querySelector('.t'), line = w.querySelector('.u i');
-    let on = !!covered, pb = null;
-    w.className = 'wipe' + (on ? ' cover now' : ''); document.body.append(w);
+    const v = volet('wipe', covered, '<div class="t">REPLAY</div><div class="u"><i></i></div>'), t = v.w.querySelector('.t'), line = v.w.querySelector('.u i');
+    let pb = null;
     // la ligne jaune avance avec l'heure de l'appli : identique dans les deux scènes OBS
     (function tick() {
-      if (on && pb) line.style.width = `${Math.max(0, Math.min(1, pb.wipeMs ? (TABLO.now() - pb.wipeAt) / pb.wipeMs : 0)) * 100}%`;
+      if (v.on && pb) line.style.width = `${Math.max(0, Math.min(1, pb.wipeMs ? (TABLO.now() - pb.wipeAt) / pb.wipeMs : 0)) * 100}%`;
       requestAnimationFrame(tick);
     })();
     return {
-      text(p) { pb = p; t.textContent = p.slow ? 'RALENTI' : 'REPLAY'; },
-      set(v, animate) {
-        if (v === on) return; on = v;
-        if (!v) { w.className = 'wipe reveal'; return; }
-        if (!animate) { w.className = 'wipe cover now'; return; }
-        w.className = 'wipe now'; void w.offsetWidth; // repart toujours du bas-gauche, hors écran
-        w.className = 'wipe cover';
-      },
+      text(p) { if (p.kind !== 'replay') return; pb = p; t.textContent = p.best ? 'LES TEMPS FORTS' : p.slow ? 'RALENTI' : 'REPLAY'; t.classList.toggle('long', !!p.best); }, // lecture finie : la page garde son texte en se retirant
+      set: v.set,
     };
   };
+  // Entre deux temps forts : les mêmes bandes en un éclair, juste le logo, sous le badge et le bandeau. Couvre en 0,54 s (CUT_MS dans playback.js).
+  window.zappCut = () => volet('wipe cut', false, '');
 })();
