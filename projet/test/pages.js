@@ -64,6 +64,19 @@ const until = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - 
       const p = await open({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true }, '/'); await sleep(2500); const run = () => p.evaluate(() => document.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity && a.effect.getTiming().duration > 50).length);
       let n = 0; for (const t of ['clips', 'itw', 'live']) { await p.evaluate((t) => showTab(t), t); await sleep(50); n += await run(); } check('« Réduire les animations » : plus rien ne bouge, tout s’affiche', n === 0 && await p.isVisible('#scH') && await p.isVisible('#bReplay'), String(n)); await p.context().close();
     })()]);
+    // ---------- Le PC répond avant la fin du chargement (ordinateur chargé) : aucune page ne doit rester figée ----------
+    const tot = []; const etat = await new Promise((r) => { const w = new (require('ws'))(B.replace('http', 'ws') + '/ws'); w.on('message', (m) => { if (JSON.parse(m).state) { w.close(); r(m.toString()); } }); });
+    await Promise.all(['/overlay', '/overlay/replay', '/', '/pc', '/calibrage'].map(async (url) => {
+      const c = await b.newContext({ viewport: { width: 1366, height: 768 } }), p = await c.newPage(), e = []; p.on('pageerror', (x) => e.push(x.message)); let avance = true;
+      await p.addInitScript(() => localStorage.setItem('tablo-onb', '1'));
+      // habillage : son dernier fichier traîne pour de vrai ; autres pages : le message arrive juste après client.js
+      if (url.startsWith('/overlay')) await p.route('**/js/wipe.js', async (r) => { await sleep(700); avance = await p.evaluate(() => !!TABLO.state && TABLO.connected); await r.continue(); });
+      else await p.addInitScript((t) => { const N = window.WebSocket; window.WebSocket = class extends N { constructor(...a) { super(...a); queueMicrotask(() => this.onmessage && this.onmessage({ data: t })); } }; }, etat);
+      await p.goto(B + url); await sleep(500);
+      if (url === '/overlay') { await post({ cmd: 'score', side: 'home', value: 57 }); if (!await until(async () => (await p.evaluate(() => document.body.innerText)).includes('57'), 3000)) e.push('le score ne suit plus'); }
+      if (!avance) e.push('le PC n’a pas répondu en avance'); if (e.length) tot.push(url + ' ' + [...new Set(e)].join(', ')); await c.close();
+    }));
+    check('Le PC répond avant la fin du chargement : aucune page figée', !tot.length, tot.join(' / '));
     check('Aucune erreur dans les pages', !errs.length, errs.join(' / '));
   } catch (e) { console.log(e.message.split('\n').slice(0, 6).join('\n')); results.push(false); }
   await b.close(); console.log(results.every(Boolean) ? `\nPAGES DU PC ET ANIMATIONS OK (${results.length} vérifications)` : '\nKO'); process.exit(results.every(Boolean) ? 0 : 1);

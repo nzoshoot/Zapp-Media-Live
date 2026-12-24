@@ -165,8 +165,9 @@
 }
 
   window.TABLO = {
-    onState: (f) => { listeners.push(f); if (state) f(state); },
-    onStatus: (f) => statusListeners.push(f),
+    // le PC a parfois déjà répondu quand la page s'inscrit : on attend la fin de son script, sinon il s'arrête en route et la page reste figée
+    onState: (f) => { listeners.push(f); if (state) queueMicrotask(() => f(state)); },
+    onStatus: (f) => { statusListeners.push(f); if (connected) queueMicrotask(() => { if (connected) f(true); }); },
     get connected() { return connected; },
     get pending() { return queue.length; },
     get state() { return state; },
