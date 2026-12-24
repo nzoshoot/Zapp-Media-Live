@@ -30,16 +30,16 @@ wss.on('connection', (ws) => {
 });
 
 process.env.TABLO_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'tablo-'));
-process.env.TABLO_PORT = '8799';
+process.env.TABLO_PORT = '8845';
 const { start } = require('../src/server');
-const post = (b) => fetch('http://localhost:8799/api/cmd', { method: 'POST', body: JSON.stringify(b) });
+const post = (b) => fetch('http://localhost:8845/api/cmd', { method: 'POST', body: JSON.stringify(b) });
 (async () => {
   await start();
   await post({ cmd: 'config', patch: { obs: { host: '127.0.0.1', port: 4466, password: '' } } });
   await post({ cmd: 'sport', sport: 'basket' });
   await post({ cmd: 'profileSave', profile: { id: 'p', name: 'test', corners: [[0, 0], [1, 0], [1, 1], [0, 1]], zones: [{ id: 'c', field: 'clock', kind: 'clock', x: 0, y: 0, w: 1, h: 1 }] } });
   await post({ cmd: 'config', patch: { ocr: { source: 'Tab', profileId: 'p', enabled: true, fps: 4 } } });
-  const ws = new WS('ws://localhost:8799/ws'); let st = null;
+  const ws = new WS('ws://localhost:8845/ws'); let st = null;
   ws.on('message', (m) => { const x = JSON.parse(m); if (x.state) st = x.state; });
   const errs = []; let max = 0;
   const shown = () => { const c = st.match.clock; return c.running ? Math.max(0, c.seconds - (Date.now() - c.at) / 1000) : c.seconds; };

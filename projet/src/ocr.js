@@ -343,8 +343,10 @@ function extractDigits(m, W, H, zone) {
   }
   seps.sort((a, b) => a.x - b.x);
   // Position verticale relative des séparateurs par rapport à la hauteur des chiffres
-  const dTop = digits.length ? Math.min(...digits.map((d) => d.box.y0)) : 0;
-  const dBot = digits.length ? Math.max(...digits.map((d) => d.box.y1)) : H;
+  // (valeur du milieu : un bout de lettrage collé à un seul chiffre ne doit pas tout décaler)
+  const mid = (v) => { v.sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
+  const dTop = digits.length ? mid(digits.map((d) => d.box.y0)) : 0;
+  const dBot = digits.length ? mid(digits.map((d) => d.box.y1)) : H;
   for (const s of seps) s.pos = (s.cy * H - dTop) / Math.max(1, dBot - dTop);
   // ne garder que les séparateurs situés entre des chiffres
   const sepsIn = seps.filter((s) => digits.some((d) => d.box.x1 < s.x) && digits.some((d) => d.box.x0 > s.x));
@@ -384,17 +386,19 @@ function parseValue(kind, digits, seps) {
   const ds = digits.map((d) => d.digit);
   if (kind !== 'clock') return Number(ds.join(''));
   if (!ds.length) return null;
-  // Séparateur bas = point décimal (ss.d) ; sinon mm:ss
-  const sepIdx = seps.length ? digits.filter((d) => d.box.x1 < seps[0].x).length : -1;
-  const lowDot = seps.length && seps[0].pos > 0.68;
-  if (lowDot && sepIdx > 0) {
-    const s = Number(ds.slice(0, sepIdx).join('')), t = Number(ds.slice(sepIdx).join('')[0] || 0);
+  // « : » est suivi de deux chiffres, la virgule des dixièmes d'un seul : on compte. La hauteur seule trompe, car sur
+  // certains tableaux les deux points se touchent et tombent presque aussi bas qu'une virgule (9:59 devenait 9,5 s).
+  const after = (s) => digits.filter((d) => (d.box.x0 + d.box.x1) / 2 > s.x).length;
+  const colon = seps.some((s) => after(s) === 2 && s.pos <= 0.85); // tout en bas avec deux chiffres : centièmes
+  const dot = !colon && seps.find((s) => after(s) === 1 || (after(s) === 2 && s.pos > 0.85));
+  if (dot) {
+    if (dot.pos <= 0.68) return null; // « 10:0 » : il manque un chiffre, mieux vaut ne rien lire que lire faux
+    const n = ds.length - after(dot), s = Number(ds.slice(0, n).join(''));
     if (s >= 60) return null;
-    return { seconds: s + t / 10, format: 'tenths' };
+    return { seconds: s + ds[n] / 10, format: 'tenths' };
   }
-  if (ds.length <= 2 && sepIdx < 0) return { seconds: Number(ds.join('')), format: 'ss' };
-  const split = sepIdx > 0 ? sepIdx : ds.length - 2;
-  const mm = Number(ds.slice(0, split).join('') || 0), ss = Number(ds.slice(split, split + 2).join(''));
+  if (ds.length <= 2) return { seconds: Number(ds.join('')), format: 'ss' };
+  const mm = Number(ds.slice(0, -2).join('')), ss = Number(ds.slice(-2).join(''));
   if (ss >= 60) return null;
   return { seconds: mm * 60 + ss, format: 'mmss' };
 }
@@ -482,15 +486,24 @@ function autoDetect(board, opts = {}) {
     const edge = g.x0 <= W * 0.01 || g.x1 >= W * 0.99 || g.y0 <= H * 0.005 && g.x1 - g.x0 < g.h * 0.4;
     found.push({ zone, text: res.text, digits: res.digits.length, seps: res.seps.length, h: g.h, cx: (x0 + x1) / 2 / W, edge });
   }
-  // Devine : chrono = 3-4 chiffres ou séparateur ; scores = les deux plus grands à gauche/droite ; période = petit chiffre seul
-  const clock = found.filter((f) => f.digits >= 3 || f.seps).sort((a, b) => b.h - a.h)[0];
+  // Devine. Chrono : 3-4 chiffres et un séparateur, à défaut l'un des deux ; puis le plus grand et le plus au centre.
+  const central = (f, k = 120) => f.h - Math.abs(f.cx - 0.5) * k - (f.edge ? 60 : 0), full = (f) => (f.digits >= 3 && f.seps ? 1 : 0);
+  const clock = found.filter((f) => f.digits >= 3 || f.seps).sort((a, b) => full(b) - full(a) || central(b) - central(a))[0];
   if (clock) clock.guess = 'clock';
-  const rest = found.filter((f) => !f.guess).sort((a, b) => b.h - a.h);
-  const big = rest.filter((f) => f.digits <= 3 && !f.edge).slice(0, 2).sort((a, b) => a.cx - b.cx);
-  if (big.length === 2) { big[0].guess = 'home'; big[1].guess = 'away'; }
-  // période : chiffre seul hors du chrono, le plus grand, de préférence au centre
+  // Scores : on choisit la paire. Grands, de même taille, sur la même ligne, chacun de son côté : un compteur de fautes
+  // aussi haut que les scores n'y ressemble pas, et un score qui touche le bord (coins posés trop serrés) reste un score.
+  const rest = found.filter((f) => !f.guess && f.digits <= 3), my = (f) => (f.zone.y + f.zone.h / 2) * H;
+  let pair = null, best = -Infinity;
+  for (const a of rest) for (const b of rest) {
+    if (a === b || a.cx > b.cx) continue;
+    const v = Math.min(a.h, b.h) - Math.abs(a.h - b.h) - Math.abs(my(a) - my(b)) * 0.5 - (a.cx > 0.5 || b.cx < 0.5 ? 60 : 0)
+      + 25 * (Math.min(2, a.digits) + Math.min(2, b.digits)) - 20 * ((a.edge ? 1 : 0) + (b.edge ? 1 : 0)) - (my(a) + my(b)) * 0.05;
+    if (v > best) { best = v; pair = [a, b]; }
+  }
+  if (pair) { pair[0].guess = 'home'; pair[1].guess = 'away'; }
+  // période : chiffre seul hors du chrono, au centre avant tout (souvent plus petit que les fautes), jamais un reflet collé au bord
   const inClock = (f) => clock && f.cx > clock.zone.x && f.cx < clock.zone.x + clock.zone.w && f.zone.y + f.zone.h / 2 > clock.zone.y && f.zone.y + f.zone.h / 2 < clock.zone.y + clock.zone.h;
-  const per = found.filter((f) => !f.guess && f.digits === 1 && !inClock(f)).sort((a, b) => (b.h - Math.abs(b.cx - 0.5) * 120) - (a.h - Math.abs(a.cx - 0.5) * 120))[0];
+  const per = found.filter((f) => !f.guess && f.digits === 1 && !f.edge && !inClock(f)).sort((a, b) => central(b, 240) - central(a, 240))[0];
   if (per) per.guess = 'period';
   for (const f of found) if (!f.guess) f.guess = 'none';
   if (!found.length && !white) return autoDetect(board, { white: true }); // tableau à LED blanches

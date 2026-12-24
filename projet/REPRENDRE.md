@@ -40,7 +40,8 @@ npm test
 npm run test:ui
 ```
 
-- Les tests se lancent l'un après l'autre : plusieurs utilisent les mêmes ports.
+- `npm test` lance toute la série, plusieurs tests à la fois, en 3 minutes environ. Chaque test a ses propres ports : un nouveau test doit en prendre d'autres.
+- Un seul test : `node test/photo.js`, par exemple.
 - `test:ui` est le parcours complet de l'appli. Il dure 3 à 4 minutes.
 - Tout est simulé : faux OBS, fausses caméras. Un essai avec le vrai matériel reste nécessaire.
 

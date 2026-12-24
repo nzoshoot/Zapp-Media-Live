@@ -10,10 +10,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const mock = createMock({ port: 4477, password: 'pw', replayMs: 30000, adMs: 2500, quiet: true });
   process.env.TABLO_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'tablo-pb-'));
-  process.env.TABLO_PORT = '8798';
+  process.env.TABLO_PORT = '8843';
   const { start } = require('../src/server');
   await start();
-  const base = 'http://localhost:8798';
+  const base = 'http://localhost:8843';
   const post = (b) => fetch(base + '/api/cmd', { method: 'POST', body: JSON.stringify(b) }).then(async (r) => ({ ok: r.ok, j: await r.json() }));
   const ws = new WS(base.replace('http', 'ws') + '/ws'); let S = null;
   const phases = []; // déroulé vu par les pages : [phase, heure, scène OBS]
@@ -22,7 +22,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // OBS déjà réglé par l'ancienne version (TABLO) : tout doit être renommé, rien recréé en double
   mock.st.scenes['TABLO Replay'] = [{ id: 900, source: 'TABLO Média replay', enabled: true }];
   mock.st.inputs['TABLO Média replay'] = { kind: 'ffmpeg_source', settings: {} };
-  mock.st.inputs['TABLO Habillage'] = { kind: 'browser_source', settings: { url: 'http://localhost:8798/overlay' } };
+  mock.st.inputs['TABLO Habillage'] = { kind: 'browser_source', settings: { url: 'http://localhost:8843/overlay' } };
   mock.st.scenes['Plan large'].push({ id: 901, source: 'TABLO Habillage', enabled: true });
   await post({ cmd: 'config', patch: { obs: { host: '127.0.0.1', port: 4477, password: 'pw' }, replay: { normalSeconds: 4, slowSeconds: 3, slowSpeed: 50 } } });
   await sleep(1500);

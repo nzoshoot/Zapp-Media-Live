@@ -1,7 +1,7 @@
 {
-  "build": 20270102,
+  "build": 20270103,
   "name": "3.0.1",
-  "sha256": "1d9d65f81299f5c07509fead878ae7c2eb53ec53e58ceb37816fc5470a2231c7",
+  "sha256": "db6050cf9e3abefc6269c15f1752cf291332b29df4f91f203db6682b4fb2dacd",
   "notes": [
     "Nouveau look partout",
     "Des animations",

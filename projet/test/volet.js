@@ -2,12 +2,12 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const res = [], check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? '✓' : '✗'} ${n}${d ? ' — ' + d : ''}`); };
 (async () => {
-  process.env.TABLO_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'tablo-vo-')); process.env.TABLO_PORT = '8862'; process.env.TABLO_OBS_CONFIG = '/nulle'; process.env.TABLO_NO_BROWSER = '1';
+  process.env.TABLO_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'tablo-vo-')); process.env.TABLO_PORT = '8851'; process.env.TABLO_OBS_CONFIG = '/nulle'; process.env.TABLO_NO_BROWSER = '1';
   // réglages d'une version précédente : ralenti long, page courte
   fs.writeFileSync(path.join(process.env.TABLO_DATA, 'reglages.json'), JSON.stringify({ replay: { normalSeconds: 10, slowSeconds: 8, slowSpeed: 50, autoStart: true, wipe: 2 }, replayBySport: { basket: { normalSeconds: 9, slowSeconds: 10, slowSpeed: 75 } } }));
   await require('../src/server').start();
-  const base = 'http://localhost:8862', post = (b) => fetch(base + '/api/cmd', { method: 'POST', body: JSON.stringify(b) });
-  const st = await new Promise((ok) => { const w = new (require('ws'))('ws://localhost:8862/ws'); w.on('message', (m) => { const x = JSON.parse(m); if (x.state) { ok(x.state); w.close(); } }); });
+  const base = 'http://localhost:8851', post = (b) => fetch(base + '/api/cmd', { method: 'POST', body: JSON.stringify(b) });
+  const st = await new Promise((ok) => { const w = new (require('ws'))('ws://localhost:8851/ws'); w.on('message', (m) => { const x = JSON.parse(m); if (x.state) { ok(x.state); w.close(); } }); });
   check('Anciens réglages : ralenti raccourci, page allongée, le reste gardé', st.config.replay.slowSeconds === 4 && st.config.replay.wipe === 3 && st.config.replay.normalSeconds === 9 && st.config.replay.slowSpeed === 75, JSON.stringify(st.config.replay));
   const b = await require('playwright').chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); await p.goto(base + '/overlay'); await p.waitForTimeout(900);
   const O = process.env.SHOTS; if (O) fs.mkdirSync(O, { recursive: true });

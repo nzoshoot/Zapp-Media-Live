@@ -1,5 +1,5 @@
 // Parcours complet de l'appli iPhone, comme un vrai utilisateur, du premier lancement à la carte de fin.
-// Lance son propre TABLO (port 8797) avec un faux OBS. Nécessite Playwright (npm run test:ui).
+// Lance son propre TABLO (port 8841) avec un faux OBS. Nécessite Playwright (npm run test:ui).
 const fs = require('fs'), os = require('os'), path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const { chromium, devices } = require('playwright');
@@ -14,17 +14,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=30', '-f', 'lavfi', '-i', 'sine=d=30', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-shortest', replayFile]);
   const logo = path.join(dir, 'logo.png');
   spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=0xE5223A:s=200x200', '-frames:v', '1', logo]);
-  const mock = createMock({ port: 4498, password: 'Ui42', quiet: true, replayFile, replayMs: 30000 });
+  const mock = createMock({ port: 4479, password: 'Ui42', quiet: true, replayFile, replayMs: 30000 });
   const obsCfg = path.join(dir, 'obs.json');
-  fs.writeFileSync(obsCfg, JSON.stringify({ server_enabled: true, server_port: 4498, auth_required: true, server_password: 'Ui42' }));
-  const env = { ...process.env, TABLO_NO_BROWSER: '1', TABLO_PORT: '8797', TABLO_DATA: path.join(dir, 'donnees'), TABLO_OBS_CONFIG: obsCfg };
+  fs.writeFileSync(obsCfg, JSON.stringify({ server_enabled: true, server_port: 4479, auth_required: true, server_password: 'Ui42' }));
+  const env = { ...process.env, TABLO_NO_BROWSER: '1', TABLO_PORT: '8841', TABLO_DATA: path.join(dir, 'donnees'), TABLO_OBS_CONFIG: obsCfg };
   const start = () => spawn(process.execPath, [path.join(__dirname, '..', 'src', 'main.js')], { env, stdio: 'ignore' });
-  const busy = await fetch('http://localhost:8797/api/info').then(() => true, () => false);
-  if (busy) { console.log('✗ Le port 8797 est déjà pris par un autre TABLO : arrête-le avant le test'); process.exit(1); }
+  const busy = await fetch('http://localhost:8841/api/info').then(() => true, () => false);
+  if (busy) { console.log('✗ Le port 8841 est déjà pris par un autre TABLO : arrête-le avant le test'); process.exit(1); }
   let srv = start(); await sleep(2500);
   process.on('exit', () => { try { srv.kill(); } catch (e) { /* déjà arrêté */ } });
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGPIPE']) process.on(sig, () => process.exit(1));
-  const base = 'http://localhost:8797';
+  const base = 'http://localhost:8841';
   const b = await chromium.launch(); const errs = [];
   const c = await b.newContext({ ...devices['iPhone 14 Pro'] });
   const p = await c.newPage();

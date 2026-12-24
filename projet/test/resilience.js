@@ -19,10 +19,10 @@ const until = async (fn, ms = 15000) => { const t = Date.now(); while (Date.now(
   const mock = createMock({ port: 4499, password: 'Rep42', quiet: true, replayFile, replayMs: 30000 });
   const obsCfg = path.join(dir, 'obs.json');
   fs.writeFileSync(obsCfg, JSON.stringify({ server_enabled: true, server_port: 4499, auth_required: true, server_password: 'Rep42' }));
-  const env = { ...process.env, TABLO_WATCHDOG: '1', TABLO_NO_BROWSER: '1', TABLO_PORT: '8796', TABLO_DATA: path.join(dir, 'donnees'), TABLO_OBS_CONFIG: obsCfg, TABLO_HEARTBEAT_MS: '1500' };
+  const env = { ...process.env, TABLO_WATCHDOG: '1', TABLO_NO_BROWSER: '1', TABLO_PORT: '8847', TABLO_DATA: path.join(dir, 'donnees'), TABLO_OBS_CONFIG: obsCfg, TABLO_HEARTBEAT_MS: '1500' };
   const guard = spawn(process.execPath, [path.join(__dirname, '..', 'src', 'main.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; guard.stdout.on('data', (d) => { log += d; }); guard.stderr.on('data', (d) => { log += d; });
-  const base = 'http://localhost:8796';
+  const base = 'http://localhost:8847';
   const info = () => fetch(base + '/api/info').then((r) => r.json()).catch(() => null);
   const post = (b) => fetch(base + '/api/cmd', { method: 'POST', body: JSON.stringify(b) }).then(async (r) => ({ ok: r.ok, j: await r.json() })).catch((e) => ({ ok: false, j: { error: e.message } }));
   let S = null, ws = null;
