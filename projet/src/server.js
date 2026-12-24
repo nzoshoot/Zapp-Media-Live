@@ -122,6 +122,7 @@ const match = Object.assign({
   period: 1,
   clock: { seconds: 600, running: false, at: Date.now(), source: 'manuel' },
   overlay: { mode: 'bar', label: 'MI-TEMPS' },
+  pre: { time: '', place: '', auto: true }, // écran d'avant-match : heure « 20:00 » et lieu ; auto = lieu retrouvé tout seul, pas écrit pour ce match
   banner: { until: 0, sponsorId: '' },
   ocrPaused: false,
   startedAt: 0,
@@ -314,12 +315,20 @@ function applyTeam(side, teamId) {
   match[side] = t ? { teamId: t.id, name: t.name, short: t.short, color: t.color, logo: t.logo, score: keep } : { ...freshSide(side), score: keep };
 }
 
+// Avant-match : le lieu est retenu pour chaque équipe à domicile, et revient tout seul à son prochain match
+const placeOf = (side) => (teams.find((x) => x.id === side.teamId) || {}).place || '';
+const tidy = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+function cleanTime(v) {
+  const m = /^(\d{1,2})\s*[:hH]?\s*(\d{2})?$/.exec(tidy(v, 12)); if (!m) return '';
+  const h = Number(m[1]), mn = Number(m[2] || 0); return h < 24 && mn < 60 ? `${String(h).padStart(2, '0')}:${String(mn).padStart(2, '0')}` : '';
+}
+
 // Annuler : instantanés du match avant chaque action de l'utilisateur
 const UNDOABLE = { score: 'Score', period: 'Période', nextPeriod: 'Période', clockSet: 'Chrono', clockReset: 'Chrono', swapTeams: 'Équipes inversées', setTeam: 'Équipe', overlay: 'Affichage', newMatch: 'Nouveau match', sport: 'Sport' };
 let cameraBusy = false;
 const undoStack = [];
 // ce que chaque action change dans le match : « Annuler » ne remet que ça
-const UNDO_KEYS = { period: ['period'], overlay: ['overlay'], clockSet: ['clock'], clockReset: ['clock'], sport: ['sport', 'clock'], nextPeriod: ['period', 'clock', 'overlay'], newMatch: ['sport', 'startedAt', 'home', 'away', 'period', 'clock', 'overlay'] };
+const UNDO_KEYS = { period: ['period'], overlay: ['overlay'], clockSet: ['clock'], clockReset: ['clock'], sport: ['sport', 'clock'], nextPeriod: ['period', 'clock', 'overlay'], newMatch: ['sport', 'startedAt', 'home', 'away', 'period', 'clock', 'overlay', 'pre'] };
 let stoppedAt = 0; // dernier appui sur Stop
 async function handle(cmd) {
   if (!cmd || typeof cmd !== 'object') return;
@@ -333,7 +342,10 @@ async function handle(cmd) {
       const prev = undoStack.pop(); if (!prev) throw new Error('Rien à annuler');
       const m = JSON.parse(prev.m), s = prev.side, keys = UNDO_KEYS[prev.c] || [];
       if (prev.c === 'score') match[s].score = m[s].score;
-      else if (prev.c === 'setTeam') match[s] = { ...m[s], score: match[s].score };
+      else if (prev.c === 'setTeam') {
+        if (s === 'home' && match.pre.auto && match.pre.place === placeOf(match.home)) match.pre = { ...m.pre, time: match.pre.time }; // rien d'écrit depuis
+        match[s] = { ...m[s], score: match[s].score };
+      }
       else if (prev.c === 'swapTeams') [match.home, match.away] = [match.away, match.home];
       else for (const k of keys) match[k] = m[k];
       // chrono arrêté depuis cette action : il reste arrêté, à l'heure qu'il aurait eue
@@ -371,7 +383,12 @@ async function handle(cmd) {
       clockSet(s.direction === 'down' ? s.length : 0, false, 'manuel');
       return changed('match');
     }
-    case 'setTeam': if (!['home', 'away'].includes(cmd.side)) return; applyTeam(cmd.side, cmd.teamId); return changed('match');
+    case 'setTeam': {
+      if (!['home', 'away'].includes(cmd.side)) return;
+      applyTeam(cmd.side, cmd.teamId); const p = placeOf(match.home);
+      if (cmd.side === 'home' && (p || match.pre.auto)) Object.assign(match.pre, { place: p, auto: true }); // autre équipe à domicile : son gymnase, ou rien plutôt que celui d'une autre
+      return changed('match');
+    }
     case 'teamText': {
       const s = match[cmd.side]; if (!s) return;
       for (const k of ['name', 'short', 'color']) if (cmd[k] !== undefined) s[k] = String(cmd[k]).slice(0, 40);
@@ -387,6 +404,7 @@ async function handle(cmd) {
       if (cmd.home !== undefined) applyTeam('home', cmd.home);
       if (cmd.away !== undefined) applyTeam('away', cmd.away);
       match.home.score = 0; match.away.score = 0;
+      match.pre = { time: '', place: placeOf(match.home), auto: true };
       if (cmd.profileId !== undefined) { config.ocr.profileId = String(cmd.profileId); resetStabilizers(); changed('config'); }
       return changed('match');
     }
@@ -396,6 +414,17 @@ async function handle(cmd) {
       if (cmd.mode === 'full') endInterview();
       if (cmd.label !== undefined) match.overlay.label = String(cmd.label).slice(0, 30);
       return changed('match');
+    case 'preMatch': {
+      if (cmd.time !== undefined) {
+        const t = cleanTime(cmd.time); if (!t && tidy(cmd.time, 12)) throw new Error('Heure pas comprise : écris par exemple 20:00');
+        match.pre.time = t;
+      }
+      if (cmd.place !== undefined) {
+        const place = tidy(cmd.place, 60); if (place !== match.pre.place) Object.assign(match.pre, { place, auto: false });
+        const t = teams.find((x) => x.id === match.home.teamId); if (t && match.pre.place && t.place !== match.pre.place) { t.place = match.pre.place; changed('teams'); }
+      }
+      return changed('match');
+    }
     case 'banner':
       match.banner = cmd.sponsorId ? { sponsorId: cmd.sponsorId, until: Date.now() + (Number(cmd.seconds) || 10) * 1000 } : { sponsorId: '', until: 0 };
       return changed('match');
@@ -438,9 +467,8 @@ async function handle(cmd) {
     case 'interviewDelete': interviews.people = interviews.people.filter((x) => x.id !== cmd.id); save('interviews', interviews); return broadcast();
     case 'favorites': config.favorites = (cmd.list || []).map(String); return changed('config');
     case 'teamSave': {
-      const t = cmd.team || {};
-      const clean = { id: t.id || uid(), name: String(t.name || 'ÉQUIPE').slice(0, 40), short: String(t.short || '').toUpperCase().slice(0, 4) || String(t.name || 'EQU').slice(0, 3).toUpperCase(), color: t.color || '#2E7BFF', logo: t.logo || '' };
-      const i = teams.findIndex((x) => x.id === clean.id);
+      const t = cmd.team || {}, i = teams.findIndex((x) => x.id === t.id);
+      const clean = { id: t.id || uid(), name: String(t.name || 'ÉQUIPE').slice(0, 40), short: String(t.short || '').toUpperCase().slice(0, 4) || String(t.name || 'EQU').slice(0, 3).toUpperCase(), color: t.color || '#2E7BFF', logo: t.logo || '', place: tidy(t.place === undefined ? (teams[i] || {}).place : t.place, 60) };
       if (i >= 0) teams[i] = clean; else teams.push(clean);
       for (const side of ['home', 'away']) if (match[side].teamId === clean.id) applyTeam(side, clean.id);
       changed('match'); return changed('teams');

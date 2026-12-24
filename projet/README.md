@@ -168,7 +168,11 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **Bandeau 10 s** : touche un logo, il passe en bas de l'image **sans couper le jeu**.
 - **Spots plein écran** (PUB 1, PUB 2…) : une vidéo est jouée en entier, une image reste le temps choisi, puis Zapp Media Live revient au direct. Si le chrono tourne, l'appli te conseille d'attendre un arrêt de jeu.
 
-**ÉCRAN : mi-temps, fin de match**
+**ÉCRAN : avant-match, mi-temps, fin de match**
+- **AVANT-MATCH** : note l'**heure du match** et le **gymnase ou terrain**, puis **Afficher sur le live**. Ils prennent la place du score, entre les deux équipes. Dans la dernière heure, un compte à rebours s'ajoute sous l'heure.
+  - **Garder pour plus tard** prépare l'écran sans l'afficher.
+  - Une erreur, un match décalé ? Pendant que l'écran est à l'antenne, touche **Modifier** sur la ligne « Heure et lieu », sous les caméras : le live se corrige aussitôt.
+  - Le lieu est retenu pour l'équipe à domicile. À son prochain match, il est déjà rempli.
 - **MI-TEMPS, TEMPS MORT, FIN DU MATCH**… ou ton propre texte : score, équipes et partenaire principal au centre, **le terrain reste visible derrière, un peu assombri**, avec un contour bleu autour de l'image pour te rappeler que c'est à l'antenne. Touche **Retour** pour revenir au match.
 - **Masquer le score** : image seule (cérémonies, hommages).
 - Après **FIN DU MATCH**, l'appli te propose la **carte « score final »** pour ta story (voir section 4).
@@ -228,7 +232,7 @@ Onglet **Clips → Sélectionner** (ou appui long sur un clip), puis touche les 
 
 Dans **Réglages → Ton @ sur les réseaux** (ou au premier lancement), tape par exemple `@toncompte`. Il apparaît :
 - dans l'habillage, collé sous la barre du score, sur tout le direct ;
-- sur l'écran plein (mi-temps, fin de match) et pendant les replays ;
+- sur les écrans du centre (avant-match, mi-temps, fin de match) et pendant les replays ;
 - en bas de chaque clip vertical.
 
 Chaque spectateur qui partage ton direct ou un clip fait connaître ton compte. Laisse vide pour ne rien afficher.
@@ -287,7 +291,7 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 7. [ ] Un point marqué sur le tableau officiel apparaît dans l'habillage en moins d'une seconde.
 8. [ ] Le chrono de l'overlay suit le tableau, s'arrête et repart avec lui.
 9. [ ] Pause de la lecture auto, +1 manuel, **Annuler**, puis reprise : tout fonctionne.
-10. [ ] ÉCRAN (MI-TEMPS, Masquer le score) et PUB → bandeau partenaire fonctionnent.
+10. [ ] ÉCRAN (AVANT-MATCH avec l'heure et le lieu, MI-TEMPS, Masquer le score) et PUB → bandeau partenaire fonctionnent.
 11. [ ] Tampon de relecture activé dans OBS : la ligne « Replays et ralentis » est verte.
 12. [ ] REPLAY, puis RALENTI : l’action est rejouée, puis retour automatique à la bonne caméra.
 13. [ ] Une pub vidéo et une pub image passent à l'antenne puis reviennent au direct. Le bouton STOP coupe tout de suite.
@@ -299,8 +303,8 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 
 Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu électrique #2E7BFF**, **jaune éclair #FFD43B**, police **Barlow Condensed**, monogramme **ZM plein**.
 
-- **Barre de score** : symbole ZM, équipes, chrono bleu, période jaune, bord coupé à 45°.
-- **Mi-temps / fin** : plein écran aux couleurs de la marque (logo, étiquette jaune, score géant).
+- **Barre de score** : symbole ZM, équipe à domicile, score, chrono au milieu, score, équipe extérieure. Cases coupées en diagonale, aux couleurs des équipes ; période en jaune.
+- **Avant-match, mi-temps, fin** : au centre, les deux équipes dans leurs couleurs et, au milieu, l'heure ou le score géant. Le terrain reste visible derrière, assombri.
 - **Transition replay** : trois bandes balaient lentement l'écran à 45° ; la dernière amène le ZM avec REPLAY ou RALENTI, puis tout repart. Automatique à chaque replay.
 - **Clips et carte de fin** : logo « ZAPP MEDIA LIVE » en haut de chaque vidéo. Chaque partage fait connaître le média.
 - **Écrans pour OBS** (dossier `marque/3-Images-JPEG`, fichiers `ecran-…`) : « Le direct commence bientôt », « Pause », « Mi-temps », « Fin du direct ». Dans OBS : crée une scène, ajoute une source **Image**, choisis l'image.

@@ -11,17 +11,18 @@
   html, body { background: transparent; overflow: hidden; }
   body { width: 1920px; height: 1080px; position: relative; font-family: 'Barlow Condensed', sans-serif; color: var(--white); transform-origin: 0 0; }
 
-  /* Badge pendant la lecture */
-  .badge { position: absolute; left: 64px; top: 52px; display: flex; align-items: stretch; height: 64px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
+  /* Badge pendant la lecture : mêmes cases en diagonale que la barre de score (voir .rbadge dans overlay.html) */
+  .badge { --s: 22px; --g: 4px; position: absolute; left: 64px; top: 52px; display: flex; height: 80px; white-space: nowrap; filter: drop-shadow(0 8px 20px rgba(0,0,0,.42)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
   .badge.on { opacity: 1; transform: none; }
-  .badge .zm { width: 76px; background: var(--navy); display: flex; align-items: center; justify-content: center; }
-  .badge .zm svg { width: 46px; height: auto; fill: var(--accent); }
-  .badge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 38px; letter-spacing: 4px; padding: 0 24px; display: flex; align-items: center; gap: 14px; }
-  .badge .lbl i { width: 14px; height: 14px; border-radius: 50%; background: var(--yellow); animation: blink 1s infinite; }
-  .badge .sc { background: var(--navy); font-weight: 700; font-size: 32px; padding: 0 40px 0 22px; display: flex; align-items: center; gap: 12px; letter-spacing: 1px; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
-  .badge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 22px; padding: 0 18px; display: flex; align-items: center; margin-left: -12px; }
+  .badge > * { display: flex; align-items: center; margin-left: calc(var(--g) - var(--s)); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .badge .zm { margin-left: 0; padding: 0 34px 0 19px; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .badge .zm svg { width: 48px; height: auto; fill: var(--accent); }
+  .badge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 46px; letter-spacing: 4px; padding: 0 44px 0 40px; gap: 16px; }
+  .badge .lbl i { width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); animation: blink 1s infinite; }
+  .badge .sc { background: var(--navy); font-weight: 700; font-size: 36px; padding: 0 44px 0 40px; gap: 12px; letter-spacing: 1px; }
+  .badge .sc b { font-weight: 800; font-size: 46px; font-variant-numeric: tabular-nums; }
+  .badge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 24px; padding: 0 44px 0 40px; }
   .badge .hd:empty { display: none; }
-  .badge .sc b { font-weight: 800; font-size: 38px; font-variant-numeric: tabular-nums; }
   .bar { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--yellow); width: 0; }
   @keyframes blink { 50% { opacity: .2; } }
 </style>

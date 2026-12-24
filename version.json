@@ -1,11 +1,11 @@
 {
-  "build": 20270103,
-  "name": "3.0.1",
-  "sha256": "db6050cf9e3abefc6269c15f1752cf291332b29df4f91f203db6682b4fb2dacd",
+  "build": 20270110,
+  "name": "3.1",
+  "sha256": "846648503bd91c102293e0e12eb8170312c42f9dc5db1add8c44343fc5ed8308",
   "notes": [
-    "Nouveau look partout",
-    "Des animations",
-    "REPLAY et RALENTI séparés",
-    "Plus solide"
+    "Nouvelle barre de score",
+    "AVANT-MATCH : l’heure et le lieu",
+    "Le gymnase est retenu",
+    "Mi-temps et fin de match assortis"
   ]
 }

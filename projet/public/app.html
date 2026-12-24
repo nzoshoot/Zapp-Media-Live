@@ -116,7 +116,7 @@
   .ghost { width: 100%; height: 50px; border-radius: 99px; font-weight: 600; border: 1px solid var(--edge); display: flex; align-items: center; justify-content: center; gap: 8px; }
   .danger { color: var(--red); background: rgba(255,59,78,.12); }
   label.f { display: block; margin-bottom: 12px; } label.f span { display: block; font-size: 13px; color: var(--mute); margin-bottom: 6px; font-weight: 500; }
-  input[type=text], input[type=password], input[type=number], select { width: 100%; height: 50px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); padding: 0 14px; font-size: 17px; -webkit-user-select: text; user-select: text; }
+  input[type=text], input[type=password], input[type=number], input[type=time], select { width: 100%; height: 50px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.1); padding: 0 14px; font-size: 17px; -webkit-user-select: text; user-select: text; }
   input[type=color] { width: 100%; height: 50px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; background: rgba(0,0,0,.3); padding: 4px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
@@ -202,7 +202,7 @@
   .art { flex-direction: column; gap: 20px; } .art > * { flex: none; }
   .gym { display: flex; align-items: center; gap: 20px; padding: 16px 24px; border-radius: 14px; background: #02060E; border: 3px solid var(--s2); font: 800 56px/1 'Barlow Condensed'; color: #FF5B45; } .gym i { font: 800 32px/1 'Barlow Condensed'; color: #FFB020; font-style: normal; }
   .fle { width: 46px; height: 30px; color: var(--accent); animation: nudge 1.5s infinite var(--ease); } @keyframes nudge { 50% { transform: translateY(7px); } }
-  .hab { display: flex; align-items: stretch; height: 52px; padding-right: 12px; background: var(--s1); font: 800 25px/52px 'Barlow Condensed'; clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); } .hab > * { padding: 0 12px; } .hab i { width: 6px; padding: 0; } .hab u { text-decoration: none; background: var(--s2); font-size: 30px; } .hab u + u { margin-left: 2px; } .hab s { text-decoration: none; background: var(--accent); margin-left: 4px; padding-right: 20px; }
+  .hab { --p: 13px; display: flex; height: 52px; font: 800 26px/50px 'Barlow Condensed'; font-variant-numeric: tabular-nums; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); } .hab > * { padding: 0 21px; margin-left: calc(3px - var(--p)); text-decoration: none; clip-path: polygon(var(--p) 0, 100% 0, calc(100% - var(--p)) 100%, 0 100%); } .hab b:first-child { margin-left: 0; padding-left: 16px; background: linear-gradient(100deg, #C8102E, #8E1730); clip-path: polygon(0 0, 100% 0, calc(100% - var(--p)) 100%, 0 100%); } .hab b:last-child { background: linear-gradient(260deg, #0C6B4D, #0B4A44); } .hab u { background: linear-gradient(#fff, #E4EBFA); color: var(--navy); font-size: 34px; } .hab s { background: var(--s2); }
   .demo { position: relative; width: 268px; padding: 12px; border-radius: 20px; background: var(--s1); } .demo .im { height: 130px; border-radius: 12px; background: linear-gradient(180deg, #33435E 0 44%, #C18A50 44%); position: relative; } .demo .im b, .spot b { position: absolute; left: 0; top: 14px; padding: 6px 18px 6px 12px; background: var(--red); font: 800 20px/1 'Barlow Condensed'; letter-spacing: .6px; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
   .demo .bt { display: grid; grid-template-columns: 1.55fr 1fr; gap: 6px; margin-top: 8px; font: 800 21px/50px 'Barlow Condensed'; text-align: center; } .demo .bt span { border-radius: 12px; background: var(--accent); } .demo .bt span + span { background: var(--s3); }
   .demo .dg1 { position: absolute; left: 72px; bottom: 15px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; animation: press 1.8s infinite var(--ease); } @keyframes press { 0% { transform: scale(1.7); opacity: 0; } 35%, 55% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
@@ -493,7 +493,7 @@
   .item button.danger, .danger { color: #FF97A2; background: rgba(255,59,78,.16); }
   .primary, .ghost, .golive, .holdb, .logo-pick label { border-radius: 16px; } .primary, .golive { height: 60px; font: 800 24px/1 'Barlow Condensed'; letter-spacing: .3px; } .ghost { height: 54px; font-weight: 700; background: var(--s2); } .sheet .ghost { background: var(--s2); }
   .empty button.ghost { font-size: 14px; } .itgo { grid-template-columns: 1fr 116px; } .itgo button { height: 60px; }
-  input[type=text], input[type=password], input[type=number], input[type=color], select { height: 54px; border-radius: var(--rb); background: var(--s1); border: 1.5px solid #2A4174; } input:focus, select:focus { outline: none; border-color: var(--accent); } input::placeholder { color: #8797BC; } label.f span { font-size: 14px; color: #C3CFE9; } .sheet input, .sheet select, .card input, .card select { background: #081226; }
+  input[type=text], input[type=password], input[type=number], input[type=time], input[type=color], select { height: 54px; border-radius: var(--rb); background: var(--s1); border: 1.5px solid #2A4174; } input:focus, select:focus { outline: none; border-color: var(--accent); } input::placeholder { color: #8797BC; } label.f span { font-size: 14px; color: #C3CFE9; } .sheet input, .sheet select, .card input, .card select { background: #081226; }
   .seg { border: 0; border-radius: var(--rb); background: var(--s1); } .seg button { border-radius: 11px; } .seg button.on { background: var(--s3); box-shadow: none; }
   .hint, .empty p, .sheet .lead { font-size: 15px; } .url { border-radius: 10px; }
 
@@ -526,9 +526,20 @@
 
   /* Écrans : chaque bouton montre ce que verra le public */
   .bigchoices button { border-radius: var(--rb); } .bigchoices button.on { background: var(--accent); }
-  .bigchoices.ecr button { height: auto; aspect-ratio: 16/9; padding: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(rgba(5,12,26,.56), rgba(5,12,26,.56)), var(--vue, none) center/cover, #22365F; }
+  .bigchoices.ecr button, .avp { height: auto; aspect-ratio: 16/9; padding: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(rgba(5,12,26,.56), rgba(5,12,26,.56)), var(--vue, none) center/cover, #22365F; }
   .ecr em { font: 800 17px/1 'Barlow Condensed'; letter-spacing: 1px; padding: 6px 16px; background: #FFD43B; color: var(--navy); clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
-  .ecr i { display: flex; align-items: stretch; gap: 8px; margin-top: 7px; height: 31px; background: var(--navy); font: 800 23px/31px 'Barlow Condensed'; font-variant-numeric: tabular-nums; } .ecr i u { width: 5px; } .ecr i s { text-decoration: none; color: #FFD43B; }
+  .ecr i { --p: .34em; display: flex; justify-content: center; width: 90%; margin-top: 4px; font: 800 23px/1.52em 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: #fff; } .ecr i s { text-decoration: none; color: #FFD43B; padding: 0 .14em; } .ecr i s.vs { padding: 0; }
+  .ecr i b { flex: none; min-width: 3.5em; text-align: center; padding: 0 .74em; margin: 0 -.26em; background: var(--navy); clip-path: polygon(var(--p) 0, 100% 0, calc(100% - var(--p)) 100%, 0 100%); }
+  .ecr i u { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; text-decoration: none; background: linear-gradient(165deg, var(--c1), var(--c2)); clip-path: polygon(0 0, 100% 0, calc(100% - var(--p)) 100%, 0 100%); } .ecr i u:last-child { background: linear-gradient(195deg, var(--c1), var(--c2)); clip-path: polygon(var(--p) 0, 100% 0, 100% 100%, 0 100%); }
+  .ecr i u span { color: var(--ink); font-size: .56em; } .ecr i img { width: 1em; height: 1em; padding: .1em; object-fit: contain; border-radius: 50%; background: #fff; }
+  .ecr small { display: flex; align-items: center; justify-content: center; gap: .35em; width: 90%; margin-top: 2px; padding: 0 .7em; background: var(--navy); color: #fff; font: 600 11.5px/1.55em 'Barlow'; } .ecr small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ecr small svg.ico { flex: none; width: 1.05em; height: 1.05em; margin: 0; color: #FFD43B; }
+  /* avant-match : aperçu, heure et lieu */
+  .avp { margin: 14px 0 16px; border-radius: var(--rb); } .avp em { font-size: min(23px, 6vw); padding: 8px 22px; } .avp i { font-size: min(47px, 11.8vw); margin-top: 7px; } .avp small { font-size: min(16px, 4.2vw); margin-top: 3px; }
+  @media (min-width: 640px) { .avp { aspect-ratio: 16/7; } .avf { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 12px; } } @media (max-height: 520px) { .avp { display: none; } .avf { margin-top: 14px; } }
+  input[type=time] { -webkit-appearance: none; appearance: none; min-width: 0; color-scheme: dark; text-align: left; font-variant-numeric: tabular-nums; } input::-webkit-date-and-time-value { margin: 0; text-align: left; }
+  .when { position: relative; } .when i { display: none; } @media (pointer: coarse) { .when.vide input { color: transparent; -webkit-text-fill-color: transparent; } .when.vide i { display: block; position: absolute; left: 15px; bottom: 0; font: 400 17px/54px 'Barlow'; color: #8797BC; pointer-events: none; } }
+  @media (max-width: 999px) and (max-height: 760px) and (orientation: portrait) { .mon .itwlive { margin-top: 8px; padding: 4px 5px 4px 14px; } .mon .itwlive em { font-size: 10.5px; } .mon .itwlive b { font-size: 15.5px; } .mon .itwlive button { height: 40px; padding: 0 15px; } .mon:has(.itwlive.on) ~ .tabl .score { min-height: 46px; } .mon:has(.itwlive.av.on) ~ .tabl .steps { display: none; } } /* petit téléphone : le chrono reste visible */
+  .itwlive.av { background: rgba(46,123,255,.17); } .itwlive.av em { color: #A9C8FF; } .itwlive.av button { background: var(--accent); }
 
   /* Clips, partenaires, interview, réglages */
   .acts { gap: 8px; } .acts button, .acts button:first-child, .acts button:last-child { border-radius: var(--rb); background: var(--s1); } .acts svg { color: #7FB0FF; } .clip { border-radius: 16px; } .clip .keep { border-radius: 11px; } .selbar { border-radius: var(--r); background: var(--s1); } .selbar button { border-radius: 12px; background: var(--s2); }
@@ -552,7 +563,7 @@
   }
   @media (max-width: 999px) and (max-height: 760px) { .mid, .mid button, body:not(.air-pb)[data-tab=live] .mid .rp { height: 50px; } .cam { height: 58px; } .perpill { height: 42px; } .go { height: 46px; } #start .pickteam .crest { width: 70px; height: 70px; } #start .pickteam .crest img { max-width: 50px; max-height: 50px; } #start .pickteam b { font-size: 23px; } #start h1 { font-size: 36px; } #start .stgrp .ready button, #start .stgrp .salle { min-height: 52px; } body[data-tab=live], body.air-pb { --dock: 120px; } }
   @media (max-width: 999px) and (max-height: 620px) { #start .pickteam .crest { width: 48px; height: 48px; } #start .pickteam .crest img { max-width: 34px; max-height: 34px; } #start .stgrp small { display: none; } #start .stgrp .ready button, #start .stgrp .salle { min-height: 46px; padding-top: 6px; padding-bottom: 6px; } .cam { height: 50px; } nav > button { height: 46px; } .mid, .mid button, body:not(.air-pb)[data-tab=live] .mid .rp { height: 46px; } }
-  @media (max-width: 374px) { nav { padding-left: 2px; padding-right: 2px; } nav > button { font-size: 11.5px; } .bigchoices.ecr { gap: 8px; } .ecr em { font-size: 15px; padding: 5px 13px; } }
+  @media (max-width: 374px) { .hab > * { padding: 0 17px; } nav { padding-left: 2px; padding-right: 2px; } nav > button { font-size: 11.5px; } .bigchoices.ecr { gap: 8px; } .bigchoices.ecr em { font-size: 15px; padding: 5px 13px; } }
 
   /* Ordinateur */
   @media (min-width: 1000px) {
@@ -822,7 +833,7 @@
       <div class="slide">
         <div class="art"><div class="gym"><b>66</b><i>4:12</i><b>73</b></div>
           <svg class="fle" viewBox="0 0 46 30" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="miter"><path d="M5 6l18 18L41 6"/></svg>
-          <div class="hab"><i style="background:#E5223A"></i><b>ASM</b><u>66</u><u>73</u><b>VBC</b><i style="background:#0B8A62"></i><s>4:12</s></div></div>
+          <div class="hab"><b>ASM</b><u>66</u><s>4:12</s><u>73</u><b>VBC</b></div></div>
         <h1>Ton score,<br>lu tout seul.</h1><p class="sub">Zapp Media Live regarde le tableau du gymnase et affiche un habillage TV propre dans OBS. Tu n’as rien à taper.</p>
       </div>
       <div class="slide">
@@ -1300,14 +1311,15 @@ async function openCam(i) {
 
 // ---------- Interview ----------
 function renderItw() {
-  const it = S.interview;
+  const it = S.interview, p = !it && isPre() && (S.match.pre || {}), hr = p && hourTx(p.time).replace(/<.?s>/g, ' ').replace(/  +/g, ' ');
+  const av = p ? `<div class="tx"><em>HEURE ET LIEU</em><b>${[hr, esc(p.place)].filter(Boolean).join(' · ') || 'À compléter'}</b></div><button data-av>${hr || p.place ? 'Modifier' : 'Ajouter'}</button>` : '';
   const h = it ? `<div class="tx"><em>INTERVIEW · SCORE MASQUÉ</em><b>${esc(it.name)}</b></div><button data-itwoff>Retirer</button>` : '';
-  document.querySelectorAll('[data-itw]').forEach((el) => { const was = el.classList.contains('on'); el.classList.toggle('on', !!it); put(el, h); if (it && !was) mv(el, [{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ms: 420, ease: E.out }); });
+  document.querySelectorAll('[data-itw]').forEach((el) => { const was = el.classList.contains('on'), x = h || (el.closest('.mon') ? av : ''); el.classList.toggle('on', !!x); el.classList.toggle('av', !!x && !h); put(el, x); if (x && !was) mv(el, [{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { ms: 420, ease: E.out }); });
   const l = S.people.map((p) => `<div class="item"><div class="tx"><b>${esc(p.name)}</b><small>${esc(p.role)}</small></div><button data-itwshow="${p.id}">${it && it.id === p.id ? 'À l’antenne' : 'Afficher'}</button><button class="x" data-itwdel="${p.id}" aria-label="Supprimer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('');
   $('itwH').style.display = S.people.length ? '' : 'none'; $('itwVide').classList.toggle('hid', !!S.people.length);
   put($('itwList'), l);
 }
-document.querySelectorAll('[data-itw]').forEach((el) => el.addEventListener('click', (e) => { if (e.target.closest('[data-itwoff]')) cmd('interviewHide'); }));
+document.querySelectorAll('[data-itw]').forEach((el) => el.addEventListener('click', (e) => { if (e.target.closest('[data-itwoff]')) cmd('interviewHide'); else if (e.target.closest('[data-av]')) openPre(); }));
 // aperçu du bandeau pendant la saisie, dessiné comme à l'antenne
 function itwPrev() { const n = $('itName').value.trim(), r = $('itRole').value.trim(), p = $('itPrev'); p.classList.toggle('vide', !n); p.querySelector('b').textContent = n || 'Prénom Nom'; p.querySelector('small').textContent = r || (n ? '' : 'Fonction ou club'); }
 $('itName').oninput = $('itRole').oninput = itwPrev; itwPrev();
@@ -1565,20 +1577,45 @@ function openAfter(fete) {
     on('#afGo', () => { if (raw.length) makeRecap(); else makeCard(); showTab('clips'); }); on('#afClips', () => showTab('clips')); on('#afBil', () => { showTab('pubs'); showBilan(bl.id); }); on('#afNew', openStart); on('#afStop', openLive);
   });
 }
+// Miniature d'un écran, dessinée comme à l'antenne : les deux équipes et le score, ou l'heure et le lieu avant le match
+const PRE = LABELS[0], isPre = () => S.match.overlay.mode === 'full' && S.match.overlay.label === PRE;
+const hourTx = (t) => { const [h, m] = String(t || '').split(':'); return m ? `${+h}<s>h</s>${m}` : ''; };
+function vignette(l, p = S.match.pre || {}) {
+  const m = S.match, side = (k) => `<u data-side="${k}">${m[k].logo ? `<img src="${esc(m[k].logo)}" alt="">` : `<span>${esc((m[k].short || m[k].name).slice(0, 4))}</span>`}</u>`, pre = l === PRE;
+  return `<em>${l}</em><i>${side('home')}<b>${pre ? hourTx(p.time) || '<s class="vs">VS</s>' : `${m.home.score}<s>–</s>${m.away.score}`}</b>${side('away')}</i>${pre ? `<small><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6 7-11.500a7 7 0 0 0-14 0C5 15 12 21 12 21Z"/></svg><span>${esc(p.place || 'Heure et lieu')}</span></small>` : ''}`;
+}
+const paintVig = (box) => box.querySelectorAll('[data-side]').forEach((u) => paint(u, S.match[u.dataset.side].color));
+// Avant-match : l'heure et le lieu, à la place du score. Le lieu revient tout seul au prochain match de cette équipe à domicile.
+function openPre(vue = snap()) {
+  const p = S.match.pre || {}, on = isPre();
+  openSheet(`<h3>Avant-match</h3><div class="ecr avp" style="--vue:${vue ? `url(${vue})` : 'none'}" aria-hidden="true"></div>
+    <div class="avf"><label class="f when"><span>Heure du match</span><input type="time" id="avT" value="${esc(p.time || '')}"><i>Choisir l’heure</i></label>
+    <label class="f"><span>Gymnase ou terrain</span><input type="text" id="avP" maxlength="60" placeholder="ex. Gymnase Jean-Moulin" autocomplete="off" enterkeyhint="done" value="${esc(p.place || '')}"></label></div>
+    <button class="primary" id="avGo">${on ? 'Mettre à jour le live' : 'Afficher sur le live'}</button>${on ? '' : '<div style="height:10px"></div><button class="ghost" id="avKeep">Garder pour plus tard</button>'}`, (box) => {
+    const t = box.querySelector('#avT'), l = box.querySelector('#avP'), v = box.querySelector('.avp'), keep = box.querySelector('#avKeep');
+    const show = () => { t.parentNode.classList.toggle('vide', !t.value); if (put(v, vignette(PRE, { time: t.value, place: l.value.trim() }))) paintVig(v); };
+    const save = (fn) => { if (t.validity.badInput) { t.focus(); return toast('Heure incomplète : il manque les minutes', { err: true }); } cmd('preMatch', { time: t.value, place: l.value }); closeSheet(); fn(); };
+    t.oninput = l.oninput = show; show(); if (desk.matches) setTimeout(() => t.focus(), 60);
+    l.onkeydown = (e) => { if (e.key === 'Enter' && !desk.matches) { e.stopPropagation(); l.blur(); } }; // téléphone : « OK » ferme le clavier, sans rien lancer
+    box.querySelector('#avGo').onclick = () => save(() => { if (!on) showFull(PRE); else if (TABLO.connected) toast('Live mis à jour', { good: true }); });
+    if (keep) keep.onclick = () => save(() => TABLO.connected && toast('Heure et lieu gardés', { good: true }));
+  });
+}
 function makeCard() { askBilan(); cmd('finalCard'); toast('Carte en fabrication : onglet Clips', { good: true }); }
 function makeRecap() { askBilan(); cmd('recap'); toast('Résumé + carte en fabrication : onglet Clips', { good: true }); }
 $('bFull').onclick = () => {
   const mode = S.match.overlay.mode;
   if (mode === 'full') return act('overlay', { mode: 'bar' }, 'Retour au match');
   if (mode === 'hidden') return act('overlay', { mode: 'bar' }, 'Score réaffiché');
-  const vue = snap(), m = S.match;
+  const vue = snap();
   openSheet(`<h3>Écrans</h3><p class="lead">Le terrain reste visible derrière.</p>
-    <div class="bigchoices ecr" style="--vue:${vue ? `url(${vue})` : 'none'}">${LABELS.map((l) => `<button data-l="${l}"><em>${l}</em><i><u style="background:${esc(m.home.color)}"></u>${m.home.score}<s>–</s>${m.away.score}<u style="background:${esc(m.away.color)}"></u></i></button>`).join('')}</div>
+    <div class="bigchoices ecr" style="--vue:${vue ? `url(${vue})` : 'none'}">${LABELS.map((l) => `<button data-l="${l}">${vignette(l)}</button>`).join('')}</div>
     <label class="f"><span>Ou ton propre texte</span><input type="text" id="lOwn" data-ok="#lGo" placeholder="ex. FINALE RÉGIONALE" maxlength="30"></label>
     <button class="ghost" id="lGo">Afficher mon texte</button>
     <div class="sheetsec">Autre</div>
     <button class="ghost" id="lHide">Masquer le score (image seule)</button>`, (box) => {
-    box.querySelector('.bigchoices').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b) return; closeSheet(); showFull(b.dataset.l); };
+    paintVig(box);
+    box.querySelector('.bigchoices').onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b) return; if (b.dataset.l === PRE) return openPre(vue); closeSheet(); showFull(b.dataset.l); };
     box.querySelector('#lGo').onclick = () => { const v = box.querySelector('#lOwn').value.trim(); if (!v) return box.querySelector('#lOwn').focus(); act('overlay', { mode: 'full', label: v.toUpperCase() }, 'Texte à l’antenne'); closeSheet(); };
     box.querySelector('#lHide').onclick = () => { act('overlay', { mode: 'hidden' }, 'Score masqué'); closeSheet(); };
   });
@@ -2174,7 +2211,7 @@ $('qkB').addEventListener('click', (e) => {
   const q = (n) => e.target.closest(`[data-${n}]`), sp = q('spon'), ad = q('ad'), l = q('l'), c = q('qclip');
   if (sp) { const on = sp.classList.contains('running'); cmd('banner', on ? { sponsorId: '' } : { sponsorId: sp.dataset.spon, seconds: 10 }); toast(on ? 'Bandeau retiré' : 'Bandeau à l’antenne 10 s', { good: true }); }
   else if (ad) { if (S.playback.kind) return toast('Une lecture est déjà en cours'); twice('ad' + ad.dataset.ad, () => cmd('adPlay', { id: ad.dataset.ad })); }
-  else if (l) twice(l.dataset.l, () => showFull(l.dataset.l));
+  else if (l) { if (l.dataset.l === PRE) openPre(); else twice(l.dataset.l, () => showFull(l.dataset.l)); }
   else if (q('own')) openSheet('<h3>Ton propre texte</h3><p class="lead">Affiché en grand, à la place du match.</p><label class="f"><span>Texte</span><input type="text" id="qOwn" placeholder="ex. FINALE RÉGIONALE" maxlength="30"></label><button class="primary" id="qGo">Afficher sur le direct</button>', (box) => {
     const i = box.querySelector('#qOwn'); setTimeout(() => i.focus(), 60);
     box.querySelector('#qGo').onclick = () => { const v = i.value.trim(); if (!v) return i.focus(); closeSheet(); act('overlay', { mode: 'full', label: v.toUpperCase() }, 'Texte à l’antenne'); };

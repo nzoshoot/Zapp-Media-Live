@@ -2,11 +2,11 @@
 // « build » doit augmenter à chaque version publiée : c'est lui que l'appli compare.
 // « news » : montré une fois sur chaque téléphone après la mise à jour (titre, explication).
 module.exports = {
-  build: 20270103, name: '3.0.1',
+  build: 20270110, name: '3.1',
   news: [
-    ['Nouveau look partout', 'Téléphone, ordinateur et pages du PC ont été redessinés, aux angles du logo. Mêmes boutons, mêmes gestes.'],
-    ['Des animations', 'Face-à-face des équipes au coup d’envoi, points qui roulent, caméra qui s’envole vers l’antenne.'],
-    ['REPLAY et RALENTI séparés', 'Un bouton chacun, un seul toucher : plus d’appui long pour le ralenti.'],
-    ['Plus solide', 'Plus de 30 bugs corrigés : habillage figé au démarrage, lecture du tableau, chrono du foot en temps additionnel, coupures de Wi-Fi.'],
+    ['Nouvelle barre de score', 'Les équipes dans leurs couleurs, le score en grand sur fond clair, le temps au milieu.'],
+    ['AVANT-MATCH : l’heure et le lieu', 'Écran, puis AVANT-MATCH : note l’heure et le gymnase, ils remplacent le score. Un compte à rebours s’ajoute dans la dernière heure.'],
+    ['Le gymnase est retenu', 'Au prochain match à domicile de la même équipe, le lieu est déjà rempli.'],
+    ['Mi-temps et fin de match assortis', 'Même disposition, terrain toujours visible, aux couleurs des deux équipes.'],
   ],
 };

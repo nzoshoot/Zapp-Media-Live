@@ -82,5 +82,7 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
 - Fond `#050C1A` et marine `#081226`, bleu `#2E7BFF`, jaune `#FFD43B`, blanc `#F4F7FF`, rouge `#FF3B4E`, vert `#2BD97C`. Polices Barlow Condensed et Barlow.
 - Rouge : à l'antenne. Jaune : une étiquette. Bleu : une action.
 - Logo : le rectangle « LIVE » ne touche jamais l'écriture blanche. Prendre les fichiers fournis.
+- Barre à l'antenne : seulement le score, le temps et la période, en cases diagonales aux couleurs des équipes. Rien ne bouge quand le score change. Elle disparaît pendant une interview.
+- Écrans du centre (avant-match, mi-temps, fin) : toujours la même disposition, le terrain visible et assombri derrière.
 - Animations courtes, en diagonale, jamais avant une commande. Rien ne bouge si l'appareil demande moins d'animations.
 - L'appli tutoie. Les chemins de menu s'écrivent « Paramètres, puis Sortie », sans flèches.

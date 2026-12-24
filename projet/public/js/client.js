@@ -69,7 +69,7 @@
   // Actions faites pendant une coupure : gardées et envoyées au retour (30 s max).
   // Si une seule est trop vieille, on n'envoie rien : un « Annuler » rejoué sans son action
   // annulerait un vrai point marqué avant la coupure.
-  const QUEUEABLE = ['score', 'period', 'clockStart', 'clockStop', 'clockSet', 'clockReset', 'overlay', 'banner', 'undo', 'ocrPause'];
+  const QUEUEABLE = ['score', 'period', 'clockStart', 'clockStop', 'clockSet', 'clockReset', 'overlay', 'preMatch', 'banner', 'undo', 'ocrPause'];
   let queue = [], sent = [], num = 0;
   const me = Math.random().toString(36).slice(2);
   // « ago » : le PC remet le chrono à l'heure du toucher, pas à celle du retour du Wi-Fi
@@ -107,6 +107,13 @@
     const s = direction === 'down' ? Math.ceil(sec - 0.0001) : Math.floor(sec);
     const m = Math.floor(s / 60), r = s % 60;
     return `${m}:${String(r).padStart(2, '0')}`;
+  }
+
+  // Secondes avant l'heure du match (« 20:00 »), négatif quand elle est passée ; un match après minuit compte pour la même nuit
+  function untilStart(time) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(time || ''); if (!m) return null;
+    const t = new Date(now()), d = m[1] * 3600 + m[2] * 60 - (t.getHours() * 3600 + t.getMinutes() * 60 + t.getSeconds() + t.getMilliseconds() / 1000);
+    return d < -43200 ? d + 86400 : d > 43200 ? d - 86400 : d;
   }
 
   async function upload(file, maxSize = 512) {
@@ -171,7 +178,7 @@
     get connected() { return connected; },
     get pending() { return queue.length; },
     get state() { return state; },
-    cmd, now, clockSeconds, formatClock, upload, resizeImage, uploadAd,
+    cmd, now, clockSeconds, untilStart, formatClock, upload, resizeImage, uploadAd,
   };
   connect();
 })();

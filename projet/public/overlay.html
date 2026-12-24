@@ -16,61 +16,79 @@
   body.vertical { width: 1080px; height: 1920px; }
   body.preview { background: #444 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="20" height="20" fill="%23555"/><rect x="20" y="20" width="20" height="20" fill="%23555"/></svg>'); }
 
-  /* ---------- Barre compacte ---------- */
-  .bar { position: absolute; left: 64px; top: 52px; display: flex; flex-direction: column; transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
-  body.vertical .bar { left: 50%; top: 96px; transform: translateX(-50%); }
-  .bar.off { opacity: 0; transform: translateY(-24px); }
-  body.vertical .bar.off { transform: translate(-50%, -24px); }
-  .row { display: flex; height: 64px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.35)); }
-  .brand { width: 76px; background: var(--navy); display: flex; align-items: center; justify-content: center; }
-  .brand svg { width: 46px; height: auto; fill: var(--accent); }
-  body.vertical .row .brand { width: 84px; }
-  .team { display: flex; align-items: center; background: var(--navy); height: 100%; position: relative; }
-  .team .stripe { width: 8px; height: 100%; background: var(--c); }
-  .team .logo { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: var(--navy2); }
-  .team .logo img { max-width: 48px; max-height: 48px; object-fit: contain; }
-  .team .logo .ini { width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: var(--navy); font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
-  .team .name { font-weight: 700; font-size: 34px; letter-spacing: 1.5px; padding: 0 18px; min-width: 104px; text-align: center; text-transform: uppercase; }
-  .score { background: var(--navy3); min-width: 76px; padding: 0 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 46px; font-variant-numeric: tabular-nums; }
-  .team.away { flex-direction: row-reverse; }
-  .mid { width: 14px; background: var(--navy3); display: flex; align-items: center; justify-content: center; }
-  .mid::after { content: ''; width: 2px; height: 26px; background: rgba(244,247,255,.28); }
-  .clockbox { display: flex; align-items: stretch; height: 100%; }
-  .clock { background: var(--accent); color: #fff; font-weight: 800; font-size: 44px; min-width: 132px; padding: 0 18px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
-  .period { background: var(--navy); color: var(--yellow); font-weight: 700; font-size: 26px; padding: 0 34px 0 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); display: flex; align-items: center; letter-spacing: 1px; white-space: nowrap; }
+  /* ---------- Barre de score ----------
+     Des cases coupées en diagonale, séparées par une fente fine : --s pente, --g fente. Seuls le score, le temps et la période y vivent. */
+  .bar { --s: 22px; --g: 4px; position: absolute; left: 64px; top: 52px; width: max-content; display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; transform: scale(var(--k, 1)); transform-origin: 0 0; filter: drop-shadow(0 8px 20px rgba(0,0,0,.42)); transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
+  body.vertical .bar { left: 50%; top: 96px; align-items: center; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 0; }
+  .bar.off { opacity: 0; transform: translateY(-24px) scale(var(--k, 1)); }
+  body.vertical .bar.off { transform: translate(-50%, -24px) scale(var(--k, 1)); }
+  .row { display: flex; height: 80px; font-variant-numeric: tabular-nums; }
+  .team { display: flex; }
+  .brand, .team .who, .score, .clockbox { height: 100%; display: flex; align-items: center; justify-content: center; margin-left: calc(var(--g) - var(--s)); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .brand { margin-left: 0; padding: 0 34px 0 19px; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .brand svg { width: 48px; height: auto; fill: var(--accent); }
+  .team .who { gap: 14px; padding: 0 38px 0 32px; background: linear-gradient(100deg, var(--c1) 12%, var(--c2)); color: var(--ink); }
+  .team.away .who { padding: 0 32px 0 38px; background: linear-gradient(260deg, var(--c1) 12%, var(--c2)); }
+  .team .logo { width: 58px; height: 58px; flex: none; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.22); }
+  .team .logo:empty { display: none; } /* sans logo : le nom suffit */
+  .team .logo img { max-width: 45px; max-height: 45px; object-fit: contain; }
+  .team .name { min-width: 70px; padding-bottom: 5px; text-align: center; font-weight: 800; font-size: 46px; letter-spacing: 1px; text-transform: uppercase; }
+  .score { min-width: 138px; padding: 0 30px 5px; background: linear-gradient(180deg, #fff, #E4EBFA); color: var(--navy); font-weight: 800; font-size: 66px; line-height: 1; }
+  .clockbox { flex-direction: column; min-width: 206px; padding: 0 34px 5px; background: var(--navy); }
+  .clock { font-weight: 800; font-size: 50px; line-height: 44px; letter-spacing: .5px; color: #fff; }
+  .period { font-weight: 700; font-size: 27px; line-height: 25px; letter-spacing: 1.5px; color: var(--yellow); }
   .clockbox.noclock .clock { display: none; }
-  body.vertical .row { height: 72px; }
-  .sponsor-strip { align-self: flex-start; margin-top: 0; height: 40px; background: rgba(244,247,255,.96); color: var(--navy); display: flex; align-items: center; gap: 12px; padding: 0 14px 0 12px; overflow: hidden; transition: opacity .4s; }
-  body.vertical .sponsor-strip { align-self: center; }
-  .sponsor-strip.hide { display: none; }
-  .sponsor-strip .lbl { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; opacity: .6; }
-  .sponsor-strip .sp { height: 40px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 22px; transition: opacity .35s ease; }
-  .sponsor-strip .sp img { height: 30px; width: auto; max-width: 170px; object-fit: contain; }
+  .clockbox.noclock .period { font-size: 46px; line-height: 1; }
+  /* sous la barre : le partenaire du moment, puis ta signature (@), visible sur le direct et sur chaque clip */
+  .sub { display: flex; margin-top: var(--g); }
+  .sponsor-strip, .handle { --s: 12px; height: 44px; display: flex; align-items: center; clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .sponsor-strip { gap: 14px; padding: 0 28px 0 19px; background: #fff; color: var(--navy); }
+  .sponsor-strip .lbl { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 1.6px; text-transform: uppercase; opacity: .62; }
+  .sponsor-strip .sp { height: 100%; min-width: 150px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 25px; transition: opacity .35s ease; }
+  .sponsor-strip .sp img { height: 37px; width: auto; max-width: 200px; object-fit: contain; }
   .sponsor-strip .sp.fade { opacity: 0; }
+  .handle { gap: 9px; padding: 0 30px 0 19px; background: var(--navy); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 20px; letter-spacing: .3px; }
+  .sponsor-strip:not(.hide) + .handle { margin-left: calc(var(--g) - var(--s)); padding-left: 28px; clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .sponsor-strip.hide, .handle.hide { display: none; }
+  .handle svg { width: 19px; height: 19px; color: var(--yellow); flex: none; }
 
   /* ---------- Écran au centre (mi-temps / fin) ---------- */
   .full { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 48%, rgba(5,12,26,.64) 30%, rgba(5,12,26,.42) 85%); transition: opacity .5s ease; } /* le terrain reste visible derrière, assombri */
   .full.off { opacity: 0; }
-  .card { width: 1180px; display: flex; flex-direction: column; align-items: center; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+  .card { width: 1360px; display: flex; flex-direction: column; align-items: center; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
   .full.off .card { transform: scale(.96) translateY(16px); }
   body.vertical .card { width: 940px; }
   .fbrand { height: 120px; margin-bottom: 34px; filter: drop-shadow(0 2px 14px rgba(5,12,26,.55)); }
   body.vertical .fbrand { height: 140px; }
   .tag { background: var(--yellow); color: var(--navy); clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding-left: 40px !important; padding-right: 40px !important; font-weight: 800; font-size: 34px; letter-spacing: 6px; padding: 6px 28px 4px; text-transform: uppercase; }
-  .duel { margin-top: 36px; width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; background: var(--navy); border-top: 6px solid var(--accent); }
-  body.vertical .duel { grid-template-columns: 1fr; }
-  .fteam { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 44px 24px 36px; gap: 18px; position: relative; }
-  .fteam::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--c); }
-  .fteam .flogo { width: 150px; height: 150px; display: flex; align-items: center; justify-content: center; }
-  .fteam .flogo img { max-width: 150px; max-height: 150px; object-fit: contain; }
-  .fteam .flogo .ini { width: 130px; height: 130px; border-radius: 50%; background: var(--c); color: var(--navy); font-weight: 800; font-size: 52px; display: flex; align-items: center; justify-content: center; }
-  .fteam .fname { font-weight: 700; font-size: 40px; letter-spacing: 1px; text-transform: uppercase; text-align: center; line-height: 1.05; }
-  .fscore { display: flex; align-items: center; gap: 26px; padding: 0 30px; font-weight: 800; font-size: 150px; font-variant-numeric: tabular-nums; line-height: 1; }
+  /* même disposition pour tous les écrans : une équipe, le score (ou l'heure), l'autre équipe — en cases diagonales, comme la barre */
+  .duel { --s: 54px; --g: 8px; margin-top: 36px; width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; filter: drop-shadow(0 12px 34px rgba(0,0,0,.4)); }
+  .fteam { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-width: 0; padding: 40px 74px 38px 32px; background: linear-gradient(165deg, var(--c1), var(--c2)); color: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .fteam.away { padding: 40px 32px 38px 74px; background: linear-gradient(195deg, var(--c1), var(--c2)); clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%); }
+  .fteam .flogo { width: 168px; height: 168px; flex: none; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(0,0,0,.26); }
+  .fteam .flogo img { max-width: 126px; max-height: 126px; object-fit: contain; }
+  .fteam .flogo .ini { width: 136px; height: 136px; border-radius: 50%; background: var(--c1); color: var(--ink); font-weight: 800; font-size: 54px; display: flex; align-items: center; justify-content: center; }
+  .fteam .fname { font-weight: 800; font-size: 42px; letter-spacing: 1px; text-transform: uppercase; text-align: center; text-wrap: balance; line-height: 1.05; }
+  .fscore, .fheure { margin: 0 calc(var(--g) - var(--s)); padding: 0 92px; background: var(--navy); justify-content: center; clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .fscore { min-width: 560px; display: flex; align-items: center; gap: 26px; font-weight: 800; font-size: 160px; font-variant-numeric: tabular-nums; line-height: 1; }
   .fscore .sep { color: var(--yellow); font-size: 90px; }
-  body.vertical .fscore { padding: 18px 0 24px; order: 0; justify-content: center; }
-  body.vertical .fteam.away { order: 1; }
+  body.vertical .duel { grid-template-columns: 1fr; row-gap: var(--g); } body.vertical .fteam, body.vertical .fteam.away { padding: 34px 32px 32px; clip-path: none; }
+  body.vertical .fscore, body.vertical .fheure { min-width: 0; margin: 0; padding: 26px 0 30px; clip-path: none; }
+  /* avant le match : l'heure à la place du score, et le lieu juste en dessous */
+  .fheure { display: none; min-width: 560px; flex-direction: column; align-items: center; white-space: nowrap; }
+  .full.avant .fscore { display: none; } .full.avant .fheure { display: flex; }
+  .fheure .fl { font-weight: 700; font-size: 32px; line-height: 1; letter-spacing: 5px; text-indent: 5px; text-transform: uppercase; color: var(--yellow); }
+  .fheure .fh { display: flex; align-items: baseline; gap: 12px; margin-top: 10px; font-weight: 800; font-size: 160px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .fheure .fh i { font-style: normal; font-size: 92px; color: var(--yellow); }
+  .fheure .fd { margin-top: 12px; min-width: 250px; padding: 9px 30px 8px; background: var(--accent); color: #fff; font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: 1px; text-align: center; font-variant-numeric: tabular-nums; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .fheure .fd.hide { display: none; }
+  .fheure.vs .fl, .fheure.vs .fd { display: none; } .fheure.vs { min-width: 420px; } .fheure.vs .fh { margin: 0; color: var(--yellow); font-size: 130px; }
+  .flieu { display: none; width: 100%; margin-top: 8px; min-height: 84px; align-items: center; justify-content: center; gap: 16px; padding: 14px 40px; background: var(--navy); color: var(--white); font-weight: 700; font-size: 42px; line-height: 1.1; letter-spacing: 1px; text-align: center; }
+  .full.avant .flieu:not(.hide) { display: flex; }
+  .flieu svg { width: 36px; height: 36px; flex: none; color: var(--yellow); }
+  .flieu.long { font-size: 34px; }
   .fmeta { margin-top: 18px; font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 2px 12px rgba(5,12,26,.9); }
-  .fsponsor { margin-top: 34px; display: flex; align-items: center; gap: 24px; background: rgba(244,247,255,.97); color: var(--navy); padding: 16px 34px; }
+  .fsponsor { margin-top: 34px; display: flex; align-items: center; gap: 24px; background: #fff; color: var(--navy); padding: 16px 34px; }
   .fsponsor.hide { display: none; }
   .fsponsor .lbl { font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 16px; letter-spacing: 2.4px; text-transform: uppercase; opacity: .6; }
   .fsponsor img { height: 84px; width: auto; max-width: 360px; object-fit: contain; }
@@ -79,10 +97,12 @@
   /* ---------- Bandeau sponsor ---------- */
   .banner { position: absolute; left: 50%; bottom: 84px; transform: translate(-50%, 0); display: flex; align-items: stretch; height: 112px; filter: drop-shadow(0 10px 30px rgba(0,0,0,.4)); transition: opacity .45s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
   body.vertical .banner { bottom: 260px; }
-  body:not(.vertical) .full:not(.off) ~ .banner { bottom: 40px; } /* sous « Présenté par » */
+  /* bandeau lancé pendant un écran : le cadre remonte un peu, le bandeau passe sous « Présenté par » */
+  .full.ban .card { transform: translateY(-58px); } .full:not(.off) ~ .banner { bottom: 22px; }
+  body.vertical .full.ban .card { transform: translateY(-110px); } body.vertical .full:not(.off) ~ .banner { bottom: 180px; }
   .banner.off { opacity: 0; transform: translate(-50%, 40px); }
   .banner .side { background: var(--accent); color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0 26px; font-weight: 800; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; line-height: 1.1; }
-  .banner .main { background: var(--white); color: var(--navy); display: flex; align-items: center; gap: 24px; padding: 0 40px; min-width: 420px; }
+  .banner .main { background: #fff; color: var(--navy); display: flex; align-items: center; gap: 24px; padding: 0 40px; min-width: 420px; }
   .banner .main img { height: 80px; width: auto; max-width: 340px; object-fit: contain; }
   .banner .main .nm { font-weight: 800; font-size: 44px; }
 
@@ -101,28 +121,23 @@
   body.vertical .itw { left: 50px; bottom: 430px; max-width: 980px; } body.vertical .itw .n { font-size: 62px; } body.vertical .itw.long .n { font-size: 46px; } body.vertical .itw.xlong .n { font-size: 36px; }
   body.itwon .banner { bottom: 330px; } body.vertical.itwon .banner { bottom: 700px; } /* le bandeau partenaire passe au-dessus du nom */
 
-  /* Ta signature (@) : collée à la barre, visible sur le direct et sur chaque clip */
-  .sub { display: flex; align-items: stretch; align-self: flex-start; }
-  body.vertical .sub { align-self: center; }
-  .handle { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 19px; letter-spacing: .3px; white-space: nowrap; }
-  .handle.hide { display: none; }
-  .handle svg { width: 18px; height: 18px; color: var(--yellow); flex: none; }
   .fhandle { margin-top: 22px; display: flex; align-items: center; gap: 12px; font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 30px; color: var(--white); }
   .fhandle svg { width: 30px; height: 30px; color: var(--yellow); }
   .fhandle.hide { display: none; }
   .lost { position: absolute; left: 8px; bottom: 8px; width: 10px; height: 10px; border-radius: 50%; background: #ff3b3b; display: none; }
   body.preview .lost.on { display: block; }
   /* Badge pendant la lecture */
-  .rbadge { position: absolute; left: 64px; top: 52px; display: flex; align-items: stretch; height: 64px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
+  .rbadge { --s: 22px; --g: 4px; position: absolute; left: 64px; top: 52px; display: flex; height: 80px; white-space: nowrap; filter: drop-shadow(0 8px 20px rgba(0,0,0,.42)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
   .rbadge.on { opacity: 1; transform: none; }
-  .rbadge .zm { width: 76px; background: var(--navy); display: flex; align-items: center; justify-content: center; }
-  .rbadge .zm svg { width: 46px; height: auto; fill: var(--accent); }
-  .rbadge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 38px; letter-spacing: 4px; padding: 0 24px; display: flex; align-items: center; gap: 14px; }
-  .rbadge .lbl i { width: 14px; height: 14px; border-radius: 50%; background: var(--yellow); animation: blink 1s infinite; }
-  .rbadge .sc { background: var(--navy); font-weight: 700; font-size: 32px; padding: 0 40px 0 22px; display: flex; align-items: center; gap: 12px; letter-spacing: 1px; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
-  .rbadge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 22px; padding: 0 18px; display: flex; align-items: center; margin-left: -12px; }
+  .rbadge > * { display: flex; align-items: center; margin-left: calc(var(--g) - var(--s)); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .rbadge .zm { margin-left: 0; padding: 0 34px 0 19px; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .rbadge .zm svg { width: 48px; height: auto; fill: var(--accent); }
+  .rbadge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 46px; letter-spacing: 4px; padding: 0 44px 0 40px; gap: 16px; }
+  .rbadge .lbl i { width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); animation: blink 1s infinite; }
+  .rbadge .sc { background: var(--navy); font-weight: 700; font-size: 36px; padding: 0 44px 0 40px; gap: 12px; letter-spacing: 1px; }
+  .rbadge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 24px; padding: 0 44px 0 40px; }
   .rbadge .hd:empty { display: none; }
-  .rbadge .sc b { font-weight: 800; font-size: 38px; font-variant-numeric: tabular-nums; }
+  .rbadge .sc b { font-weight: 800; font-size: 46px; font-variant-numeric: tabular-nums; }
   .rbar { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--yellow); width: 0; }
   @keyframes blink { 50% { opacity: .2; } }
   /* pendant l'action, seul l'habillage du replay reste */
@@ -131,11 +146,11 @@
 </head>
 <body>
   <div class="bar off" id="bar">
-    <div class="row">
+    <div class="row" id="row">
       <div class="brand"><svg viewBox="0 0 786 714"><path d="M634.5 0.0 L36.6 0.0 L109.9 88.0 L446.7 88.0 L327.5 230.9 L390.0 293.4 Z M187.9 536.0 L274.3 432.3 L211.8 369.8 L-0.0 624.0 L466.0 624.0 L378.0 536.0 Z M785.5 714.0 L785.5 182.0 L499.6 468.0 L213.6 182.0 L213.6 306.5 L499.6 592.5 L697.5 394.5 L697.5 714.0 Z"/></svg></div>
-      <div class="team home" id="tHome"><div class="stripe"></div><div class="logo"></div><div class="name"></div><div class="score"></div></div>
-      <div class="mid"></div><div class="team away" id="tAway"><div class="stripe"></div><div class="logo"></div><div class="name"></div><div class="score"></div></div>
+      <div class="team home" id="tHome"><div class="who"><div class="logo"></div><div class="name"></div></div><div class="score"></div></div>
       <div class="clockbox" id="clockbox"><div class="clock" id="clock">0:00</div><div class="period" id="period"></div></div>
+      <div class="team away" id="tAway"><div class="score"></div><div class="who"><div class="name"></div><div class="logo"></div></div></div>
     </div>
     <div class="sub"><div class="sponsor-strip hide" id="strip"><span class="lbl">Présenté par</span><div class="sp" id="sp"></div></div><div class="handle hide" id="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg><span></span></div></div>
   </div>
@@ -147,8 +162,10 @@
       <div class="duel">
         <div class="fteam home" id="fHome"><div class="flogo"></div><div class="fname"></div></div>
         <div class="fscore"><span id="fsH">0</span><span class="sep">–</span><span id="fsA">0</span></div>
+        <div class="fheure" id="fHeure"><div class="fl" id="fhL"></div><div class="fh" id="fhT"></div><div class="fd hide" id="fhD"></div></div>
         <div class="fteam away" id="fAway"><div class="flogo"></div><div class="fname"></div></div>
       </div>
+      <div class="flieu hide" id="fLieu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 21.500s7-6.300 7-11.700a7 7 0 1 0-14 0c0 5.400 7 11.700 7 11.700z"/><circle cx="12" cy="9.700" r="2.400"/></svg><span></span></div>
       <div class="fmeta" id="fMeta"></div>
       <div class="fhandle hide" id="fSig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg><span></span></div>
       <div class="fsponsor hide" id="fSponsor"><span class="lbl">Présenté par</span><img alt=""><span class="nm"></span></div>
@@ -187,7 +204,8 @@
   // logo introuvable (fichier supprimé) : on affiche le nom ou les initiales, jamais un carré vide
   document.addEventListener('error', (e) => {
     const img = e.target; if (!img || img.tagName !== 'IMG') return;
-    if (img.dataset.fb !== undefined) { const d = document.createElement(img.dataset.fbc ? 'div' : 'span'); if (img.dataset.fbc) d.className = img.dataset.fbc; d.textContent = img.dataset.fb; img.replaceWith(d); }
+    if (img.closest('.team')) img.remove(); // dans la barre, le nom est déjà écrit à côté
+    else if (img.dataset.fb !== undefined) { const d = document.createElement(img.dataset.fbc ? 'div' : 'span'); if (img.dataset.fbc) d.className = img.dataset.fbc; d.textContent = img.dataset.fb; img.replaceWith(d); }
     else if (img.dataset.nm) { img.style.display = 'none'; const nm = img.parentNode.querySelector('.nm'); if (nm) nm.textContent = img.dataset.nm; }
   }, true);
   function setText(el, v) { if (el.textContent !== String(v)) el.textContent = v; }
@@ -198,17 +216,30 @@
   const wipe = vertical ? null : zappWipe(false);
   if (wipe) TABLO.onStatus((ok) => { if (!ok) setTimeout(() => { if (!TABLO.connected) wipe.set(false); }, 1500); }); // appli fermée : ne jamais cacher le direct
   let st = null;
+  // Couleur de l'équipe : un dégradé vers la nuit, et un nom blanc ou marine selon ce qui se lit le mieux
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)), css = (c) => `rgb(${c.join()})`;
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  function paint(el, color) {
+    const h = /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#2E7BFF'; if (el.dataset.c === h) return; el.dataset.c = h;
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), clair = 1.05 / (lum(c) + 0.05) < 3.6, nuit = [8, 18, 38];
+    el.style.setProperty('--c', h); el.style.setProperty('--c1', css(clair ? c : mix(c, [255, 255, 255], 0.08))); el.style.setProperty('--c2', css(mix(c, nuit, clair ? 0.16 : 0.45))); el.style.setProperty('--ink', clair ? '#081226' : '#fff');
+  }
   function renderTeam(el, t) {
-    el.style.setProperty('--c', t.color || '#2E7BFF');
-    setHtml(el.querySelector('.logo'), logoHtml(t));
+    paint(el, t.color);
+    setHtml(el.querySelector('.logo'), t.logo ? logoHtml(t) : '');
     setText(el.querySelector('.name'), t.short || t.name);
     setText(el.querySelector('.score'), t.score);
   }
   function renderFull(el, t) {
-    el.style.setProperty('--c', t.color || '#2E7BFF');
+    paint(el, t.color);
     setHtml(el.querySelector('.flogo'), logoHtml(t, true));
     setText(el.querySelector('.fname'), t.name);
   }
+
+  // noms ou scores très longs : la barre se réduit au lieu de sortir de l'image
+  let barW = 0;
+  function fitBar() { const w = $('row').offsetWidth; if (!w || w === barW) return; barW = w; $('bar').style.setProperty('--k', Math.min(1, (vertical ? 1000 : 1240) / w).toFixed(3)); }
+  document.fonts.ready.then(fitBar);
 
   // Rotation des sponsors dans la barre
   // Le logo affiché dépend de l'heure du PC : l'appli sait ainsi exactement qui est à l'image (bilans partenaires)
@@ -242,8 +273,9 @@
     setText($('fsH'), m.home.score); setText($('fsA'), m.away.score);
     setText($('period'), s.periodText);
     $('clockbox').classList.toggle('noclock', s.sports[m.sport].direction === 'none');
+    fitBar();
     setText($('fTag'), m.overlay.label || 'MI-TEMPS');
-    setText($('fMeta'), `${s.sports[m.sport].name} · ${s.periodText}`);
+    renderAvant();
     $('bar').classList.toggle('off', m.overlay.mode !== 'bar' || !!s.interview); // pendant une interview, le score laisse la place ; il revient dès que le nom est retiré
     $('full').classList.toggle('off', m.overlay.mode !== 'full');
     const sig = (s.config.signature || '').trim();
@@ -266,6 +298,24 @@
     renderBanner();
   });
 
+  // Avant-match : l'heure et le lieu notés dans l'appli, corrigés à l'antenne dès qu'ils changent.
+  // Le compte à rebours n'apparaît que dans la dernière heure, et n'annonce jamais un retard.
+  function renderAvant() {
+    const m = st.match, sport = st.sports[m.sport], pre = m.pre || {}, avant = m.overlay.label === 'AVANT-MATCH', [h, mn] = (pre.time || '').split(':');
+    $('full').classList.toggle('avant', avant);
+    $('fHeure').classList.toggle('vs', !pre.time);
+    setText($('fhL'), /volley|waterpolo/.test(m.sport) ? 'Début du match' : 'Coup d’envoi');
+    setHtml($('fhT'), pre.time ? `<span>${Number(h)}</span><i>h</i><span>${mn}</span>` : 'VS');
+    const lieu = $('fLieu'); lieu.classList.toggle('hide', !pre.place); lieu.classList.toggle('long', (pre.place || '').length > (vertical ? 34 : 44)); setText(lieu.querySelector('span'), pre.place || '');
+    setText($('fMeta'), avant ? (pre.place ? '' : sport.name) : `${sport.name} · ${st.periodText}`); $('fMeta').style.display = avant && pre.place ? 'none' : '';
+    rebours();
+  }
+  function rebours() {
+    const t = TABLO.untilStart((st.match.pre || {}).time), s = Math.ceil(t), p2 = (v) => String(v).padStart(2, '0'), on = t !== null && t <= 3600 && t > -1800;
+    $('fhD').classList.toggle('hide', !on);
+    if (on) setText($('fhD'), s <= 0 ? 'dans un instant' : s >= 600 ? `dans ${Math.ceil(s / 60)} min` : `dans ${Math.floor(s / 60)}:${p2(s % 60)}`);
+  }
+
   let annTimer = null;
   function renderAnnounce() {
     const a = st.match.announce, on = !!a && a.until > TABLO.now() && !st.interview && !(st.match.banner.until > TABLO.now()) && st.match.overlay.mode === 'bar';
@@ -287,7 +337,7 @@
     if (sp) {
       sponsorLogo(el, sp);
     }
-    el.classList.toggle('off', !on);
+    el.classList.toggle('off', !on); $('full').classList.toggle('ban', !!on);
     clearTimeout(bannerTimer);
     if (on) bannerTimer = setTimeout(renderBanner, b.until - TABLO.now() + 50);
   }
@@ -297,6 +347,7 @@
       const p = st.playback || {}, act = wipe && p.kind === 'replay' && p.phase === 'play' && p.endsAt;
       $('rBar').style.width = act ? `${Math.max(0, Math.min(100, 100 - ((p.endsAt - TABLO.now()) / Math.max(1, p.endsAt - (p.playAt || p.startedAt))) * 100))}%` : '0';
       const sp = st.sports[st.match.sport];
+      if (st.match.overlay.label === 'AVANT-MATCH' && st.match.overlay.mode === 'full') rebours();
       setText($('clock'), TABLO.formatClock(TABLO.clockSeconds(st), sp.direction, st.match.clock.format));
     }
     setTimeout(tick, 50);
