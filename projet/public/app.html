@@ -542,11 +542,11 @@
   .itwlive.av { background: rgba(46,123,255,.17); } .itwlive.av em { color: #A9C8FF; } .itwlive.av button { background: var(--accent); }
   /* Mi-temps : la reprise annoncée, et les actions gardées à rejouer */
   .itwlive.mt { padding: 7px; gap: 7px; } .itwlive.mt em { font-size: 11px; letter-spacing: 1px; } .itwlive.mt button { height: 54px; } .itwlive.mt s { text-decoration: none; }
-  .itwlive.mt .rp2 { position: relative; flex: 0 0 auto; min-width: 122px; padding: 0 38px 0 14px; text-align: left; background: rgba(5,12,26,.42); } .itwlive.mt .rp2 b { font: 800 25px/1 'Barlow Condensed'; margin-top: 3px; font-variant-numeric: tabular-nums; } .itwlive.mt .rp2 b.t { font-size: 21px; } .itwlive.mt .rp2 svg { position: absolute; right: 12px; top: 50%; width: 17px; height: 17px; margin-top: -8px; color: #8DB8FF; } .itwlive.mt .rp2.seul { flex: 1; }
+  .itwlive.mt .rp2 { position: relative; flex: 0 0 auto; min-width: 122px; padding: 0 38px 0 14px; text-align: left; background: rgba(5,12,26,.42); } .itwlive.mt .rp2 b { font: 800 25px/1 'Barlow Condensed'; margin-top: 3px; font-variant-numeric: tabular-nums; } .itwlive.mt .rp2 b.t { font-size: 21px; } .itwlive.mt .rp2 svg { position: absolute; right: 12px; top: 50%; width: 17px; height: 17px; margin-top: -8px; color: #8DB8FF; } .itwlive.mt .rien { flex: 1; min-width: 0; align-self: center; padding: 0 8px 0 6px; } .itwlive.mt .rien b { display: block; font-size: 16px; line-height: 1.15; } .itwlive.mt .rien small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.2; color: #BFD3FF; }
   .itwlive.mt .go2 { flex: 1; min-width: 0; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; } .itwlive.mt .go2 svg { width: 20px; height: 20px; flex: none; } .itwlive.mt .go2 b { font-size: 17px; line-height: 1.15; } .itwlive.mt .go2 small { display: block; font-size: 12.5px; font-weight: 500; opacity: .86; white-space: nowrap; }
   .itwlive.mt.joue { padding-left: 16px; background: rgba(255,59,78,.17); } .itwlive.mt.joue em { color: #FF9AA5; } .itwlive.mt.joue button { height: 48px; } .itwlive.mt.joue button:disabled { opacity: .45; } .mon:has(.itwlive.joue) .clipbtn { visibility: hidden; } /* rien à garder : ces actions le sont déjà */
   .mins { grid-template-columns: repeat(4, 1fr); gap: 8px; } .mins button { padding: 0; font-size: 25px; font-weight: 800; } .mins button small { font: 600 13px 'Barlow'; opacity: .72; margin-left: 3px; }
-  .vu .vuc { display: none; font-size: 13.5px; font-weight: 700; } .vu.hush { background: rgba(5,12,26,.86); color: #FFD43B; } .vu.hush .vub { display: none; } .vu.hush .vuc { display: block; }
+  .vu .vuc { display: none; font-size: 13.5px; font-weight: 700; } .mon .vu.hush { left: auto; bottom: auto; top: 10px; right: 10px; height: 36px; padding: 0 13px 0 10px; background: rgba(5,12,26,.86); color: #FFD43B; } /* en haut à droite : le bandeau des temps forts reste visible */ .vu.hush .vub { display: none; } .vu.hush .vuc { display: block; }
   @media (max-width: 374px) { .itwlive.mt .rp2 { min-width: 104px; padding: 0 30px 0 11px; } .itwlive.mt .rp2 svg { right: 9px; width: 15px; } .itwlive.mt .go2 svg { display: none; } .itwlive.mt .go2 b { font-size: 16px; } .itwlive.mt em { letter-spacing: .4px; } }
   @media (max-width: 999px) and (max-height: 760px) and (orientation: portrait) { .mon .itwlive.mt { padding: 5px; } .mon .itwlive.mt button { height: 44px; } .mon .itwlive.mt .rp2 b { font-size: 21px; } .mon .itwlive.mt.joue { padding-left: 14px; } }
 
@@ -1327,8 +1327,8 @@ function mtRow() {
   const pb = S.playback || {}, o = S.match.overlay, b = S.best || {}, r = reprise(), k = pb.best;
   if (k) return `<div class="tx"><em>${r === null ? 'À L’ANTENNE' : r ? 'REPRISE DANS <s data-mtc></s>' : 'REPRISE IMMINENTE'}</em><b>${pb.phase === 'in' ? 'Ça commence…' : pb.phase === 'play' ? `Action ${k.i + 1} sur ${k.n}` : 'C’est fini, retour à l’écran'}</b></div>${pb.phase === 'play' && k.i + 1 < k.n ? `<button data-mtn="${k.i}" ${pb.cutAt ? 'disabled' : ''}>Suivante</button>` : ''}`;
   if (pb.kind || o.mode !== 'full' || o.label === PRE || o.label === 'TEMPS MORT') return '';
-  return (o.label !== HALF ? '' : `<button class="rp2${b.n ? '' : ' seul'}" data-mth aria-label="Régler le temps avant la reprise"><em>${r === null ? 'REPRISE' : 'REPRISE DANS'}</em>${r === null ? '<b class="t">Annoncer</b>' : r ? '<b data-mtc></b>' : '<b class="t">Imminente</b>'}${CRAYON}</button>`)
-    + (b.n ? `<button class="go2" data-mtp>${PLAY}<span><b>Rejouer ${plur(b.n, 'action')}</b><small>${parle(Math.max(1, b.sec))} en plein écran</small></span></button>` : '');
+  return (o.label !== HALF ? '' : `<button class="rp2" data-mth aria-label="Régler le temps avant la reprise"><em>${r === null ? 'REPRISE' : 'REPRISE DANS'}</em>${r === null ? '<b class="t">Annoncer</b>' : r ? '<b data-mtc></b>' : '<b class="t">Imminente</b>'}${CRAYON}</button>`)
+    + (b.n ? `<button class="go2" data-mtp>${PLAY}<span><b>Rejouer ${plur(b.n, 'action')}</b><small>${parle(Math.max(1, b.sec))} en plein écran</small></span></button>` : o.label === HALF ? '<div class="rien"><b>Rien à rejouer</b><small>Touche REPLAY ou Clip pendant&nbsp;le&nbsp;jeu</small></div>' : '');
 }
 function mtTick() { const r = reprise(), t = r === null ? '' : mmss(r); document.querySelectorAll('[data-mtc]').forEach((e) => { if (e.textContent !== t) e.textContent = t; }); if (r === 0 && document.querySelector('[data-mtc]')) renderItw(); }
 function openHalf() {
@@ -1573,7 +1573,7 @@ function renderDirect() {
   const show = a && !(alHide[a.key] > now);
   $('alerte').className = 'alerte' + (show ? ' on ' + a.level : ''); $('alerte').dataset.k = a ? a.key : '';
   if (show) { const h = `${esc(a.text)}<small>${esc(a.help)}</small>`; put($('alTx'), h); }
-  $('vu').classList.toggle('on', !!d.sound); $('vu').classList.toggle('mute', d.sound === 'muet'); $('vu').classList.toggle('hush', !!(S.config.hushed || []).length && !!S.playback.kind);
+  const hush = !!(S.config.hushed || []).length && !!S.playback.kind; $('vu').classList.toggle('on', !!d.sound || hush); $('vu').classList.toggle('mute', d.sound === 'muet' && !hush); $('vu').classList.toggle('hush', hush);
 }
 $('alTx').onclick = () => openLive();
 $('alX').onclick = () => { const k = $('alerte').dataset.k; if (k === 'arret') cmd('liveAck'); alHide[k] = Date.now() + 180000; $('alerte').classList.remove('on'); }; // revient au bout de 3 min si ça dure

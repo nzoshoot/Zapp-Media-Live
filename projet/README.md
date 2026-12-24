@@ -182,7 +182,7 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **Rejouer** repasse en plein écran tout ce que tu as gardé pendant le match, dans l'ordre : **REPLAY**, **RALENTI**, **Clip**, et les moments forts que tu as choisi de garder. À la fin, l'écran MI-TEMPS revient tout seul.
 - **Suivante** passe à l'action d'après, **STOP** arrête tout. Changer de caméra ou relancer le chrono arrête aussi la série.
 - En bas de l'image, le public voit le score, le temps avant la reprise et ton **partenaire principal**, du début à la fin.
-- **Le son** : tes micros se coupent pendant la série, pour que la musique de la salle ne passe pas dans le direct, puis ils reviennent tout seuls. Un micro que tu avais coupé reste coupé. Tu veux commenter tes actions ? Rouvre ton micro dans OBS : l'appli n'y touche plus.
+- **Le son** : on entend celui de chaque action. Tes micros se coupent pendant la série, pour que la musique de la salle ne passe pas dans le direct, puis ils reviennent tout seuls. Un micro que tu avais coupé reste coupé. Tu veux commenter tes actions ? Rouvre ton micro dans OBS : l'appli n'y touche plus.
 - **Le temps avant la reprise** démarre avec l'écran MI-TEMPS. Touche-le pour le corriger ou le masquer. Pour tomber juste, touche 8 quand le tableau affiche 8:00. Si tu le choisis dans les 2 premières minutes, il est retenu pour ce sport.
 - Durées de départ : 10 minutes au basket, au handball, au rugby et au hockey sur gazon ; 15 minutes au football, au futsal et au hockey ; 3 minutes au volley et au water-polo.
 - Le bouton **Rejouer** est aussi là sur **PAUSE**, **PROLONGATION**, **FIN DU MATCH** et avec ton propre texte.
@@ -346,7 +346,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 | Le 1 est mal lu | Laisse de la marge à gauche dans la zone : le 1 est souvent décalé à droite de sa case. |
 | « Active le tampon de relecture » | OBS → Paramètres → Sortie → Tampon de relecture → Activer, 30 s. |
 | Le replay est noir ou ne se lance pas | Le tampon vient de démarrer et il est vide : attends 10 à 30 s de direct avant le premier replay. |
-| Pas de bouton « Rejouer » à la mi-temps | Aucune action gardée depuis **Nouveau match**, ou leurs vidéos ont été effacées du dossier d'enregistrement d'OBS. Les clips d'avant la version 3.2 ne peuvent pas repasser. |
+| « Rien à rejouer » à la mi-temps | Aucune action gardée depuis **Nouveau match**, ou leurs vidéos ont été effacées du dossier d'enregistrement d'OBS. Les clips d'avant la version 3.2 ne peuvent pas repasser. |
 | La pub vidéo ne se lance pas | Le fichier doit être lisible par OBS (MP4 H.264 conseillé). Convertis-le si besoin. |
 | « Zapp Media Live est déjà lancé » | Une fenêtre Zapp Media Live tourne déjà : utilise-la, ou ferme-la avant de relancer. |
 | Pas de clip / « ffmpeg.exe introuvable » | Remets `ffmpeg.exe` dans le même dossier que `ZappMediaLive.exe` (il est dans le zip). |

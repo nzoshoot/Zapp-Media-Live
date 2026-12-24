@@ -125,7 +125,8 @@ const R = 'ZAPP LIVE · Média replay', SC = 'ZAPP LIVE · Replay', min = 60000;
     await sur(/Action 2 sur 4/, ligne, 5000); await sleep(200); x = await air(); check('L’action suivante est découverte ; la ligne montre où on en est', x.cut === 'wipe cut reveal' && x.seg === 'vu - - -' && /2 \/ 4 QT2 · 5:28/.test(x.badge), `${x.seg} · ${x.badge}`);
     await tel.click(LIGNE + ' [data-mtn]'); const trois = await sur(/Action 3 sur 4/, ligne, 5000); await tel.click(LIGNE + ' [data-mtn]'); const quatre = await sur(/Action 4 sur 4/, ligne, 5000);
     check('« Suivante » sur le téléphone ; il disparaît à la dernière', trois && quatre && !/Suivante/.test(await ligne()), await ligne());
-    check('Le téléphone montre que le micro est coupé', await tel.evaluate(() => document.getElementById('vu').classList.contains('hush')));
+    const temoin = (q) => q.evaluate(() => { const v = document.getElementById('vu'), a = v.getBoundingClientRect(), e = document.getElementById('screen').getBoundingClientRect(); return v.classList.contains('hush') && a.width > 0 && a.left > e.left + e.width / 2 && a.right <= e.right && a.bottom < e.top + e.height * 0.45; });
+    check('Le micro coupé est signalé, en haut à droite : il ne cache ni le badge ni le bandeau', await until(() => temoin(tel)) && await until(() => temoin(pc)));
     await sleep(300); await pc.keyboard.press('Escape'); await until(async () => (await pb()).phase !== 'play', 2000); await sleep(200); x = await air();
     check('Échap sur l’ordinateur : la série s’arrête, le volet garde son texte', await fini() && x.volet === 'LES TEMPS FORTS' && await sur(/^REPRISE DANS 4:\d\d Rejouer 4 actions/), await ligne());
     check('Retour à l’écran MI-TEMPS, plus rien des temps forts', await until(async () => { const y = await air(); return y.on.indexOf('on') < 0 && y.bas === 'hl' && y.plein !== 'none'; }));
@@ -148,6 +149,9 @@ const R = 'ZAPP LIVE · Média replay', SC = 'ZAPP LIVE · Replay', min = 60000;
     const garde = JSON.parse(JSON.stringify(st.inputs)); await mock.close(); await until(async () => !(await S()).obs.connected); const coupe = await pb(); await sleep(300);
     mock = obs(); st = mock.st; Object.assign(st.inputs, garde); await until(async () => (await S()).obs.connected, 8000);
     check('OBS planté pendant la série : à son retour, chaque micro est rouvert', !coupe.kind && await until(() => muets() === 'Micro commentateur', 5000), muets());
+    // nouveau match, rien de gardé : on dit quoi faire
+    await post({ cmd: 'newMatch', sport: 'basket' }); await post({ cmd: 'overlay', mode: 'full', label: 'MI-TEMPS' }); const vide = /^REPRISE DANS (5:00|4:5\d) Rien à rejouer Touche REPLAY ou Clip pendant le jeu$/;
+    check('Aucune action gardée : le téléphone dit quoi faire', await sur(vide) && await sur(vide, () => ligne(petit)) && await petit.evaluate(() => { const l = document.querySelector('.mon [data-itw]'); return l.scrollWidth <= l.clientWidth + 1 && l.offsetHeight < 72; }), await ligne(petit));
   } catch (e) { check('Aucun blocage pendant le test', false, e.stack); }
   check('Aucune erreur dans les pages', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
