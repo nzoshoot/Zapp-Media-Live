@@ -1,11 +1,11 @@
 {
-  "build": 20261230,
-  "name": "2.4",
-  "sha256": "08aad3d02896374b3705eafe4a25540cfefe3e3b69cd9d6d2373c2bc1c824df1",
+  "build": 20261231,
+  "name": "3.0",
+  "sha256": "f444e10f26a3b674b4aa1c1c7b0ee1e0fb15fc7c06944d6d50a7abd6af1bb701",
   "notes": [
-    "Interview sans le score",
-    "Replay : plus d’écran noir",
-    "Ralentis plus courts",
-    "Écrans transparents"
+    "Nouveau look partout",
+    "Des animations",
+    "REPLAY et RALENTI séparés",
+    "Plus solide"
   ]
 }
