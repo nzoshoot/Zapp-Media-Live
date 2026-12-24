@@ -1,12 +1,12 @@
 {
-  "build": 20261227,
-  "name": "2.1",
-  "sha256": "23bd59533073a10dec2a4a35ad09a6b07d7671a73f14fc3d8b8a72c6fa68add4",
+  "build": 20261228,
+  "name": "2.2",
+  "sha256": "353012274925d466e48e05fb6c22cd6b94f8730139ac0dc8b0784c1354c70f34",
   "notes": [
-    "Lance le direct depuis l’iPhone",
-    "Alerte si ça va mal",
-    "Le vrai niveau du son",
-    "Écran noir expliqué",
-    "Moments forts"
+    "Le score prend toute la place",
+    "Depuis ton ordinateur",
+    "Nouveau match en affiche",
+    "Interview avec aperçu",
+    "Fin de période"
   ]
 }
