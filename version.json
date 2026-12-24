@@ -1,11 +1,11 @@
 {
-  "build": 20261229,
-  "name": "2.3",
-  "sha256": "2dc6ab45fdc5f838812f515f02200871cc380332ff551eeca4082067388b231f",
+  "build": 20261230,
+  "name": "2.4",
+  "sha256": "08aad3d02896374b3705eafe4a25540cfefe3e3b69cd9d6d2373c2bc1c824df1",
   "notes": [
-    "Sur ordinateur : « À lancer »",
-    "Pas de pub par accident",
-    "Interview sur la vraie image",
-    "Réglages en deux colonnes"
+    "Interview sans le score",
+    "Replay : plus d’écran noir",
+    "Ralentis plus courts",
+    "Écrans transparents"
   ]
 }
