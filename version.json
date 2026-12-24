@@ -1,12 +1,11 @@
 {
-  "build": 20261228,
-  "name": "2.2",
-  "sha256": "353012274925d466e48e05fb6c22cd6b94f8730139ac0dc8b0784c1354c70f34",
+  "build": 20261229,
+  "name": "2.3",
+  "sha256": "2dc6ab45fdc5f838812f515f02200871cc380332ff551eeca4082067388b231f",
   "notes": [
-    "Le score prend toute la place",
-    "Depuis ton ordinateur",
-    "Nouveau match en affiche",
-    "Interview avec aperçu",
-    "Fin de période"
+    "Sur ordinateur : « À lancer »",
+    "Pas de pub par accident",
+    "Interview sur la vraie image",
+    "Réglages en deux colonnes"
   ]
 }
