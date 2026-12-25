@@ -95,6 +95,7 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
 - Fond `#050C1A` et marine `#081226`, bleu `#2E7BFF`, jaune `#FFD43B`, blanc `#F4F7FF`, rouge `#FF3B4E`, vert `#2BD97C`. Polices Barlow Condensed et Barlow.
 - Rouge : à l'antenne. Jaune : une étiquette. Bleu : une action.
 - Logo : le rectangle « LIVE » ne touche jamais l'écriture blanche. Prendre les fichiers fournis.
+- Couleurs des équipes : la liste proposée est dans `src/couleurs.js`, envoyée à l'appli et au Stream Deck (`palette` dans l'état). `test/couleurs.js` vérifie que le nom de l'équipe se lit sur chacune. La commande `teamColor` change la couleur partout ; `own` garde la couleur exacte du club.
 - Barre à l'antenne : seulement le score, le temps et la période, en cases diagonales aux couleurs des équipes. Rien ne bouge quand le score change. Elle disparaît pendant une interview.
 - Écrans du centre (avant-match, mi-temps, fin) : toujours la même disposition, le terrain visible et assombri derrière.
 - Animations courtes, en diagonale, jamais avant une commande. Rien ne bouge si l'appareil demande moins d'animations.

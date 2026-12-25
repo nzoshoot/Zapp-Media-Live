@@ -22,6 +22,7 @@ const { ASSEMBLED, Clips } = require('./clips');
 const { Direct } = require('./direct');
 const { Moments, SETTLE_MS } = require('./moments');
 const { Bilans } = require('./bilans');
+const { PALETTE, LOCAUX, VISITEURS, propre, teinter } = require('./couleurs');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -94,6 +95,7 @@ function effectiveReplay(sport = match.sport) {
 }
 if (config.signature === 'Réalisé par TABLO') config.signature = ''; // ancienne valeur par défaut
 config.clips = Object.assign({ enabled: true, auto: true }, config.clips);
+config.noName = Object.assign({ home: '', away: '' }, config.noName); // couleurs des LOCAUX et des VISITEURS, sans équipe choisie
 config.ocr = Object.assign({ source: '', enabled: false, fps: 4, profileId: '', useTestImage: false }, config.ocr);
 if (process.env.TABLO_PORT) config.port = Number(process.env.TABLO_PORT);
 let teams = load('equipes', []);
@@ -112,8 +114,8 @@ let uploads = 0;
 
 function freshSide(side) {
   return side === 'home'
-    ? { teamId: '', name: 'LOCAUX', short: 'LOC', color: '#2E7BFF', logo: '', score: 0 }
-    : { teamId: '', name: 'VISITEURS', short: 'VIS', color: '#FFD43B', logo: '', score: 0 };
+    ? { teamId: '', name: 'LOCAUX', short: 'LOC', color: config.noName.home || LOCAUX, logo: '', score: 0 }
+    : { teamId: '', name: 'VISITEURS', short: 'VIS', color: config.noName.away || VISITEURS, logo: '', score: 0 };
 }
 const match = Object.assign({
   sport: 'basket',
@@ -250,7 +252,7 @@ function publicState() {
     build: BUILD, update: { ...updater.state, news: VERSION.news || [] },
     interview: interviews.live, people: interviews.people,
     match,
-    teams, sponsors,
+    teams, palette: PALETTE, sponsors,
     profiles: profiles.map((p) => ({ id: p.id, name: p.name })),
     config: { ...rest, replay: effectiveReplay(), replayCustom: !!config.replayBySport[match.sport], obs: { host: o.host, port: o.port, hasPassword: !!o.password, manual: !!o.manual, auto: obsAuto } },
     devices: { phones: [...clients].filter((c) => c.role === 'app').length },
@@ -316,6 +318,13 @@ function applyTeam(side, teamId) {
   const keep = match[side].score;
   match[side] = t ? { teamId: t.id, name: t.name, short: t.short, color: t.color, logo: t.logo, score: keep } : { ...freshSide(side), score: keep };
 }
+// Les couleurs du match reprennent celles des équipes (les LOCAUX restent les locaux, même inversés)
+function recolor() {
+  for (const m of [match.home, match.away]) {
+    const t = m.teamId ? teams.find((x) => x.id === m.teamId) : freshSide(m.name === 'VISITEURS' || (m.name !== 'LOCAUX' && m === match.away) ? 'away' : 'home');
+    if (t) m.color = t.color;
+  }
+}
 
 // Avant-match : le lieu est retenu pour chaque équipe à domicile, et revient tout seul à son prochain match
 const placeOf = (side) => (teams.find((x) => x.id === side.teamId) || {}).place || '';
@@ -380,6 +389,7 @@ async function handle(cmd) {
       }
       else if (prev.c === 'swapTeams') [match.home, match.away] = [match.away, match.home];
       else for (const k of keys) match[k] = m[k];
+      if (['newMatch', 'setTeam'].includes(prev.c)) recolor(); // une couleur changée depuis reste la bonne
       // chrono arrêté depuis cette action : il reste arrêté, à l'heure qu'il aurait eue
       if (keys.includes('clock') && match.clock.running && stoppedAt > prev.at) clockSet(clockNow(stoppedAt), false, match.clock.source, match.clock.format);
       if (prev.c === 'nextPeriod' && match.sport === 'volley') for (const x of ['home', 'away']) match[x].score = m[x].score;
@@ -514,11 +524,20 @@ async function handle(cmd) {
     case 'interviewDelete': interviews.people = interviews.people.filter((x) => x.id !== cmd.id); save('interviews', interviews); return broadcast();
     case 'favorites': config.favorites = (cmd.list || []).map(String); return changed('config');
     case 'teamSave': {
-      const t = cmd.team || {}, i = teams.findIndex((x) => x.id === t.id);
-      const clean = { id: t.id || uid(), name: String(t.name || 'ÉQUIPE').slice(0, 40), short: String(t.short || '').toUpperCase().slice(0, 4) || String(t.name || 'EQU').slice(0, 3).toUpperCase(), color: t.color || '#2E7BFF', logo: t.logo || '', place: tidy(t.place === undefined ? (teams[i] || {}).place : t.place, 60) };
+      const t = cmd.team || {}, i = teams.findIndex((x) => x.id === t.id), old = teams[i] || {};
+      const clean = { id: t.id || uid(), name: String(t.name || 'ÉQUIPE').slice(0, 40), short: String(t.short || '').toUpperCase().slice(0, 4) || String(t.name || 'EQU').slice(0, 3).toUpperCase(), color: old.color, own: old.own || '', logo: t.logo || '', place: tidy(t.place === undefined ? old.place : t.place, 60) };
+      teinter(clean, propre(t.color) || LOCAUX);
       if (i >= 0) teams[i] = clean; else teams.push(clean);
       for (const side of ['home', 'away']) if (match[side].teamId === clean.id) applyTeam(side, clean.id);
       changed('match'); return changed('teams');
+    }
+    case 'teamColor': { // choisie en préparant le match : l'équipe la garde, et tout ce qui la montre suit (antenne, téléphones, Stream Deck)
+      const c = propre(cmd.color), t = teams.find((x) => x.id === cmd.id);
+      if (!c) throw new Error('Couleur illisible : choisis-la dans la liste');
+      if (t) teinter(t, c);
+      else if (!cmd.id && ['home', 'away'].includes(cmd.side)) config.noName[cmd.side] = c;
+      else throw new Error('Cette équipe n’existe plus : choisis-la à nouveau');
+      recolor(); changed('match'); return changed(t ? 'teams' : 'config');
     }
     case 'teamDelete': teams = teams.filter((x) => x.id !== cmd.id); return changed('teams');
     case 'sponsorSave': {

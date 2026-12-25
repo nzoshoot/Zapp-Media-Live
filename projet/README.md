@@ -77,6 +77,13 @@ L'appli suit les trois moments de ta soirée.
 
 **Avant** : l'écran **Nouveau match** (sport, équipes, salle) montre aussi ce qui est prêt et ce qui manque : OBS, caméras, replays, son. Touche une ligne pour voir comment la régler.
 
+**La couleur de chaque équipe** : touche **Couleur**, en bas de sa carte.
+
+- Quinze couleurs, **Club** pour revenir à la couleur exacte du club, ou **Autre couleur** pour n'importe quelle teinte.
+- Tout change en même temps : l'antenne, tes téléphones, l'ordinateur et le Stream Deck. Même pendant le match.
+- L'équipe garde sa couleur pour ses prochains matchs.
+- Deux couleurs trop proches ? L'appli te prévient, parce qu'on confondrait les équipes à l'antenne.
+
 **Pendant** : tout tient sur un seul écran, du haut vers le bas :
 
 1. **La vraie image de ton direct**, prise dans OBS et rafraîchie environ chaque seconde (c'est un aperçu, pas une vidéo fluide). En haut à gauche, **DIRECT** et sa durée en rouge, ou **PAS EN DIRECT** si OBS ne diffuse et n'enregistre rien.

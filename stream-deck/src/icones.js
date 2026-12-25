@@ -38,6 +38,7 @@ module.exports = {
   avantp: '<path d="M15.500 4.500L8 12l7.500 7.500" stroke-width="3.400"/>',
   fermer: '<path d="M5.500 5.500l13 13M18.500 5.500l-13 13" stroke-width="3.200"/>',
   coche: '<path d="M4 12.700l5.300 5.300L20 6.800" stroke-width="3.400"/>',
+  couleur: '<g stroke="none"><path d="M12 12V2.700A9.300 9.300 0 0 1 20.050 7.350z" fill="#E0182D"/><path d="M12 12l8.050-4.650a9.300 9.300 0 0 1 0 9.300z" fill="#FFD43B"/><path d="M12 12l8.050 4.650A9.300 9.300 0 0 1 12 21.300z" fill="#1FA54A"/><path d="M12 12v9.300a9.300 9.300 0 0 1-8.050-4.650z" fill="#14B8B0"/><path d="M12 12l-8.050 4.650a9.300 9.300 0 0 1 0-9.300z" fill="#2E7BFF"/><path d="M12 12L3.950 7.350A9.300 9.300 0 0 1 12 2.700z" fill="#6B2FB8"/></g><circle cx="12" cy="12" r="10.200" stroke-width="1.800"/>',
   equipe: '<path d="M12 2.700l7.600 3.100v5.400c0 5-3.200 8.300-7.600 10.300-4.400-2-7.600-5.300-7.600-10.300V5.800z"/>',
   remise: '<path d="M5.100 16.600A8.600 8.600 0 1 0 4.400 8"/><path d="M4 2.900v5.400h5.400"/>',
   grille: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="§" stroke-width="1"/>',

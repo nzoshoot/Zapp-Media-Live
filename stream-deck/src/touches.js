@@ -27,6 +27,11 @@ function equipe(couleur) {
   return [hexa(clair ? c : mix(c, [255, 255, 255], 0.08)), hexa(mix(c, rgb(NUIT), clair ? 0.12 : 0.3)), clair ? NUIT : '#FFFFFF', clair ? '#FFFFFF33' : '#FFFFFF14'];
 }
 
+const lab = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }), f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b); return [116 * y - 16, 500 * (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047) - y), 200 * (y - f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883))]; };
+function proches(a, b) { // deux couleurs que l'œil confondrait à l'antenne (même règle que l'appli)
+  if (![a, b].every((c) => /^#[0-9a-f]{6}$/i.test(c || ''))) return false; const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 21;
+}
+
 // ---------- Textes ----------
 const f1 = (n) => String(Math.round(n * 10) / 10);
 const capitales = (t) => String(t == null ? '' : t).toLocaleUpperCase('fr').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
@@ -164,4 +169,4 @@ function camera(k) { // comme dans l'appli : l'image de la caméra, CAM 2 en ét
     + (k.antenne ? `<rect x="5" y="5" width="134" height="134" rx="14" fill="none" stroke="${ROUGE}" stroke-width="10"/>` : '');
 }
 
-module.exports = { touche, equipe, largeur, texte, capitales, icone, nomEntier, COTE, NUIT, BLANC, BLEU, JAUNE, ROUGE, VERT, GRIS, SOMBRE };
+module.exports = { touche, equipe, proches, largeur, texte, capitales, icone, nomEntier, COTE, NUIT, BLANC, BLEU, JAUNE, ROUGE, VERT, GRIS, SOMBRE };

@@ -32,7 +32,7 @@ function fauxDeck(D, { port, node = process.execPath, env = {}, mac = false }) {
 async function decor({ base = 8973, clips = 14, forts = 3, pubs = true, node = process.execPath } = {}) {
   const P = base, RELAIS = base + 11, OBS = base + 12, DECK = base + 13, B = `http://127.0.0.1:${P}`, D = {};
   // --- faux OBS
-  const faireObs = () => { const m = createMock({ port: OBS, password: 'x', quiet: true, replayMs: 6000, adMs: 4000 }); m.st.onShot = (q, ok) => { const n = String(q.sourceName || ''), c = /^Cam 2/.test(n) ? '2' : /^Cam 3/.test(n) ? '3' : '1'; D.photos = (D.photos || 0) + 1; ok(fs.readFileSync(IMG + ((q.imageWidth || 0) > 500 ? 'air' : 'cam') + c + '.jpg')); }; return m; };
+  const faireObs = () => { const m = createMock({ port: OBS, password: 'x', quiet: true, replayMs: 6000, adMs: 4000 }); m.st.onShot = (q, ok) => { const n = String(q.sourceName || ''), c = /^Cam 2/.test(n) ? '2' : /^Cam 3/.test(n) ? '3' : '1'; D.photos = (D.photos || 0) + 1; ok(fs.readFileSync(IMG + 'cam' + c + '.jpg')); }; return m; };
   D.obs = faireObs(); D.fermeObs = () => D.obs.close(); D.ouvreObs = () => { D.obs = faireObs(); };
   // --- la vraie appli, avec ses propres données d'essai
   const data = fs.mkdtempSync(SORTIE + '/essai-'), t0 = Date.now(), cfg = data + '/obs.json';

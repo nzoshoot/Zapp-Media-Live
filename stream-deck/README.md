@@ -1,6 +1,6 @@
 # Boutons Stream Deck pour Zapp Media Live
 
-Une extension pour le Stream Deck XL (32 touches). Elle dessine les touches aux couleurs de Zapp Media Live, suit le match en direct et envoie les commandes à l'appli. L'appli n'est pas modifiée.
+Une extension pour le Stream Deck XL (32 touches). Elle dessine les touches aux couleurs de Zapp Media Live, suit le match en direct et envoie les commandes à l'appli. Rien à installer dans l'appli.
 
 ## Installer
 
@@ -44,4 +44,4 @@ Les essais lancent la vraie appli avec un faux OBS et un faux Stream Deck, puis 
 node essais/vrai-a.js
 ```
 
-Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `panneau`, `textes-difficiles`. `vrai-mac.js` simule un Mac et un PC sur deux réseaux reliés (Linux seulement, voir le début du fichier).
+Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `panneau`, `textes-difficiles`. `vrai-mac.js` simule un Mac et un PC sur deux réseaux reliés (Linux seulement, voir le début du fichier).

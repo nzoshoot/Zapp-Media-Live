@@ -1,13 +1,15 @@
 'use strict';
 // Ce que montre et ce que fait chaque touche, d'après l'état envoyé par Zapp Media Live.
 // Les 32 touches forment une page ; la rangée du bas ne bouge jamais : les onglets, ANNULER et RETOUR AU JEU.
-const { equipe, largeur, capitales, icone, JAUNE, BLEU, VERT, NUIT, ROUGE } = require('./touches'), LOGO = require('./logo');
+const { equipe, proches, largeur, capitales, icone, JAUNE, BLEU, VERT, NUIT, ROUGE } = require('./touches'), LOGO = require('./logo');
 
 const COLS = 8, LIGNES = 4;
 const ECRANS = [['AVANT-MATCH', 'avant'], ['TEMPS MORT', 'tempsmort'], ['MI-TEMPS', 'mitemps'], ['PAUSE', 'pause'], ['PROLONGATION', 'prolong'], ['FIN DU MATCH', 'fin']];
 const POINTS = { basket: [1, 2, 3], rugby: [2, 3, 5] };
 const SPORT = { basket: 'basket', foot: 'foot', futsal: 'foot', hand: 'hand', rugby: 'rugby', volley: 'volley', hockey: 'hockey', waterpolo: 'waterpolo', hockeygazon: 'gazon' };
 const INTERNE = /^(ZAPP LIVE · |TABLO )/; // scènes fabriquées par l'appli
+// les couleurs d'équipe : l'appli envoie sa liste ; celle-ci sert avec une appli plus ancienne
+const TEINTES = [['Blanc', '#FFFFFF'], ['Gris', '#9AA3B2'], ['Noir', '#16181D'], ['Rouge', '#E0182D'], ['Bordeaux', '#7D1128'], ['Orange', '#FF7A1A'], ['Jaune', '#FFD43B'], ['Vert', '#1FA54A'], ['Sapin', '#0B5D3B'], ['Turquoise', '#14B8B0'], ['Ciel', '#6EC1FF'], ['Bleu', '#2E7BFF'], ['Marine', '#12265C'], ['Violet', '#6B2FB8'], ['Rose', '#FF6FAE']];
 const TENIR = 700, TENIR_LONG = 1500; // appuis longs : ce qui ne doit pas partir par erreur
 const PARTI = 'C’EST PARTI'; // un travail qui prend quelques secondes
 const SANS_OBS = 'OBS est fermé. Ouvre OBS sur le PC', OCCUPE = 'Une lecture passe déjà à l’antenne';
@@ -118,9 +120,10 @@ function monde(S, v, x) {
     E.forEach((e, i) => pose(0, i + 2, { fond: i === n ? 'bleu' : 'vide', gros: String(i + 1), sous: e, tailles: [60] }));
     pose(0, 0, { fond: 'nuit', icone: 'avantp', titre: 'RETOUR', appui: (a) => a.aller(n ? ['sport', 'domicile', 'exterieur'][n - 1] : 'match') });
   };
+  const equipeDe = (id) => (S.teams || []).find((e) => e.id === id) || { name: '?' }, carte = (e) => ({ fond: equipe(e.color), ...embleme(e), titre: nomDe(e) });
   const choixEquipe = (cote, apres) => {
     const l = (S.teams || []).filter((e) => cote === 'home' || e.id !== v.neuf.home);
-    liste(l.map((e) => ({ fond: equipe(e.color), ...embleme(e), titre: nomDe(e), appui: (a) => { a.neuf({ [cote]: e.id }); a.aller(apres); } })), 8, 24);
+    liste(l.map((e) => ({ ...carte(e), appui: (a) => { a.neuf({ [cote]: e.id }); a.aller(apres); } })), 8, 24);
     if (!l.length) vide(1, 3, 'ÉQUIPES À AJOUTER DANS L’APPLI', 'equipe');
   };
   const PAGES = {
@@ -195,9 +198,20 @@ function monde(S, v, x) {
     domicile() { etape('DOMICILE'); choixEquipe('home', 'exterieur'); },
     exterieur() { etape('EXTÉRIEUR'); choixEquipe('away', 'pret'); },
     pret() {
-      etape('C’EST PRÊT'); const e = (id) => (S.teams || []).find((y) => y.id === id) || { name: '?' }, A = e(v.neuf.home), B = e(v.neuf.away);
-      pose(1, 2, { fond: equipe(A.color), ...embleme(A), titre: nomDe(A) }); pose(1, 3, { fond: 'nuit', icone: SPORT[v.neuf.sport] || 'match', titre: nomSport(S.sports[v.neuf.sport]) }); pose(1, 4, { fond: equipe(B.color), ...embleme(B), titre: nomDe(B) });
+      etape('C’EST PRÊT'); const A = equipeDe(v.neuf.home), B = equipeDe(v.neuf.away), choisit = (cote) => (a) => { a.neuf({ cote }); a.aller('couleur'); };
+      pose(1, 2, carte(A)); pose(1, 3, { fond: 'nuit', icone: SPORT[v.neuf.sport] || 'match', titre: nomSport(S.sports[v.neuf.sport]) }); pose(1, 4, carte(B));
+      [[2, A, 'home'], [4, B, 'away']].forEach(([c, e, cote]) => pose(2, c, { fond: equipe(e.color), icone: 'couleur', titre: 'COULEUR', eteint: !e.id, pourquoi: 'Cette équipe n’existe plus. Choisis-la à nouveau', appui: choisit(cote) }));
+      if (proches(A.color, B.color)) pose(2, 3, { fond: 'jaune', icone: 'attention', titre: 'COULEURS TROP PROCHES', appui: choisit('away') });
       pose(1, 5, { fond: 'vert', icone: 'lecture', titre: 'COMMENCER', appui: (a) => { a.cmd('newMatch', { sport: v.neuf.sport, home: v.neuf.home, away: v.neuf.away, profileId: (S.config.ocr || {}).profileId }); a.neuf(null); a.aller('direct'); } });
+    },
+    couleur() { // un appui suffit : l'équipe garde cette couleur, l'antenne et les téléphones suivent
+      const cote = v.neuf.cote === 'away' ? 'away' : 'home', E = equipeDe(v.neuf[cote]), c = String(E.color || '').toUpperCase(), teintes = S.palette || TEINTES, club = E.own || (!c || teintes.some((x) => x[1] === c) ? '' : c);
+      pose(0, 0, { fond: 'nuit', icone: 'avantp', titre: 'RETOUR', appui: (a) => a.aller('pret') });
+      pose(0, 2, { fond: 'bleu', icone: 'couleur', titre: `COULEUR ${nomDe(E)}` }); // l'équipe qu'on change
+      [['home', 3], ['away', 4]].forEach(([q, n]) => pose(0, n, { ...carte(equipeDe(v.neuf[q])), appui: (a) => a.neuf({ cote: q }) }));
+      [...teintes, ...(club ? [['Club', club]] : [])].forEach(([nom, t], i) => {
+        g[8 + i] = { fond: equipe(t), nom, coche: t === c, appui: (a) => { if (t !== c) { if (S.palette) a.cmd('teamColor', { id: E.id, side: cote, color: t }); else a.cmd('teamSave', { team: { ...E, color: t } }); } a.aller('pret'); } };
+      });
     },
     scenes() {
       const miennes = cams.map((c) => c.scene), l = (obs.scenes || []).filter((n) => !miennes.includes(n) && !INTERNE.test(n));
@@ -208,7 +222,7 @@ function monde(S, v, x) {
 
   // ---------- La rangée du bas ----------
   const barre = () => {
-    const groupe = { sport: 'match', domicile: 'match', exterieur: 'match', pret: 'match', scenes: 'match' }[v.page] || v.page;
+    const groupe = { sport: 'match', domicile: 'match', exterieur: 'match', pret: 'match', couleur: 'match', scenes: 'match' }[v.page] || v.page;
     const onglet = (c, page, ic, titre, teinte, plus) => { const la = groupe === page; pose(3, c, { fond: la ? 'nuit' : 'menu', icone: ic, titre, onglet: la ? teinte : null, iconeC: la ? teinte : undefined, encre: la ? '#FFFFFF' : undefined, appui: (a) => a.aller(page), ...plus }); };
     const al = d.alert, bref = { arret: 'DIRECT ARRÊTÉ', muet: 'AUCUN SON', faible: 'CONNEXION FAIBLE', pc: 'PC TROP LENT', disque: 'DISQUE À VIDER' }, depuis = d.stream && S.liveSince ? Math.max(0, Math.floor((t - S.liveSince) / 1000)) : null;
     onglet(0, 'direct', 'direct', 'DIRECT', BLEU, al ? { fond: 'jaune', icone: 'attention', iconeC: NUIT, encre: NUIT, onglet: null, titre: bref[al.key] || al.text, appui: (a) => { a.dire(`${al.text}. ${al.help || ''}`); a.cmd('liveAck'); a.aller('direct'); } }

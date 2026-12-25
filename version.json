@@ -1,11 +1,10 @@
 {
-  "build": 20270127,
-  "name": "3.4.1",
-  "sha256": "6881e2085f33e979600dce15448816fcb3982c26211f337cb023cd2529a3a9b9",
+  "build": 20270128,
+  "name": "3.5",
+  "sha256": "0f6408018e88f1b2666f7ee6a1c1896f0e3e1d5a2c4f80a430707c2d251aa528",
   "notes": [
-    "Une touche −1 sous le score",
-    "Plus d’air partout",
-    "Tes 3 caméras séparées",
-    "Score final : « Revivez »"
+    "La couleur des équipes",
+    "Couleurs trop proches",
+    "La couleur du club"
   ]
 }
