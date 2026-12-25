@@ -67,4 +67,4 @@ Les essais lancent la vraie appli avec un faux OBS et un faux Stream Deck, puis 
 node essais/vrai-a.js
 ```
 
-Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `vrai-maj` et `vrai-maj-direct` (mises à jour), `panneau`, `textes-difficiles`. `vrai-mac.js` simule un Mac et un PC sur deux réseaux reliés (Linux seulement, voir le début du fichier).
+Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `vrai-maj` et `vrai-maj-direct` (mises à jour), `panneau`, `textes-difficiles`. `vrai-mac.js` simule un Mac et un PC sur deux réseaux reliés (Linux seulement, voir le début du fichier). `windows.js` refait n'importe lequel de ces essais avec le vrai Node pour Windows, sous Wine : à passer avant chaque version, comme `vrai-mac`.

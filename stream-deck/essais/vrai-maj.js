@@ -93,11 +93,11 @@ const CAS = [
     const e = await etat(); dit(e.version === VRAIE && e.maj === 'hors ligne' && D.fini === null && !D.sortie && !w.vu.some((x) => /gz$/.test(x)), 'ignorée, les boutons continuent', JSON.stringify(e) + D.sortie);
   }],
   ['panne en cours d’utilisation', async ({ D, ext, dit, voit, ouvre, pleines }) => {
-    const f = path.join(ext, 'bin/moteur.js'), drapeau = path.join(ext, 'deja'); fs.appendFileSync(f, `;if(!require('fs').existsSync(${JSON.stringify(drapeau)})){require('fs').writeFileSync(${JSON.stringify(drapeau)},'1');setTimeout(()=>process.exit(1),1500)}`); await ouvre(); const pid = D.ext.pid; await dodo(200); D.touches.fill(null);
+    fs.appendFileSync(path.join(ext, 'bin/moteur.js'), ";{const f=require('fs'),p=require('path').join(__dirname,'../deja');if(!f.existsSync(p)){f.writeFileSync(p,'1');setTimeout(()=>process.exit(1),1500)}}"); await ouvre(); const pid = D.ext.pid; await dodo(200); D.touches.fill(null);
     await attends(pleines, 6000, 'touches').then(() => dit(true, 'les touches reviennent toutes seules'), () => dit(false, 'les touches reviennent toutes seules', D.sortie)); await voit('même version', (e) => e.version === VRAIE); dit(D.fini === null && D.ext.pid === pid, 'sans relancer l’extension');
   }],
   ['version adoptée qui se met à tomber', async ({ D, w, ext, dit, voit, ouvre, adoptee, revient }) => {
-    const drapeau = path.join(ext, 'casse'); w.publie('9.1.0', (l) => { AUTRE(l); ajoute(l, `setInterval(()=>{if(require('fs').existsSync(${JSON.stringify(drapeau)}))process.exit(1)},100)`); }); await ouvre(); const avant = D.touches[11];
+    const drapeau = path.join(ext, 'casse'); w.publie('9.1.0', (l) => { AUTRE(l); ajoute(l, "setInterval(()=>{if(require('fs').existsSync(require('path').join(__dirname,'../../casse')))process.exit(1)},100)"); }); await ouvre(); const avant = D.touches[11];
     await voit('installée', (e) => e.version === '9.1.0'); await voit('adoptée', adoptee('9.1.0')); fs.writeFileSync(drapeau, '1'); await revient(avant, 'trois chutes de suite : la version livrée revient'); await voit('elle n’est plus proposée', (e) => e.version === VRAIE && e.maj === 'à jour'); dit(D.fini === null, 'l’extension ne s’est pas arrêtée');
   }],
   ['plusieurs versions de suite', async ({ w, dit, voit, maj, ouvre, adoptee }) => {
@@ -123,7 +123,7 @@ const CAS = [
     fs.writeFileSync(path.join(ext, 'bin/version.json'), JSON.stringify({ version: '1.0.0', lanceur: 1 })); await ouvre(); await voit('des boutons plus anciens passent tout seuls à cette version', (e) => e.version === VRAIE && e.maj === 'à jour');
   }],
   ['ordinateur éteint pendant l’essai', async ({ D, w, dit, voit, ouvre, relance }) => { // éteindre n'est pas une panne
-    w.publie('9.1.0', AUTRE); await ouvre(); for (let i = 0; i < 4; i++) { const avant = D.touches[11]; await attends(() => !D.touches[11].equals(avant), 6000, 'changement ' + i).then(() => dit(true, `essai ${i + 1}`), () => dit(false, `essai ${i + 1}`)); await relance(); }
+    w.publie('9.1.0', AUTRE); await ouvre(); for (let i = 0; i < 4; i++) { const avant = D.touches[11]; await attends(() => !D.touches[11].equals(avant), 6000, 'changement ' + i).then(() => dit(true, `essai ${i + 1}`), () => dit(false, `essai ${i + 1}`)); if (i % 2) await relance(); else { const x = D.ext; await new Promise((ok) => { x.once('exit', ok); D.coupeDeck(); }); await ouvre(); } } // fermé proprement, puis brutalement (sur Windows, un arrêt brutal ne prévient pas : il compte pour un essai)
     await voit('elle finit par être adoptée', (e) => e.version === '9.1.0');
   }],
   ['sans programme parallèle', async ({ D, w, dit, voit, ouvre, pleines }) => { // si le logiciel Stream Deck l'interdisait : les boutons marchent quand même, sans mise à jour
