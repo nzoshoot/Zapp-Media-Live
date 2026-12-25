@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { frDate } = require('./fr');
+const { Toile, teinte, largeur, ajuste, lignes, hexa, NAVY, JAUNE, BLANC } = require('./formes');
 const os = require('os');
 const { spawn, spawnSync } = require('child_process');
 
@@ -18,6 +19,7 @@ const BRAND_FULL = 'zapp-horizontal.png';
 const BRAND_BG = 'zapp-fond-story.png'; // fond épuré de la carte de fin (marine, trame de petits ZM)
 const WORK_FILES = [...FONTS, BRAND_LINE, BRAND_FULL, BRAND_BG];
 const MAX_CLIPS = 400;
+const X0 = 46, LARGE = 987; // le tableau de score : 987 px de large, centré dans les 1080
 const ASSEMBLED = ['RÉSUMÉ', 'MONTAGE'];
 const RECAP_SEG = 7, RECAP_CARD = 4; // résumé : secondes par action, secondes de carte finale
 
@@ -203,7 +205,7 @@ class Clips {
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-threads', '2',
       '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out], 300000);
     clip.seconds = Math.round(total);
-    await this.run(['-hide_banner', '-y', '-ss', '1', '-i', out, '-frames:v', '1', '-vf', 'scale=270:-2', path.join(this.dir, clip.thumb)]).catch(() => {});
+    await this.run(['-hide_banner', '-y', '-ss', '1', '-i', out, '-frames:v', '1', '-vf', 'scale=377:-2', path.join(this.dir, clip.thumb)]).catch(() => {});
   }
 
   run(args, timeoutMs = 180000) {
@@ -220,47 +222,63 @@ class Clips {
     });
   }
 
-  // Carte de score dessinée avec ffmpeg (logos ou pastilles couleur, scores, noms).
-  // Retourne { inputs: [...args -i], chain: 'filtres', files: [à effacer] } pour l'entrée [base].
-  scoreCard(id, job, y, big, firstInput, files) {
-    const W = 1080, X = 60, CW = 960, H = big ? 300 : 236, logo = big ? 160 : 128;
-    const cxH = big ? 170 : 160, cxA = W - cxH, ns = big ? 46 : 40;
-    // au-delà de 99 points, chiffres plus petits sur la carte de fin : jamais sur les logos
-    const long = Math.max(String(job.home.score).length, String(job.away.score).length) > 2;
-    const sc = big ? (long ? 150 : 210) : 164, gap = 50, cy = y + H / 2 - 1;
-    const inputs = [], pre = [];
-    const txt = (name, value) => { const f = `${id}-${name}.txt`; fs.writeFileSync(path.join(this.work, f), String(value)); files.push(f); return f; };
-    const col = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? '0x' + c.slice(1) : d;
-    const D = (f, file, size, color, x, yy, extra = '') => `drawtext=fontfile=${FONTS[f]}:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:x=${x}:y=${yy}${extra}`; // expansion=none : un « % » dans un nom reste un « % »
-    const draws = [
-      `drawbox=x=${X}:y=${y}:w=${CW}:h=${H}:color=0x081226@0.95:t=fill`,
-      `drawbox=x=${X}:y=${y}:w=${CW}:h=8:color=0x2E7BFF:t=fill`,
-      `drawbox=x=${X}:y=${y + H - 10}:w=${CW / 2}:h=10:color=${col(job.home.color, '0x2E7BFF')}:t=fill`,
-      `drawbox=x=${X + CW / 2}:y=${y + H - 10}:w=${CW / 2}:h=10:color=${col(job.away.color, '0xFFD43B')}:t=fill`,
-    ];
-    const ly = y + 28, ny = ly + logo + 12;
-    let n = firstInput; const logos = [];
-    for (const [side, cx] of [['home', cxH], ['away', cxA]]) {
-      const t = job[side];
-      draws.push(`drawbox=x=${cx - logo / 2}:y=${ly}:w=${logo}:h=${logo}:color=${t.logoFile ? 'white' : col(t.color, '0x2E7BFF')}:t=fill`);
-      if (t.logoFile) { inputs.push('-i', t.logoFile); logos.push({ n: n++, cx }); }
-      else draws.push(D(0, txt(side + 'i', t.short), Math.round(logo * 0.42), '0x081226', `${cx}-text_w/2`, `${ly + logo / 2}-text_h/2`));
-      draws.push(D(0, txt(side + 'n', t.short), ns, 'white', `${cx}-text_w/2`, ny));
+  // De quoi écrire dans une image : txt() range un texte dans un fichier, D() l'écrit avec ffmpeg
+  // (expansion=none : un « % » dans un nom reste un « % »), base() le pose sur sa ligne même avec un accent.
+  encre(id, files) {
+    const txt = (name, value) => { const f = `${id}-${name}.txt`; fs.writeFileSync(path.join(this.work, f), String(value).trim() || ' '); files.push(f); return f; };
+    const D = (f, file, size, color, x, y, extra = '') => `drawtext=fontfile=${FONTS[f]}:textfile=${file}:expansion=none:fontsize=${size}:fontcolor=${color}:x=${x}:y=${y}${extra}`;
+    return { txt, D, base: (y) => `${Math.round(y)}-max_glyph_a`, forme: (name, toile) => { const f = `${id}-${name}.png`; fs.writeFileSync(path.join(this.work, f), toile.png()); files.push(f); return f; } };
+  }
+
+  // Le tableau de score, avec les cases de l'antenne ; toutes les mesures suivent la suite de Fibonacci.
+  // En haut, 89 px : l'étiquette jaune et le sport. Dessous, 233 px par ligne :
+  //  - un clip : une seule ligne, une moitié par équipe, les scores en très grand au milieu ;
+  //  - la carte de fin : une ligne par équipe (logo, nom entier, score), la case du vainqueur en jaune
+  //    (si son maillot est déjà jaune : sa case reste blanche, et c'est celle du perdant qui s'éteint).
+  // Retourne { inputs: [...args -i], chain: 'filtres', out, bottom } pour l'entrée [base].
+  tableau(job, y, titre, infos, entree, { txt, D, base, forme }) {
+    const { home, away } = job, eq = [home, away], P0 = path.join(ASSETS, FONTS[0]), H = 233, S = 55, y1 = y + 89 + 5;
+    const t = new Toile(LARGE, 89 + 5 + H + (job.final ? 5 + H : 0)), draws = [], logos = [];
+    const tons = [teinte(home.color), teinte(away.color, '#FFD43B')], cent = Math.max(...eq.map((e) => String(e.score).length)) > 2;
+    const mot = (nom, texte, max, tailles, couleur, cx, by) => { const a = ajuste(P0, texte, max, tailles); draws.push(D(0, txt(nom, a.texte), a.taille, couleur, `${X0 + Math.round(cx)}-text_w/2`, base(by(a.taille)))); };
+    const milieu = (haut, h) => (taille) => haut + h / 2 + taille * 0.35; // des capitales : 0,7 de la taille
+    // un logo dans son rond blanc ; rend sa place au texte quand l'équipe n'en a pas
+    const rond = (e, cx, cy, r) => { if (!e.logoFile) return false; t.rond(cx, cy - y, r, BLANC); logos.push({ file: e.logoFile, cx: X0 + cx, cy, d: Math.round(r * 1.528) }); return true; };
+
+    const l = Math.round(largeur(P0, titre, 55)) + 89;
+    t.case(0, 0, l, 89, JAUNE, { d: 21 }).case(l - 16, 0, LARGE - l + 16, 89, NAVY, { g: 21, a: 0.95 });
+    mot('tag', titre, l, [55], hexa(NAVY), l / 2 - 5, milieu(y, 89));
+    if (infos) mot('infos', infos, LARGE - l - 34, [55, 34, 21], 'white', (l + LARGE) / 2, milieu(y, 89));
+
+    if (!job.final) {
+      t.case(0, 94, 517, H, [tons[0].c1, tons[0].c2, 165], { d: S }).case(470, 94, 517, H, [tons[1].c1, tons[1].c2, 195], { g: S });
+      eq.forEach((e, i) => {
+        const cx = i ? LARGE - 106 : 106, encre = hexa(tons[i].encre), nom = String(e.short || '').toUpperCase();
+        if (rond(e, cx, y1 + 85, 72)) mot('nom' + i, nom, 140, [55, 34, 21], encre, cx, () => y1 + 212);
+        else mot('nom' + i, nom, 170, [89, 55, 34, 21], encre, cx, milieu(y1, H));
+        draws.push(D(0, txt('score' + i, e.score), cent ? 144 : 233, encre, i ? X0 + 538 : `${X0 + 449}-text_w`, `${y1 + H / 2}-text_h/2`));
+      });
+    } else {
+      // les deux noms à la même taille, celle du plus long
+      const B = cent ? 466 : 377, A = LARGE - B + S - 8, x = (e) => (e.logoFile ? 233 : 55), essais = [[89, 2], [55, 3], [34, 4], [21, 5]];
+      const noms = eq.map((e) => String(e.name || e.short || '').toUpperCase()), coupe = (e, n, ts) => lignes(P0, n, A - S - 13 - x(e), ts);
+      const ecart = home.score - away.score, gagnant = ecart > 0 ? 0 : ecart < 0 ? 1 : -1, dore = gagnant >= 0 && Math.hypot(...tons[gagnant].c.map((v, k) => v - JAUNE[k])) < 89;
+      const taille = Math.min(...eq.map((e, i) => coupe(e, noms[i], essais).taille));
+      eq.forEach((e, i) => {
+        const h = y1 + i * (H + 5), c = i === gagnant ? (dore ? BLANC : JAUNE) : dore ? NAVY : BLANC, L = coupe(e, noms[i], essais.filter((z) => z[0] === taille)).lignes, pas = taille + (taille < 55 ? 8 : 0);
+        t.case(0, h - y, A, H, [tons[i].c1, tons[i].c2, 165], { d: S }).case(A - S + 8, h - y, B, H, c === BLANC ? [BLANC, [223, 231, 251], 180] : c, { g: S });
+        rond(e, 116, h + 116, 89);
+        L.forEach((m, k) => draws.push(D(0, txt(`nom${i}${k}`, m), taille, hexa(tons[i].encre), X0 + x(e), base(h + H / 2 + taille * 0.35 + (k - (L.length - 1) / 2) * pas))));
+        draws.push(D(0, txt('score' + i, e.score), 233, hexa(c === NAVY ? BLANC : NAVY), `${X0 + LARGE - Math.round((B - S / 2) / 2)}-text_w/2`, `${h + H / 2}-text_h/2`));
+      });
     }
-    draws.push(D(0, txt('hs', job.home.score), sc, 'white', `${W / 2 - gap}-text_w`, `${cy}-text_h/2`));
-    draws.push(D(0, txt('as', job.away.score), sc, 'white', `${W / 2 + gap}`, `${cy}-text_h/2`));
-    draws.push(`drawbox=x=${W / 2 - 18}:y=${cy - 6}:w=36:h=12:color=white@0.4:t=fill`);
-    // vainqueur souligné (carte de fin)
-    if (job.final && job.home.score !== job.away.score) {
-      const home = job.home.score > job.away.score, w = Math.round(sc * [...String((home ? job.home : job.away).score)].reduce((t, ch) => t + (ch === '1' ? 0.27 : 0.47), 0));
-      draws.push(`drawbox=x=${home ? W / 2 - gap - w : W / 2 + gap}:y=${y + H - 46}:w=${w}:h=8:color=0xFFD43B:t=fill`);
-    }
-    let chain = `[base]${draws.join(',')}[c0]`, last = 'c0';
-    logos.forEach((l, i) => {
-      pre.push(`[${l.n}:v]scale=${logo - 16}:${logo - 16}:force_original_aspect_ratio=decrease,format=rgba[lg${i}]`);
-      chain += `;[${last}][lg${i}]overlay=x=${l.cx}-w/2:y=${ly + logo / 2}-h/2:eof_action=repeat[c${i + 1}]`; last = `c${i + 1}`;
+    const inputs = ['-i', forme('tableau', t)];
+    let chain = `[${entree}:v]format=rgba[fm];[base][fm]overlay=x=${X0}:y=${y}:eof_action=repeat,${draws.join(',')}[c0]`;
+    logos.forEach((g, i) => {
+      inputs.push('-i', g.file);
+      chain += `;[${entree + 1 + i}:v]scale=${g.d}:${g.d}:force_original_aspect_ratio=decrease,format=rgba[lg${i}];[c${i}][lg${i}]overlay=x=${g.cx}-w/2:y=${g.cy}-h/2:eof_action=repeat[c${i + 1}]`;
     });
-    return { inputs, chain: (pre.length ? pre.join(';') + ';' : '') + chain, out: last, files, bottom: y + H, txt, D };
+    return { inputs, chain, out: `c${logos.length}`, bottom: y + t.h };
   }
 
   async render(clip, job) {
@@ -274,36 +292,33 @@ class Clips {
   }
 
   async renderIn(clip, job, k, id, files) {
-    // Mise en page 1080 × 1920 (zones sûres TikTok / Reels : rien d'important en bas ni à droite)
-    //  ~170 : étiquette REPLAY / RALENTI · 250 : carte de score · 520 : sport, période, chrono
-    //  ~620 : la vidéo 16:9 en entier (aucune action coupée) · dessous : ton @
-    const card = this.scoreCard(id, job, 250, false, 1, files);
-    const { txt, D } = card;
+    // Mise en page 1080 × 1920, sur la suite de Fibonacci (rien d'important tout en bas ni à droite : TikTok et Reels y posent leurs boutons)
+    //    89 : la marque · 186 : le tableau de score
+    //   610 : la vidéo 16:9 en entier (aucune action coupée), 608 px de haut
+    //  1312 : ton @ et l'invitation à te suivre
+    const e = this.encre(id, files), { txt, D } = e, P0 = path.join(ASSETS, FONTS[0]);
+    const tab = this.tableau(job, 186, clip.label, job.meta || '', 1, e);
+    const after = ['drawbox=x=0:y=605:w=1080:h=5:color=0x2E7BFF:t=fill', 'drawbox=x=0:y=1218:w=1080:h=5:color=0x2E7BFF:t=fill'];
     const sig = String(job.signature || '').trim();
-    const after = [
-      D(0, txt('tag', ' ' + clip.label + ' '), 50, '0x081226', '(w-text_w)/2', 160, ':box=1:boxcolor=0xFFD43B:boxborderw=16'),
-      D(1, txt('meta', job.meta || ' '), 40, 'white@0.85', '(w-text_w)/2', card.bottom + 26, ':shadowcolor=black@0.6:shadowx=0:shadowy=3'),
-      'drawbox=x=0:y=636:w=1080:h=4:color=0x2E7BFF@0.95:t=fill',
-      'drawbox=x=0:y=1252:w=1080:h=4:color=0x2E7BFF@0.95:t=fill',
-    ];
     if (sig) {
-      after.push(D(0, txt('sig', sig), 74, 'white', '(w-text_w)/2', 1318, ':shadowcolor=black@0.6:shadowx=0:shadowy=5'));
-      after.push(D(1, txt('cta', 'Tous les matchs en direct'), 36, '0xFFD43B', '(w-text_w)/2', 1412, ':shadowcolor=black@0.6:shadowx=0:shadowy=3'));
+      const s = ajuste(P0, sig, LARGE, [89, 55, 34]);
+      after.push(D(0, txt('sig', s.texte), s.taille, 'white', '(w-text_w)/2', e.base(1374), ':shadowcolor=black@0.6:shadowx=0:shadowy=5'));
+      after.push(D(0, txt('cta', 'Tous les matchs en direct'), 55, '0xFFD43B', '(w-text_w)/2', e.base(1450), ':shadowcolor=black@0.6:shadowx=0:shadowy=3'));
     }
     const fc = `[0:v]setpts=(PTS-STARTPTS)*${k.toFixed(4)},fps=30,split=2[a][b];`
-      + '[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=14:3,scale=1080:1920,eq=brightness=-0.34:saturation=1.1[bg];'
-      + '[b]scale=1080:608[fg];[bg][fg]overlay=0:640[base];'
-      + card.chain + `;[${card.out}]` + after.join(',') + '[pre];'
-      + `[${1 + card.inputs.length / 2}:v]format=rgba[zl];[pre][zl]overlay=x=(W-w)/2:y=44:shortest=1[v]`; // shortest : sans piste son, la ligne de marque (image fixe) ferait un clip sans fin
+      + '[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=13:3,scale=1080:1920,eq=brightness=-0.34:saturation=1.1[bg];'
+      + '[b]scale=1080:608[fg];[bg][fg]overlay=0:610[base];'
+      + tab.chain + `;[${tab.out}]` + after.join(',') + '[pre];'
+      + `[${1 + tab.inputs.length / 2}:v]format=rgba[zl];[pre][zl]overlay=x=(W-w)/2:y=89:shortest=1[v]`; // shortest : sans piste son, la ligne de marque (image fixe) ferait un clip sans fin
     const tempo = [];
     for (let s = 1 / k; s < 0.999;) { const step = Math.max(0.5, s); tempo.push(`atempo=${step.toFixed(3)}`); s /= step; }
     const out = path.join(this.dir, clip.file);
     const seek = job.fromEnd ? ['-sseof', String(-job.fromEnd)] : ['-ss', String(Math.max(0, job.startSec))];
-    await this.run(['-hide_banner', '-y', ...seek, '-t', String(job.durSec), '-i', job.src, ...card.inputs, '-loop', '1', '-i', BRAND_LINE,
+    await this.run(['-hide_banner', '-y', ...seek, '-t', String(job.durSec), '-i', job.src, ...tab.inputs, '-loop', '1', '-i', BRAND_LINE,
       '-filter_complex', fc, '-map', '[v]', '-map', '0:a:0?', ...(tempo.length ? ['-af', tempo.join(',')] : []),
       '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-threads', '2',
       '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-shortest', out]);
-    await this.run(['-hide_banner', '-y', '-ss', '0.8', '-i', out, '-frames:v', '1', '-vf', 'scale=270:-2', path.join(this.dir, clip.thumb)]).catch(() => {});
+    await this.run(['-hide_banner', '-y', '-ss', '0.8', '-i', out, '-frames:v', '1', '-vf', 'scale=377:-2', path.join(this.dir, clip.thumb)]).catch(() => {});
   }
 
   // Carte « score final » : une image verticale à poster en story après le match
@@ -326,36 +341,26 @@ class Clips {
   }
 
   async cardRenderIn(clip, job, d, id, files) {
-    // les noms longs débordent : on les coupe proprement
-    job = { ...job, home: { ...job.home, name: String(job.home.name || job.home.short).slice(0, 18) }, away: { ...job.away, name: String(job.away.name || job.away.short).slice(0, 18) } };
-    const card = this.scoreCard(id, { ...job, final: true }, 760, true, 0, files);
-    const { txt, D } = card;
-    const sig = String(job.signature || '').trim();
-    const date = frDate(d);
-    const after = [
-      D(0, txt('tag', ' SCORE FINAL '), 64, '0x081226', '(w-text_w)/2', 540, ':box=1:boxcolor=0xFFD43B:boxborderw=20'),
-      D(1, txt('date', `${job.sport || ''} · ${date}`.replace(/^ · /, '')), 40, 'white@0.75', '(w-text_w)/2', 666),
-    ];
-    // nom complet sous la carte, seulement s'il apporte quelque chose de plus que le nom court
-    const full = (t) => t.name && t.name.toUpperCase() !== String(t.short || '').toUpperCase();
-    if (full(job.home)) after.push(D(0, txt('hname', job.home.name), 44, 'white', "'max(60,170-text_w/2)'", card.bottom + 36));
-    if (full(job.away)) after.push(D(0, txt('aname', job.away.name), 44, 'white', "'min(1020-text_w,910-text_w/2)'", card.bottom + 36));
-    if (sig) after.push(D(0, txt('sig', sig), 80, 'white', '(w-text_w)/2', 1250), D(1, txt('cta', 'Revis le match et tous les replays'), 38, '0xFFD43B', '(w-text_w)/2', 1350));
-    let inputs = [...card.inputs], sponsorChain = '', last = '';
-    if (job.sponsorFile) {
-      const n = card.inputs.length / 2;
-      inputs.push('-i', job.sponsorFile);
-      after.push('drawbox=x=290:y=1500:w=500:h=150:color=white@0.96:t=fill', D(1, txt('spt', 'PARTENAIRE DU MATCH'), 26, 'white@0.6', '(w-text_w)/2', 1460));
-      sponsorChain = `;[${n}:v]scale=440:120:force_original_aspect_ratio=decrease,format=rgba[sp];[t1][sp]overlay=x=(W-w)/2:y=1575-h/2[v]`;
-      last = 't1';
+    // Même tableau que les clips. Avec un partenaire, l'ensemble commence à 233 px ; sans, à 377 : le regard tombe au nombre d'or de l'image.
+    const e = this.encre(id, files), { txt, D } = e, P0 = path.join(ASSETS, FONTS[0]), haut = job.sponsorFile ? 233 : 377;
+    const tab = this.tableau({ ...job, final: true }, haut + 176 + 55, 'SCORE FINAL', `${job.sport || ''} · ${frDate(d)}`.replace(/^ · /, ''), 0, e);
+    const after = ['null'], inputs = [...tab.inputs], n = inputs.length / 2, sig = String(job.signature || '').trim();
+    let y = tab.bottom;
+    if (sig) {
+      const s = ajuste(P0, sig, LARGE, [89, 55, 34]);
+      after.push(D(0, txt('sig', s.texte), s.taille, 'white', '(w-text_w)/2', e.base(y + 151)), D(0, txt('cta', 'Revis le match et tous les replays'), 55, '0xFFD43B', '(w-text_w)/2', e.base(y + 227)));
+      y += 227;
     }
-    const nBg = inputs.length / 2; inputs.push('-i', BRAND_BG);
-    const bg = `[${nBg}:v]scale=1080:1920,format=rgb24[base]`;
-    const nBrand = inputs.length / 2; inputs.push('-i', BRAND_FULL);
-    const brand = `;[${nBrand}:v]format=rgba[zb];[pre][zb]overlay=x=(W-w)/2:y=250[v]`;
-    const fc = bg + ';' + card.chain + `;[${card.out}]` + after.join(',') + (last ? `[${last}]` + sponsorChain.replace('[v]', '[pre]') : '[pre]') + brand;
+    let fin = '';
+    if (job.sponsorFile) {
+      after.push(D(0, txt('part', 'PARTENAIRE DU MATCH'), 34, 'white', '(w-text_w)/2', e.base(y + 79)));
+      inputs.push('-i', e.forme('plaque', new Toile(610, 233).case(0, 0, 610, 233, BLANC, { g: 55, d: 55 })), '-i', job.sponsorFile);
+      fin = `;[${n}:v]format=rgba[pl];[t0][pl]overlay=x=235:y=${y + 100}[t1];[${n + 1}:v]scale=474:165:force_original_aspect_ratio=decrease,format=rgba[sp];[t1][sp]overlay=x=(W-w)/2:y=${y + 100 + 116}-h/2[t2]`;
+    }
+    const nBg = inputs.length / 2; inputs.push('-i', BRAND_BG, '-i', BRAND_FULL);
+    const fc = `[${nBg}:v]scale=1080:1920,format=rgb24[base];${tab.chain};[${tab.out}]${after.join(',')}[t0]${fin};[${nBg + 1}:v]format=rgba[zb];[${fin ? 't2' : 't0'}][zb]overlay=x=(W-w)/2:y=${haut}[v]`;
     await this.run(['-hide_banner', '-y', ...inputs, '-filter_complex', fc, '-map', '[v]', '-frames:v', '1', path.join(this.dir, clip.file)], 60000);
-    await this.run(['-hide_banner', '-y', '-i', path.join(this.dir, clip.file), '-vf', 'scale=270:-2', path.join(this.dir, clip.thumb)]).catch(() => {});
+    await this.run(['-hide_banner', '-y', '-i', path.join(this.dir, clip.file), '-vf', 'scale=377:-2', path.join(this.dir, clip.thumb)]).catch(() => {});
   }
 }
 

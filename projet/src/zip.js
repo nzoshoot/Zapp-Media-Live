@@ -23,4 +23,4 @@ async function sendZip(res, name, files) {
   const cd = Buffer.concat(dir), e = Buffer.alloc(18); e.writeUInt16LE(list.length, 4); e.writeUInt16LE(list.length, 6); e.writeUInt32LE(cd.length, 8); e.writeUInt32LE(at, 12);
   await put(Buffer.concat([cd, Buffer.from('PK\x05\x06'), e])); res.end();
 }
-module.exports = { sendZip };
+module.exports = { sendZip, crc32 };

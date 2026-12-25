@@ -12,19 +12,19 @@
   body { width: 1920px; height: 1080px; position: relative; font-family: 'Barlow Condensed', sans-serif; color: var(--white); transform-origin: 0 0; }
 
   /* Badge pendant la lecture : mêmes cases en diagonale que la barre de score (voir .rbadge dans overlay.html) */
-  .badge { --s: 22px; --g: 4px; z-index: 2; position: absolute; left: 64px; top: 52px; display: flex; height: 80px; white-space: nowrap; filter: drop-shadow(0 8px 20px rgba(0,0,0,.42)); opacity: 0; transform: translateY(-20px); transition: opacity .35s, transform .35s; }
+  .badge { --s: 21px; --g: 5px; z-index: 2; position: absolute; left: 55px; top: 55px; display: flex; height: 89px; white-space: nowrap; filter: drop-shadow(0 8px 21px rgba(0,0,0,.42)); opacity: 0; transform: translateY(-21px); transition: opacity .377s, transform .377s; }
   .badge.on { opacity: 1; transform: none; }
   .badge > * { display: flex; align-items: center; margin-left: calc(var(--g) - var(--s)); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
-  .badge .zm { margin-left: 0; padding: 0 34px 0 19px; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
-  .badge .zm svg { width: 48px; height: auto; fill: var(--accent); }
-  .badge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 46px; letter-spacing: 4px; padding: 0 44px 0 40px; gap: 16px; }
-  .badge .lbl i { width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); animation: blink 1s infinite; }
-  .badge .sc { background: var(--navy); font-weight: 700; font-size: 36px; padding: 0 44px 0 40px; gap: 12px; letter-spacing: 1px; }
-  .badge .sc b { font-weight: 800; font-size: 46px; font-variant-numeric: tabular-nums; }
-  .badge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 24px; padding: 0 44px 0 40px; }
+  .badge .zm { margin-left: 0; padding: 0 34px 0 21px; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
+  .badge .zm svg { width: 55px; height: auto; fill: var(--accent); }
+  .badge .lbl { background: var(--accent); color: #fff; font-weight: 800; font-size: 55px; letter-spacing: 3px; padding: 0 34px 5px; gap: 13px; }
+  .badge .lbl i { width: 13px; height: 13px; margin-top: 5px; border-radius: 50%; background: var(--yellow); animation: blink .987s infinite; }
+  .badge .sc { background: var(--navy); font-weight: 700; font-size: 34px; padding: 0 34px 5px; gap: 8px; letter-spacing: 1px; }
+  .badge .sc b { font-weight: 800; font-size: 55px; font-variant-numeric: tabular-nums; }
+  .badge .hd { background: rgba(8,18,38,.92); color: var(--white); font-family: 'Barlow', sans-serif; font-weight: 600; font-size: 21px; padding: 0 34px; }
   .badge .hd:empty { display: none; }
   .bar { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--yellow); width: 0; }
-  @keyframes blink { 50% { opacity: .2; } }
+  @keyframes blink { 50% { opacity: .21; } }
 </style>
 </head>
 <body>

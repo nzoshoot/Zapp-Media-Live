@@ -79,10 +79,10 @@ L'appli suit les trois moments de ta soirée.
 
 **Pendant** : tout tient sur un seul écran, du haut vers le bas :
 
-1. **La vraie image de ton direct**, prise dans OBS et rafraîchie environ chaque seconde (c'est un aperçu, pas une vidéo fluide). En haut à gauche, **DIRECT** et sa durée en rouge, ou **PAS EN DIRECT** si OBS ne diffuse et n'enregistre rien. Le bouton **Clip** garde la dernière action.
+1. **La vraie image de ton direct**, prise dans OBS et rafraîchie environ chaque seconde (c'est un aperçu, pas une vidéo fluide). En haut à gauche, **DIRECT** et sa durée en rouge, ou **PAS EN DIRECT** si OBS ne diffuse et n'enregistre rien.
 2. **Tes 3 caméras en images** : touche une vignette, elle passe à l'antenne (contour rouge). **CAM 1** : plan large. **CAM 2** : équipe à domicile. **CAM 3** : équipe extérieure. Les noms et les couleurs suivent les équipes du match. Le bouton **…** ouvre tes autres scènes OBS.
 3. **Le score** aux couleurs des équipes, puis **le chrono**.
-4. **REPLAY** et **RALENTI**, côte à côte, sous ton pouce.
+4. **REPLAY**, **RALENTI** et **CLIP**, côte à côte, sous ton pouce. **CLIP** garde la dernière action sans la repasser à l'antenne.
 5. **La barre du bas** : Direct, Interview, Pub, Écran, Clips. Une plaque bleue montre la page ouverte.
 
 **Après** : touche **Fin du match** (ou **Écran → FIN DU MATCH**). Le résumé, la carte score final, les clips, le bilan des partenaires et le match suivant sont réunis au même endroit.
@@ -94,8 +94,8 @@ Les réglages sont derrière la roue dentée, en haut à droite.
 C'est la même appli, avec les mêmes boutons, rangée pour un grand écran.
 
 - Sur la page du PC, clique **Piloter depuis cet ordinateur** (ou ouvre `http://localhost:8787`). Depuis un autre ordinateur du même réseau, tape l'adresse écrite sous le QR code.
-- À gauche les pages, au centre l'image et les 3 caméras, à droite le score, le chrono, **REPLAY** et **RALENTI**, toujours visibles.
-- Sous le chrono, le panneau à onglets lance tout en un clic, sans cacher l'image : **Pubs** (bandeau ou spot), **Écrans** (temps mort, mi-temps…), **Interviews** (noms préparés), **Clips** (les derniers). Si le chrono tourne, un spot ou un écran demande un second clic, pour ne pas couper le jeu par accident.
+- À gauche les pages, au centre l'image et les 3 caméras, à droite le score, le chrono, **REPLAY**, **RALENTI** et **CLIP**, toujours visibles.
+- Sous le chrono (ou sous les caméras, si ta fenêtre est haute), le panneau à onglets lance tout en un clic, sans cacher l'image : **Pubs** (bandeau ou spot), **Écrans** (temps mort, mi-temps…), **Interviews** (noms préparés), **Clips** (les derniers). Si le chrono tourne, un spot ou un écran demande un second clic, pour ne pas couper le jeu par accident.
 - En direct, l'état de la connexion s'affiche en haut. Clique dessus pour le détail.
 - Fenêtre très basse (moins de 620 points) : le panneau disparaît, **Pub** et **Écran** reviennent dans le menu de gauche.
 - Le téléphone et l'ordinateur marchent en même temps : ce que fait l'un se voit sur l'autre.
@@ -212,9 +212,9 @@ Chaque **REPLAY** et **RALENTI** devient tout seul une vidéo **verticale 9:16**
 
 Tu n'as rien à faire pendant le match. Le clip se fabrique en quelques secondes, en priorité basse, pour ne pas ralentir ton direct.
 
-- **Le rendu** : en haut, une carte de score aux **couleurs et logos des équipes** ; au milieu, l'action en entier (rien n'est coupé sur les côtés) ; en bas, **ton @** et « Tous les matchs en direct ». Tout est placé hors des zones cachées par les boutons de TikTok et Instagram.
-- **Carte « score final »** : une image verticale (score, logos, noms, date, ton @, partenaire principal) pour ta story. Proposée après FIN DU MATCH, ou bouton **Score final** dans l'onglet Clips. Pour l'enregistrer : appui long sur l'image → Ajouter à Photos.
-- **Clip** (sur l'image du direct) : garde la dernière action en clip **sans la repasser à l'antenne**. Juste après un replay ou une pub, il attend 4 secondes de direct pour ne garder que du jeu.
+- **Le rendu** : en haut, le **score en très grand**, une moitié par équipe, à ses couleurs et avec son logo ; au milieu, l'action en entier (rien n'est coupé sur les côtés) ; en bas, **ton @** et « Tous les matchs en direct ». Tout est placé hors des zones cachées par les boutons de TikTok et Instagram.
+- **Carte « score final »** : une image verticale (une ligne par équipe avec logo, nom entier et score, la case du vainqueur en jaune, la date, ton @, ton partenaire principal) pour ta story. Proposée après FIN DU MATCH, ou bouton **Score final** dans l'onglet Clips. Pour l'enregistrer : appui long sur l'image → Ajouter à Photos.
+- **CLIP** (à côté de RALENTI) : garde la dernière action en clip **sans la repasser à l'antenne**. Juste après un replay ou une pub, il attend 4 secondes de direct pour ne garder que du jeu.
 - **Onglet Clips** sur l'iPhone : regarde, enregistre ou supprime chaque clip. Le clip arrive dans Fichiers → Téléchargements ; de là, Partager → **Enregistrer la vidéo** pour l'avoir dans Photos.
 - **Sur le PC** : tous les clips sont dans `donnees\clips` (bouton **Ouvrir le dossier** sur la page PC). Les noms sont lisibles : `2026-12-23_21h04-12_ASM-66-73-VBC_ralenti.mp4`.
 - Pour couper les clips automatiques : **Réglages → Replays et clips** → « Un clip à chaque replay ».
@@ -315,11 +315,12 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 
 Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu électrique #2E7BFF**, **jaune éclair #FFD43B**, police **Barlow Condensed**, monogramme **ZM plein**.
 
+- **Proportions** : toutes les tailles et tous les espaces, de l'appli à l'antenne, viennent de la suite de Fibonacci (5, 8, 13, 21, 34, 55, 89, 144…). Chaque taille vaut environ 1,618 fois la précédente, le nombre d'or : l'œil trouve l'essentiel tout seul.
 - **Barre de score** : symbole ZM, équipe à domicile, score, chrono au milieu, score, équipe extérieure. Cases coupées en diagonale, aux couleurs des équipes ; période en jaune.
 - **Avant-match, mi-temps, fin** : au centre, les deux équipes dans leurs couleurs et, au milieu, l'heure ou le score géant. Le terrain reste visible derrière, assombri.
 - **Transition replay** : trois bandes balaient lentement l'écran à 45° ; la dernière amène le ZM avec REPLAY ou RALENTI, puis tout repart. Automatique à chaque replay.
 - **Temps forts** : même badge que le replay, avec le numéro de l'action et le moment du match ; en bas, un bandeau avec le score, la reprise et le partenaire principal.
-- **Clips et carte de fin** : logo « ZAPP MEDIA LIVE » en haut de chaque vidéo. Chaque partage fait connaître le média.
+- **Clips et carte de fin** : les mêmes cases qu'à l'antenne, et le logo « ZAPP MEDIA LIVE » en haut de chaque vidéo. Chaque partage fait connaître le média.
 - **Écrans pour OBS** (dossier `marque/3-Images-JPEG`, fichiers `ecran-…`) : « Le direct commence bientôt », « Pause », « Mi-temps », « Fin du direct ». Dans OBS : crée une scène, ajoute une source **Image**, choisis l'image.
 - **Kit complet** (dossier `marque`) : logos en PNG transparents et en SVG (vectoriel), écrans, stories, fonds, photos de profil, et la **charte graphique** en PDF.
 

@@ -46,7 +46,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), OUT = process.env.S
   await p.click('#alX'); await sleep(700); check('Bandeau fermé : il ne revient pas tout de suite', !(await p.isVisible('#alerte'))); st.net.lose = 0;
   st.sound = 0; await sleep(2200); check('Aucun son : bandeau rouge', await p.isVisible('#alerte.ko') && /Aucun son/.test(await p.textContent('#alTx'))); await shot(p, '7-muet'); st.sound = 0.12; await sleep(600);
   img = black; await sleep(4500); check('Image noire expliquée', await p.isVisible('#noir') && /Plan large/.test(await p.textContent('#noirTx'))); await shot(p, '8-image-noire'); img = color; await sleep(1800); check('L’image revient : message retiré', !(await p.isVisible('#noir')));
-  await p.click('#onair'); await sleep(500); const s2 = await p.locator('[data-stop=stream]').boundingBox(); await p.mouse.move(s2.x + 90, s2.y + 30); await p.mouse.down(); await sleep(700); await shot(p, '9-arreter'); await sleep(800); await p.mouse.up(); await sleep(900);
+  await p.click('#onair'); await sleep(500); const s2 = await p.locator('[data-stop=stream]').boundingBox(); await p.mouse.move(s2.x + 90, s2.y + 30); await p.mouse.down(); await sleep(700); await shot(p, '9-arreter'); await sleep(1100); await p.mouse.up(); await sleep(900);
   check('Appui long : direct arrêté, enregistrement gardé', !st.outputs.includes('rtmp_output') && st.outputs.includes('ffmpeg_muxer') && !(await p.isVisible('#alerte')) && /^REC/.test(await p.textContent('#airT')));
   await p.click('#sheetX'); await sleep(300);
 

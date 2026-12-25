@@ -41,7 +41,7 @@ npm run test:ui
 ```
 
 - `npm test` lance toute la série, plusieurs tests à la fois, en 3 minutes environ. Chaque test a ses propres ports : un nouveau test doit en prendre d'autres.
-- Un seul test : `node test/photo.js`, par exemple.
+- Un seul test : `node test/photo.js`, par exemple. `node test/fibonacci.js` donne en une seconde la liste des mesures qui sortent de l'échelle.
 - `test:ui` est le parcours complet de l'appli. Il dure 3 à 4 minutes.
 - Tout est simulé : faux OBS, fausses caméras. Un essai avec le vrai matériel reste nécessaire.
 
@@ -81,6 +81,12 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
 
 ## Règles de design à garder
 
+- **Toutes les mesures viennent de la suite de Fibonacci** : 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597. Textes, espaces, arrondis, hauteurs, traits et durées. `test/fibonacci.js` refuse une mesure hors de l'échelle ; un calcul entre deux pas (`calc(55px - 13px)`) est permis.
+  - Textes : 13, 17, 21, 34, 55, 89, 144, 233. Le 17 (la moitié de 34) est la taille de lecture : 13 est trop petit, 21 trop grand pour une liste.
+  - Arrondis : un bloc de 21 contient des boutons de 13 à 8 px du bord, les courbes restent parallèles.
+  - Coupes en diagonale : elles reculent de 13, 21, 34 ou 55 pour 55, 89, 144 ou 233 de haut. C'est toujours le même angle, 13,3°.
+  - Partages de l'écran : 38,2 % et 61,8 %. Une zone de toucher vise 44 points de haut, même si le bouton dessiné est plus petit (elle est agrandie par `::after`).
+  - Les clips et la carte de fin sont dessinés par `src/formes.js` et `src/clips.js`, sur la même échelle et avec les mêmes couleurs que l'antenne (`teinte` est le même calcul que `paint` dans `overlay.html`).
 - Fond `#050C1A` et marine `#081226`, bleu `#2E7BFF`, jaune `#FFD43B`, blanc `#F4F7FF`, rouge `#FF3B4E`, vert `#2BD97C`. Polices Barlow Condensed et Barlow.
 - Rouge : à l'antenne. Jaune : une étiquette. Bleu : une action.
 - Logo : le rectangle « LIVE » ne touche jamais l'écriture blanche. Prendre les fichiers fournis.

@@ -256,8 +256,8 @@ class Bilans {
       else { const bh = Math.min(room - CAP, 700), bw = Math.round(bh * 16 / 9 / 2) * 2; cells.push([X, top, Math.min(CW, bw), bh]); }
       cells.forEach(([cx, cy, cw, ch], i) => {
         const s = shots[i], d = new Date(s.at), file = path.join(dir, s.file), z = jpegSize(fs.readFileSync(file)), tall = z.h > z.w;
-        // logo sous le score : on zoome sur le haut gauche de l'image, sinon il est trop petit pour être lu
-        const zoom = s.kind === 'bar' && !tall ? 'crop=iw/2:ih/2:0:0,' : '';
+        // logo sous le score : on zoome sur le haut gauche de l'image, sinon il est trop petit pour être lu. 61,8 % : la barre y tient en entier
+        const zoom = s.kind === 'bar' && !tall ? 'crop=trunc(iw*0.309)*2:trunc(ih*0.309)*2:0:0,' : '';
         box(cx, cy, cw, ch, NAVY);
         pic(file, cx, cy, cw, ch, tall ? `scale=${cw}:${ch}:force_original_aspect_ratio=decrease` : `${zoom}scale=${cw}:${ch}:force_original_aspect_ratio=increase,crop=${cw}:${ch}:0:${s.kind === 'bar' ? 0 : '(ih-oh)/2'}`);
         T(TEXT, `${SHORT[s.kind]} · ${pad(d.getHours())}h${pad(d.getMinutes())}`, 28, GREY, cx, base(cy + ch + 34));

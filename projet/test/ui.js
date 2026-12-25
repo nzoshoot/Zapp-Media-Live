@@ -219,7 +219,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const before = (await st()).match.home.score;
     await p.mouse.click(100, 400); await sleep(300);
     check('Écran verrouillé : les touches ne passent pas', (await st()).match.home.score === before && await p.isVisible('#lock'));
-    await hold('#lockRing', 1000); await sleep(300);
+    await hold('#lockRing', 1200); await sleep(300);
     check('Maintenir le cadenas déverrouille', !(await p.isVisible('#lock')));
 
     // ---------- Coupure du PC ----------
