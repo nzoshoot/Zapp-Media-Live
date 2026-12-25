@@ -1,0 +1,29 @@
+'use strict';
+// Essai B2 : la page CLIPS et la page MATCH, avec un nouveau match de bout en bout.
+require('./outils').essai('vb2', 9053, {}, async ({ D, E, voit, dit, garde, dodo }) => {
+  const commandes = () => D.recu.filter((m) => m.event !== 'setImage');
+  await D.appuie(28); await dodo(900); const L = () => E().clips.filter((c) => !c.auto).map((c) => c.id), FO = () => E().clips.filter((c) => c.auto).map((c) => c.id), l0 = L(), f0 = FO(); await garde('Clips');
+  await D.appuie(2); await dodo(150); dit(L().join() === l0.join(), 'MONTAGE sans clip choisi : rien ne part'); await garde('Explication', 150);
+  await D.appuie(9); await D.appuie(11); await garde('Deux clips choisis'); await D.appuie(4); await dodo(150); await D.appuie(3, 1700); await dodo(400); dit(L().length === l0.length, 'DÉCOCHER, puis SUPPRIMER : rien n’est supprimé', L().length + '/' + l0.length);
+  await D.appuie(12); await D.appuie(13); await dodo(100); await D.appuie(3, 300); await dodo(500); dit(L().length === l0.length, 'appui court sur SUPPRIMER : rien n’est supprimé'); D.bas(3); await dodo(800); await garde('Suppression : appui long', 0); await dodo(900); D.haut(3);
+  await voit('appui long : les 2 clips choisis partent', () => L().length === l0.length - 2 && !L().includes(l0[4]) && !L().includes(l0[5]) && l0.filter((x, i) => i !== 4 && i !== 5).every((x) => L().includes(x)) && FO().length === f0.length);
+  await D.appuie(8); await D.appuie(9); await D.appuie(2); await voit('MONTAGE : une vidéo de plus en fabrication', () => E().clips.some((c) => !l0.includes(c.id) && !c.auto), 6000); const l1 = L().length; await garde('Montage parti', 100);
+  await D.appuie(7); await dodo(500); await garde('Moments forts'); await D.appuie(8); await D.appuie(5); await voit('GARDER : le moment fort rejoint mes clips', () => FO().length === f0.length - 1 && L().includes(f0[0])); await garde('Gardé', 100); await D.appuie(7); await dodo(200); await D.appuie(5); await dodo(200); dit(FO().length === f0.length - 1, 'dans MES CLIPS, la place de GARDER est vide');
+  await D.appuie(1); await voit('SCORE FINAL : une image arrive', () => E().clips.some((c) => c.type === 'image'), 8000); await garde('Score final', 100);
+  // MATCH : direct et enregistrement
+  await D.appuie(29); await dodo(300); await garde('Match'); await D.appuie(0, 400); await dodo(500); dit(!E().direct.stream && !E().direct.busy, 'appui court sur LANCER LE DIRECT : rien ne part');
+  await D.appuie(0, 1700); await voit('LANCER LE DIRECT', () => E().direct.stream, 8000); await dodo(1200); await garde('En direct'); await D.appuie(1, 900); await voit('ENREGISTRER', () => E().direct.record, 8000); await garde('En direct et enregistré');
+  await D.appuie(1, 1700); await voit('enregistrement arrêté', () => !E().direct.record, 9000); dit(E().direct.stream, 'le direct continue'); await D.appuie(0, 500); await dodo(500); dit(E().direct.stream, 'appui court sur ARRÊTER : le direct continue'); await D.appuie(0, 1700); await voit('direct arrêté', () => !E().direct.stream && !E().direct.busy, 9000); await dodo(300); dit(!E().direct.alert, 'aucune fausse alerte', JSON.stringify(E().direct.alert));
+  // chrono et périodes
+  const s = () => E().match.clock.seconds; for (const [i, v] of [[8, 208], [9, 198], [10, 197], [12, 198], [13, 208], [14, 268]]) { await D.appuie(i); await voit(`réglage du chrono ${i} : ${v}`, () => Math.abs(s() - v) < 0.11); }
+  await D.appuie(15, 200); await dodo(200); dit(s() === 268, 'appui court sur CHRONO AU DÉBUT : rien'); await D.appuie(15, 900); await voit('CHRONO AU DÉBUT', () => s() === 600);
+  await D.appuie(19); await voit('4e quart-temps', () => E().match.period === 4); await D.appuie(20); await voit('prolongation', () => E().match.period === 5); await garde('Prolongation'); await D.appuie(17); await voit('retour au 2e', () => E().match.period === 2);
+  await D.appuie(3); await voit('INVERSER LES ÉQUIPES', () => E().match.home.teamId === 't2' && E().match.away.teamId === 't1'); await D.appuie(3); await voit('et retour', () => E().match.home.teamId === 't1');
+  const c = E().config.cameras.map((x) => x.scene); await D.appuie(4); await voit('INVERSER CAM 2-3', () => E().config.cameras[1].scene === c[2] && E().config.cameras[2].scene === c[1]); await D.appuie(4); await voit('et retour', () => E().config.cameras[1].scene === c[1]);
+  await D.appuie(6); await dodo(250); await garde('Autres scènes'); await D.appuie(0); await voit('une autre scène', () => E().obs.current === 'Mi-temps'); await D.appuie(24); await dodo(150); await D.appuie(0); await voit('caméra 1', () => E().obs.current === 'Plan large');
+  await D.appuie(29); await dodo(150); await D.appuie(7); await voit('OUVRIR L’APPLI', () => commandes().some((m) => m.event === 'openUrl' && /^http:\/\/localhost:\d+\/$/.test(m.payload.url))); await D.appuie(22); await voit('MES AUTRES TOUCHES', () => commandes().some((m) => m.event === 'switchToProfile' && m.context === 'UUID-EXT' && m.device === 'XL1' && !m.payload.profile));
+  // nouveau match : sport, domicile, extérieur, c'est prêt
+  await D.appuie(2); await dodo(250); await garde('Nouveau match : sport'); const S = Object.keys(E().sports), k = S.indexOf('hand'); await D.appuie(8 + k); await dodo(200); await D.appuie(8 + 2); await dodo(200); await garde('Extérieur (sans l’équipe déjà prise)'); await D.appuie(8 + 3); await dodo(200); await garde('C’est prêt');
+  dit(E().match.sport === 'basket' && E().match.home.teamId === 't1', 'tant qu’on n’a pas appuyé sur COMMENCER, le match ne change pas'); await D.appuie(0); await dodo(150); await D.appuie(8 + 3); await dodo(150); await D.appuie(13); await voit('COMMENCER', () => E().match.sport === 'hand' && E().match.home.teamId === 't3' && E().match.away.teamId === 't5' && E().match.home.score === 0, 5000); await garde('Le match de hand');
+  await D.appuie(17); await voit('un point en hand', () => E().match.home.score === 1);
+});

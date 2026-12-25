@@ -1,0 +1,6 @@
+Extension Stream Deck pour Zapp Media Live.
+
+Logiciels libres utilisés, avec leur licence :
+- resvg-wasm (dessin des touches) : Mozilla Public License 2.0, https://github.com/thx/resvg-js
+- ws (liaison avec le logiciel Stream Deck) : MIT, Copyright (c) 2011 Einar Otto Stangvik et ses contributeurs, https://github.com/websockets/ws
+- Barlow Condensed (lettres des touches) : SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors, https://github.com/jpt/barlow

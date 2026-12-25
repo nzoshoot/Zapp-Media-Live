@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Zapp Media Live</title>
+<style>
+body{margin:0;padding:14px 16px;background:#0C1831;color:#C3CFE9;font:13px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;border-left:4px solid #2E7BFF}
+b{color:#F4F7FF}h1{margin:0 0 6px;font-size:14px;color:#FFD43B;text-transform:uppercase;letter-spacing:.02em}ul,ol{margin:8px 0 0;padding-left:18px}li{margin:3px 0}p{margin:6px 0 0}
+i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;transform:skewX(-13deg)}
+#etat{margin:10px 0 0;padding:8px 10px;border-radius:5px;background:#162647;color:#F4F7FF;font-weight:600}#etat i{border-radius:50%;transform:none;background:#8DA2CC}#etat.oui i{background:#2BD97C}#etat.non i{background:#FF3B4E}
+summary{margin-top:12px;color:#8DB8FF;cursor:pointer}label{display:block;margin-top:8px}
+input{box-sizing:border-box;width:100%;margin-top:4px;padding:7px 9px;border:1px solid #3A5590;border-radius:5px;background:#081226;color:#F4F7FF;font:inherit}input:focus,summary:focus-visible{outline:2px solid #2E7BFF}
+</style></head><body>
+<h1>Rien à régler</h1>
+<b>Cette touche suit Zapp Media Live toute seule.</b> Ouvre l’appli sur le PC du direct et les touches s’allument.
+<div id="etat" role="status"><i></i><span>Un instant…</span></div>
+<ul>
+<li><i style="background:#FF3B4E"></i>Rouge : à l’antenne</li>
+<li><i style="background:#F4F7FF"></i>Blanc : écrans et bandeaux</li>
+<li><i style="background:#FFD43B"></i>Jaune : replays et clips</li>
+<li><i style="background:#2BD97C"></i>Vert : chrono et retour au jeu</li>
+<li><i style="background:#21396F"></i>Bleu nuit : menus et réglages</li>
+</ul>
+<details><summary>Les touches restent vides ?</summary>
+<ol>
+<li>Zapp Media Live est ouvert sur le PC.</li>
+<li>Cet ordinateur et le PC sont sur le même Wi-Fi.</li>
+<li>Sur Mac : <b>Réglages Système</b>, <b>Confidentialité et sécurité</b>, <b>Réseau local</b>, puis active <b>Stream Deck</b>.</li>
+</ol>
+<label>Toujours rien ? Écris l’adresse affichée sous le QR code du PC
+<input id="adresse" placeholder="automatique" autocomplete="off" spellcheck="false"></label>
+</details>
+<script>
+var ws, reglages = {}, champ = document.getElementById('adresse'), etat = document.getElementById('etat');
+function connectElgatoStreamDeckSocket(port, uuid, evenement, info, action) {
+  var touche = {}; try { touche = JSON.parse(action); } catch (e) { /* rien */ }
+  ws = new WebSocket('ws://127.0.0.1:' + port);
+  var dis = function (o) { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  var demande = function () { dis({ event: 'sendToPlugin', action: touche.action, context: uuid, payload: { demande: 'etat' } }); };
+  ws.onopen = function () { dis({ event: evenement, uuid: uuid }); dis({ event: 'getGlobalSettings', context: uuid }); demande(); setInterval(demande, 1500); };
+  ws.onmessage = function (e) {
+    var m = JSON.parse(e.data), p = m.payload || {};
+    if (m.event === 'didReceiveGlobalSettings') { reglages = p.settings || {}; if (document.activeElement !== champ) champ.value = reglages.adresse || ''; }
+    if (m.event === 'sendToPropertyInspector') {
+      etat.className = p.relie ? 'oui' : p.bloque ? 'non' : '';
+      etat.lastChild.textContent = p.relie ? (p.loin ? 'Relié au PC du direct (' + p.ou + ')' : 'Relié à Zapp Media Live') : p.bloque ? 'Le Mac bloque le réseau local' : p.loin && p.cherche ? 'Je cherche le PC du direct…' : p.loin ? 'PC du direct pas trouvé, je cherche encore' : 'Zapp Media Live est fermé';
+      if (p.bloque) document.querySelector('details').open = true;
+    }
+  };
+  champ.onchange = function () { reglages.adresse = champ.value.trim(); dis({ event: 'setGlobalSettings', context: uuid, payload: reglages }); };
+}
+</script>
+</body></html>
