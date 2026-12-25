@@ -1,10 +1,11 @@
 'use strict';
-// L'extension Stream Deck : elle dessine les touches et transmet les appuis. Le logiciel Elgato la lance tout seul.
-const fs = require('fs'), path = require('path'), WebSocket = require('ws');
+// Les boutons : ils dessinent les touches et traitent les appuis. Le lanceur (lanceur.js) les fait tourner et leur passe tout ce que dit le logiciel Stream Deck.
+// C'est cette partie qui se met à jour toute seule.
+const fs = require('fs'), path = require('path'), { parentPort: lanceur, workerData } = globalThis.zappDirect || require('worker_threads');
 const { grille, seule, phrase, ferme, dixiemes, COLS, LIGNES } = require('./pages'), { touche } = require('./touches'), { Images } = require('./images'), { Appli } = require('./appli'), rendu = require('./rendu');
 
 const ID = 'com.zappmedia.live', PROFIL = 'Zapp Media Live';
-const args = {}; for (let i = 2; i < process.argv.length - 1; i += 2) args[process.argv[i].replace(/^-+/, '')] = process.argv[i + 1];
+const { args, version } = workerData, ESSAI = !!process.env.ZAPP_MAJ_ESSAI, MIN = 60000;
 
 const MAC = (() => { if (process.platform === 'darwin') return true; try { return JSON.parse(args.info).application.platform === 'mac'; } catch (e) { return false; } })(); // sur un Mac, l'appli est forcément sur un autre ordinateur
 
@@ -14,22 +15,25 @@ const tenues = new Map();    // contexte -> appui long en cours
 const eclats = new Map();    // contexte -> { genre, fin } : coche ou « RESTE APPUYÉ » pendant un instant
 const cache = new Map();     // touche déjà dessinée -> image
 const dernier = { bandeau: null, pub: null }; // pour faire tourner les partenaires et les spots
-let alerte = '', deck = null, S = null, message = null, minuterie = null, sale = true, touchee = null, memoire = {}, parti = false;
+let alerte = '', S = null, message = null, minuterie = null, sale = true, touchee = null, memoire = {}, parti = false, montre = false, maj = {};
+let appuye = Date.now(), perdu = Date.now(), enDirect = false, libre = false; // de quoi savoir si on peut être remplacé
 
-const dis = (o) => { if (deck && deck.readyState === WebSocket.OPEN) deck.send(JSON.stringify(o)); };
+const dis = (o) => lanceur.postMessage(JSON.stringify(o));
 const journal = (m) => dis({ event: 'logMessage', payload: { message: `[Zapp Media Live] ${m}` } });
+const casse = (m) => lanceur.postMessage({ erreur: m });
 const vueDe = (appareil) => { if (!vues.has(appareil)) vues.set(appareil, { page: 'direct', rang: 0, choix: new Set(), neuf: {} }); return vues.get(appareil); };
 
 const images = new Images(() => reveille(), () => appli.ou);
 const appli = new Appli({
   etat(s) {
-    S = s; if (!s) { images.vide(); return reveille(); }
+    if (!s && S) { perdu = Date.now(); enDirect = !!occupe(); } if (s && !S) { commence(); lanceur.postMessage({ cherche: true }); }
+    S = s; if (!s) { images.vide(); signale(); return reveille(); }
     const b = s.match.banner || {}, pb = s.playback || {}, al = ((s.direct || {}).alert || {}).key || '';
-    if (al !== alerte) { alerte = al; message = null; } // une alerte arrive ou se termine : l'ancien message laisse la place
+    if (al !== alerte || (message && message.maj && occupe())) { alerte = al; message = null; } // une alerte arrive ou se termine : l'ancien message laisse la place
     if (b.sponsorId && b.until > appli.heure()) dernier.bandeau = b.sponsorId;
     if (pb.kind === 'ad') { const p = (s.ads || []).find((a) => a.name === pb.label); if (p) dernier.pub = p.id; }
     const la = new Set((s.clips || []).map((c) => c.id)); for (const v of vues.values()) for (const id of v.choix) if (!la.has(id)) v.choix.delete(id);
-    reveille();
+    signale(); reveille();
   },
   message: (t) => { eclats.delete(touchee); dire(t); }, // l'appli a dit non : pas de coche
   retiens: (o) => { memoire = { ...memoire, ...o }; dis({ event: 'setGlobalSettings', context: args.pluginUUID, payload: memoire }); }, // l'adresse du PC, pour la prochaine fois
@@ -39,6 +43,21 @@ function dire(t, ton) {
   const c = cases.get(touchee); if (c && c.nom !== 'regie') { journal(t); return dis({ event: 'showAlert', context: touchee }); }
   message = { texte: String(t), ton, fin: Date.now() + Math.min(9000, 2600 + String(t).length * 55) }; reveille();
 }
+
+// ---------- Se laisser remplacer par une version plus récente ----------
+// Jamais pendant un direct, un enregistrement, un chrono, une lecture ou une interview, ni quand on se sert des touches.
+const occupe = () => { const d = S.direct || {}; return S.bilanLive || d.stream || d.record || d.busy || S.interview || S.match.clock.running || (S.playback || {}).kind; };
+function signale() {
+  const t = Date.now(), repos = t - appuye, l = repos > (ESSAI ? 300 : MIN) && !tenues.size && (S ? !occupe() : t - perdu > (enDirect ? 180 * MIN : ESSAI ? 300 : 10 * MIN)) // liaison perdue en plein direct : elle va revenir
+    && (repos > 10 * MIN || [...vues.values()].every((v) => v.page === 'direct' && !v.choix.size)); // une page ouverte : on la laisse un moment
+  if (l !== libre) { libre = l; lanceur.postMessage({ libre }); }
+}
+// Rien n'est dessiné avant de savoir si l'appli est là : au démarrage, les touches gardent leur image au lieu d'afficher « OUVRE ZAPP MEDIA LIVE » un instant.
+function commence() { if (montre) return; montre = true; reveille(); setTimeout(() => lanceur.postMessage({ pret: true }), ESSAI ? 400 : 1000); }
+const ORDRES = {
+  bat() { lanceur.postMessage({ bat: true }); signale(); }, maj(m) { maj = m; },
+  enPlace() { for (const c of cases.values()) c.envoye = null; message = { texte: `Boutons mis à jour version ${version}`, ton: 'vert', fin: Infinity, maj: true }; reveille(); }, // jusqu'au premier appui
+};
 
 // ---------- Ce qu'une touche peut demander ----------
 function gestes(ctx) {
@@ -63,7 +82,7 @@ function contenu(c, t, pages) {
     if (!g) {
       const v = vueDe(c.appareil);
       g = S ? grille(S, v, monde()) : ferme(appli.situation());
-      if (message && message.fin > t && S) phrase(message.texte, message.ton).forEach((k, i) => { const vrai = g[(LIGNES - 1) * COLS + i] || {}; g[(LIGNES - 1) * COLS + i] = { ...k, appui: vrai.appui, tenir: vrai.tenir, tenu: vrai.tenu, pourquoi: vrai.pourquoi, muet: vrai.eteint }; });
+      if (message && message.fin > t && S) phrase(message.texte, message.ton).forEach((k, i) => { const vrai = g[(LIGNES - 1) * COLS + i] || {}; g[(LIGNES - 1) * COLS + i] = message.maj ? { ...k, appui: () => {} } : { ...k, appui: vrai.appui, tenir: vrai.tenir, tenu: vrai.tenu, pourquoi: vrai.pourquoi, muet: vrai.eteint }; });
       pages.set(c.appareil, g);
     }
     return c.i < 0 ? null : g[c.i];
@@ -86,10 +105,10 @@ function peint() {
   minuterie = null; sale = false; const t = Date.now(), pages = new Map(); images.voulues.clear();
   for (const [ctx, c] of cases) {
     if (c.enMulti) continue;
-    let k; try { k = habille(ctx, contenu(c, t, pages), t); } catch (e) { journal(`${c.nom} : ${e.stack || e}`); k = { fond: 'vide' }; }
+    let k; try { k = habille(ctx, contenu(c, t, pages), t); } catch (e) { casse(`${c.nom} : ${e.stack || e}`); k = { fond: 'vide' }; }
     const m = k ? marque(k) : ''; if (m === c.envoye) continue; c.envoye = m;
     let u = cache.get(m);
-    if (u) cache.delete(m); else try { u = rendu.uri(touche(k)); } catch (e) { journal(`dessin : ${e.stack || e}`); continue; }
+    if (u) cache.delete(m); else try { u = rendu.uri(touche(k)); } catch (e) { casse(`dessin : ${e.stack || e}`); continue; }
     if (fixe(k)) cache.set(m, u); if (cache.size > 420) cache.delete(cache.keys().next().value);
     dis({ event: 'setImage', context: ctx, payload: { image: u, target: 0 } });
   }
@@ -108,7 +127,7 @@ function programme(t) { // la prochaine fois où quelque chose bougera tout seul
   if (message) { if (message.fin > t) d = Math.min(d, Math.max(20, message.fin - t + 5)); else message = null; }
   minuterie = setTimeout(peint, d);
 }
-function reveille() { if (sale && minuterie) return; sale = true; clearTimeout(minuterie); minuterie = setTimeout(peint, 8); }
+function reveille() { if (!montre || (sale && minuterie)) return; sale = true; clearTimeout(minuterie); minuterie = setTimeout(peint, 8); }
 
 // une caméra à la fois, seulement si sa touche est affichée ; moins souvent quand le PC peine
 let tour = 0;
@@ -120,7 +139,7 @@ setInterval(() => {
 
 // ---------- Les appuis ----------
 function baisse(ctx) {
-  const c = cases.get(ctx); if (!c) return; touchee = ctx; if (!S && c.nom !== 'ouvrir') return appli.maintenant(); const t = Date.now(), k = contenu(c, t, new Map()); if (!k) return; const a = gestes(ctx);
+  const c = cases.get(ctx), t = Date.now(); if (!c) return; touchee = ctx; appuye = t; signale(); if (!S && c.nom !== 'ouvrir') return appli.maintenant(); const k = contenu(c, t, new Map()); if (!k) return; const a = gestes(ctx);
   if (k.eteint || k.muet) { if (k.pourquoi) dire(k.pourquoi); return; }
   if (c.nom === 'regie') message = null; // un vrai appui : l'explication d'avant ne sert plus
   if (k.tenir && !c.enMulti) {
@@ -145,15 +164,16 @@ const RECUS = {
   deviceDidDisconnect(m) { for (const [ctx, c] of cases) if (c.appareil === m.device) { leve(ctx); cases.delete(ctx); } },
   systemDidWakeUp() { for (const c of cases.values()) c.envoye = null; appli.verifie(); reveille(); },
   didReceiveGlobalSettings(m) { memoire = (m.payload && m.payload.settings) || {}; if (parti) appli.change(memoire.adresse); else debute(); },
-  sendToPlugin(m) { dis({ event: 'sendToPropertyInspector', action: m.action, context: m.context, payload: { relie: !!S, ou: appli.ou.host, ...appli.situation() } }); }, // le panneau d'aide demande où on en est
+  sendToPlugin(m) { dis({ event: 'sendToPropertyInspector', action: m.action, context: m.context, payload: { relie: !!S, ou: appli.ou.host, ...appli.situation(), version, maj: maj.etat, suivante: maj.suivante } }); }, // le panneau d'aide demande où on en est
 };
-function debute() { if (parti) return; parti = true; appli.regle(memoire); appli.demarre(); }
+function debute() { if (parti) return; parti = true; appli.regle(memoire); appli.demarre(); setTimeout(commence, ESSAI ? 300 : 1500); }
 async function lance() {
-  await rendu.demarre(fs.readFileSync(path.join(__dirname, 'dessin.wasm')));
-  deck = new WebSocket(`ws://127.0.0.1:${args.port}`);
-  deck.on('open', () => { dis({ event: args.registerEvent, uuid: args.pluginUUID }); if (!rendu.marche) journal('moteur de dessin absent : touches envoyées en SVG'); dis({ event: 'getGlobalSettings', context: args.pluginUUID }); setTimeout(debute, 700); });
-  deck.on('message', (d) => { let m; try { m = JSON.parse(d); } catch (e) { return; } const f = RECUS[m.event]; if (f) try { f(m); } catch (e) { journal(`${m.event} : ${e.stack || e}`); } });
-  deck.on('close', () => { appli.arrete(); process.exit(0); }); deck.on('error', () => process.exit(1));
+  await rendu.demarre(fs.readFileSync(path.join(__dirname, 'dessin.wasm'))); if (!rendu.marche) casse('moteur de dessin absent : touches envoyées en SVG');
+  lanceur.on('message', (d) => {
+    if (typeof d === 'object') { for (const o in d) if (ORDRES[o]) ORDRES[o](d[o]); return; }
+    const m = JSON.parse(d), f = RECUS[m.event]; if (f) try { f(m); } catch (e) { casse(`${m.event} : ${e.stack || e}`); }
+  });
+  dis({ event: 'getGlobalSettings', context: args.pluginUUID }); setTimeout(debute, 700);
 }
-process.on('uncaughtException', (e) => journal(`erreur : ${e.stack || e}`)); process.on('unhandledRejection', (e) => journal(`erreur : ${(e && e.stack) || e}`));
+process.on('uncaughtException', (e) => casse(`erreur : ${e.stack || e}`)); process.on('unhandledRejection', (e) => casse(`erreur : ${(e && e.stack) || e}`));
 lance();

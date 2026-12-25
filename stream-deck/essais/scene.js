@@ -7,13 +7,13 @@ const dodo = (ms) => new Promise((r) => setTimeout(r, ms));
 async function attends(f, ms = 4000, quoi = '') { const fin = Date.now() + ms; for (;;) { const r = await f(); if (r) return r; if (Date.now() > fin) throw new Error('attente dépassée : ' + (quoi || f)); await dodo(25); } }
 
 // --- faux logiciel Stream Deck, sur Windows ou sur Mac : il lance l'extension comme le vrai
-function fauxDeck(D, { port, node = process.execPath, env = {}, mac = false }) {
+function fauxDeck(D, { port, node = process.execPath, env = {}, mac = false, ext = EXT }) {
   D.memoire = D.memoire || {}; D.recu = []; D.touches = Array(32).fill(null); D.images = new Map(); D.compte = 0; D.journal = [];
   const wss = new WebSocketServer({ port, host: '127.0.0.1' }); let prise = null; D.inscrit = null;
   wss.on('connection', (ws) => { prise = ws; ws.on('message', (d) => {
     const m = JSON.parse(d); D.recu.push({ ...m, payload: m.event === 'setImage' ? undefined : m.payload, t: Date.now() });
     if (m.event === 'registerPlugin') D.inscrit = m.uuid; if (m.event === 'setGlobalSettings') D.memoire = m.payload; if (m.event === 'getGlobalSettings' || m.event === 'setGlobalSettings') envoie({ event: 'didReceiveGlobalSettings', payload: { settings: D.memoire } }); if (m.event === 'logMessage') D.journal.push(m.payload.message);
-    if (m.event === 'setImage') { D.compte++; const b = Buffer.from(m.payload.image.split(',')[1], 'base64'); D.images.set(m.context, { b, type: m.payload.image.slice(5, m.payload.image.indexOf(';')), t: Date.now(), n: ((D.images.get(m.context) || {}).n || 0) + 1 }); const i = /^c(\d+)$/.exec(m.context); if (i) D.touches[+i[1]] = b; }
+    if (m.event === 'setImage') { D.compte++; const b = Buffer.from(m.payload.image.split(',')[1], 'base64'); D.images.set(m.context, { b, type: m.payload.image.slice(5, m.payload.image.indexOf(';')), t: Date.now(), n: ((D.images.get(m.context) || {}).n || 0) + 1 }); const i = /^c(\d+)$/.exec(m.context); if (i) { D.touches[+i[1]] = b; if (D.suite) D.suite.push([+i[1], b]); } }
   }); });
   const envoie = (o) => prise.send(JSON.stringify(o)), dev = 'XL1', corps = (i, plus) => ({ settings: {}, coordinates: { column: i % 8, row: Math.floor(i / 8) }, controller: 'Keypad', state: 0, isInMultiAction: false, ...plus });
   D.pose = (ctx, nom, plus) => envoie({ event: 'willAppear', action: 'com.zappmedia.live.' + nom, context: ctx, device: dev, payload: corps(0, plus) }); D.retire = (ctx, nom) => envoie({ event: 'willDisappear', action: 'com.zappmedia.live.' + nom, context: ctx, device: dev, payload: corps(0) });
@@ -21,15 +21,16 @@ function fauxDeck(D, { port, node = process.execPath, env = {}, mac = false }) {
   D.appuie = async (i, ms = 60) => { D.bas(i); await dodo(ms); D.haut(i); }; D.envoie = envoie;
   D.coupeDeck = () => prise.close(); D.profil = () => { for (let i = 0; i < 32; i++) envoie({ event: 'willAppear', action: 'com.zappmedia.live.regie', context: 'c' + i, device: dev, payload: corps(i) }); };
   D.lance = async () => {
+    await attends(() => wss.address(), 4000, 'faux logiciel prêt'); // le vrai est toujours prêt avant de lancer une extension
     const info = JSON.stringify({ application: { language: 'fr', platform: mac ? 'mac' : 'windows', platformVersion: mac ? '15.5.0' : '10.0.26200', version: '7.6.0.0' }, plugin: { uuid: 'com.zappmedia.live', version: '1.0.0.0' }, devicePixelRatio: 2, colors: {}, devices: [{ id: dev, name: 'Stream Deck XL', size: { columns: 8, rows: 4 }, type: 2 }] });
-    D.ext = spawn(node, [path.join(EXT, 'bin/plugin.js'), '-port', String(port), '-pluginUUID', 'UUID-EXT', '-registerEvent', 'registerPlugin', '-info', info], { cwd: EXT, env: { PATH: process.env.PATH, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    D.inscrit = null; D.ext = spawn(node, [path.join(ext, 'bin/plugin.js'), '-port', String(port), '-pluginUUID', 'UUID-EXT', '-registerEvent', 'registerPlugin', '-info', info], { cwd: ext, env: { PATH: process.env.PATH, ZAPP_MAJ_URL: 'non', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
     D.fini = null; D.ext.on('exit', (c) => { D.fini = c; }); D.sortie = ''; for (const f of [D.ext.stdout, D.ext.stderr]) f.on('data', (d) => { D.sortie += d; });
     await attends(() => D.inscrit, 6000, 'inscription de l’extension');
   };
   return wss;
 }
 
-async function decor({ base = 8973, clips = 14, forts = 3, pubs = true, node = process.execPath } = {}) {
+async function decor({ base = 8973, clips = 14, forts = 3, pubs = true, node = process.execPath, env = {}, ext } = {}) {
   const P = base, RELAIS = base + 11, OBS = base + 12, DECK = base + 13, B = `http://127.0.0.1:${P}`, D = {};
   // --- faux OBS
   const faireObs = () => { const m = createMock({ port: OBS, password: 'x', quiet: true, replayMs: 6000, adMs: 4000 }); m.st.onShot = (q, ok) => { const n = String(q.sourceName || ''), c = /^Cam 2/.test(n) ? '2' : /^Cam 3/.test(n) ? '3' : '1'; D.photos = (D.photos || 0) + 1; ok(fs.readFileSync(IMG + 'cam' + c + '.jpg')); }; return m; };
@@ -60,11 +61,11 @@ async function decor({ base = 8973, clips = 14, forts = 3, pubs = true, node = p
   for (const [c, o] of [['score', { side: 'home', value: 42 }], ['score', { side: 'away', value: 38 }], ['period', { value: 2 }], ['clockSet', { seconds: 268 }], ['replaySetup', {}]]) await D.poste(c, o);
   // --- mes yeux sur l'appli : son vrai état, sans passer par l'extension
   const yeux = new WebSocket(`ws://127.0.0.1:${P}/ws`); yeux.on('error', () => {}); yeux.on('message', (m) => { const o = JSON.parse(m); if (o.type === 'state') D.E = o.state; }); await attends(() => D.E, 4000, 'état');
-  // --- un relais que je peux couper : « appli fermée »
+  // --- un relais que je peux couper (« appli fermée ») ou ralentir (D.retard : l'appli est sur un autre ordinateur)
   const fils = new Set(); let relais = null;
-  D.ouvreAppli = () => new Promise((ok) => { relais = net.createServer((a) => { const b = net.connect(P, '127.0.0.1'); for (const [x, y] of [[a, b], [b, a]]) { fils.add(x); x.on('error', () => y.destroy()); x.on('close', () => { fils.delete(x); y.destroy(); }); } a.pipe(b); b.pipe(a); }).listen(RELAIS, '127.0.0.1', ok); });
+  D.ouvreAppli = () => new Promise((ok) => { relais = net.createServer((a) => { const b = net.connect(P, '127.0.0.1'); for (const [x, y] of [[a, b], [b, a]]) { fils.add(x); x.on('error', () => y.destroy()); x.on('close', () => { fils.delete(x); y.destroy(); }); } setTimeout(() => { a.pipe(b); b.pipe(a); }, D.retard || 0); }).listen(RELAIS, '127.0.0.1', ok); });
   D.fermeAppli = () => new Promise((ok) => { relais.close(ok); for (const f of fils) f.destroy(); });
-  const wss = fauxDeck(D, { port: DECK, node, env: { ZAPP_PORT: String(RELAIS), ZAPP_SANS_RECHERCHE: '1' } });
+  const wss = fauxDeck(D, { port: DECK, node, ext, env: { ZAPP_PORT: String(RELAIS), ZAPP_SANS_RECHERCHE: '1', ...env } });
   D.arrete = async () => { if (D.ext && D.fini === null) D.ext.kill(); yeux.terminate(); wss.close(); if (relais) await D.fermeAppli().catch(() => {}); appli.kill(); await D.obs.close().catch(() => {}); };
   D.data = data; D.B = B;
   return D;

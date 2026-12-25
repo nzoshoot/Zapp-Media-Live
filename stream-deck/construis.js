@@ -2,7 +2,7 @@
 // Fabrique l'extension à double-cliquer : node construis.js
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), { createHash } = require('crypto'), { execFileSync } = require('child_process');
 const { touche, equipe, NUIT, BLEU, JAUNE, ROUGE, VERT } = require('./src/touches'), ICONES = require('./src/icones'), LOGO = require('./src/logo'), rendu = require('./src/rendu');
-const ID = 'com.zappmedia.live', NOM = 'Zapp Media Live', VERSION = require('./package.json').version + '.0', ICI = __dirname, SORTIE = path.join(ICI, 'dist'), EXT = path.join(SORTIE, ID + '.sdPlugin');
+const PAQUET = require('./package.json'), ID = 'com.zappmedia.live', NOM = 'Zapp Media Live', VERSION = PAQUET.version + '.0', ICI = __dirname, SORTIE = path.join(ICI, 'dist'), EXT = path.join(SORTIE, ID + '.sdPlugin');
 const ecris = (f, d) => { const p = path.join(EXT, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, d); };
 
 // ---------- Les boutons proposés dans la liste du logiciel ----------
@@ -60,8 +60,9 @@ function profilLivre() { // comme les profils livrés dans les extensions d'Elga
   if (fs.existsSync(EXT)) fs.renameSync(EXT, path.join(SORTIE, `avant-${Date.now()}`));
   fs.mkdirSync(EXT, { recursive: true });
   await rendu.demarre(fs.readFileSync(path.join(ICI, 'node_modules/@resvg/resvg-wasm/index_bg.wasm')));
-  require('esbuild').buildSync({ entryPoints: [path.join(ICI, 'src/plugin.js')], bundle: true, platform: 'node', target: 'node20', minify: true, legalComments: 'none', outfile: path.join(EXT, 'bin/plugin.js'), logLevel: 'error', external: ['bufferutil', 'utf-8-validate'] });
+  for (const [de, vers] of [['lanceur', 'plugin'], ['moteur', 'moteur']]) require('esbuild').buildSync({ entryPoints: [path.join(ICI, `src/${de}.js`)], bundle: true, platform: 'node', target: 'node20', minify: true, legalComments: 'none', outfile: path.join(EXT, `bin/${vers}.js`), logLevel: 'error', external: ['bufferutil', 'utf-8-validate'] });
   fs.copyFileSync(path.join(ICI, 'node_modules/@resvg/resvg-wasm/index_bg.wasm'), path.join(EXT, 'bin/dessin.wasm'));
+  ecris('bin/version.json', JSON.stringify({ version: PAQUET.version, lanceur: PAQUET.lanceur })); // la version des boutons, et le numéro du lanceur dont ils ont besoin
   for (const [id, , , k, ic] of ACTIONS) { ecris(`imgs/liste/${id}.svg`, pictoListe(ic || id)); const s = touche(k); ecris(`imgs/touches/${id}.png`, rendu.png(s, 72)); ecris(`imgs/touches/${id}@2x.png`, rendu.png(s, 144)); }
   const icone = touche({ fond: 'vide', dessin: symbole.dessin }); ecris('imgs/extension.png', rendu.png(icone, 256)); ecris('imgs/extension@2x.png', rendu.png(icone, 512));
   ecris('imgs/categorie.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="${LOGO.symbole.x - 10} ${LOGO.symbole.y - 24} ${LOGO.symbole.w + 20} ${LOGO.symbole.w + 20}"><g fill="#FFFFFF">${LOGO.symbole.d}</g></svg>`);

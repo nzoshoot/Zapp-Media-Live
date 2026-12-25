@@ -1,6 +1,6 @@
 'use strict';
 // Essai du panneau d'aide (celui qui s'ouvre sous les touches dans le logiciel) dans un vrai navigateur, avec un faux logiciel Stream Deck.
-const path = require('path'), { WebSocketServer } = require('ws'), { chromium } = require('playwright'), { EXT, attends } = require('./scene');
+const path = require('path'), { WebSocketServer } = require('ws'), { chromium } = require('playwright'), { EXT, attends, dodo } = require('./scene');
 let bon = 0; const rates = [], dit = (ok, n, p = '') => { if (ok) bon++; else rates.push(n + '  ' + p); };
 (async () => {
   let reponse = {}, memoire = { connu: '192.168.1.20' }; const recu = [], wss = new WebSocketServer({ port: 9560, host: '127.0.0.1' });
@@ -13,7 +13,11 @@ let bon = 0; const rates = [], dit = (ok, n, p = '') => { if (ok) bon++; else ra
     reponse = r; await attends(async () => (await lu()) === attendu, 2500, attendu).then(() => dit(true, attendu), async () => dit(false, attendu, await lu()));
     if (r.ou === '192.168.1.20') await p.screenshot({ path: S + 'panneau1.png' });
   }
-  dit(await p.evaluate(() => document.querySelector('details').open), 'réseau bloqué : l’aide s’ouvre toute seule'); await p.setViewportSize({ width: 420, height: 640 }); await p.screenshot({ path: S + 'panneau2.png' });
+  for (const [maj, suivante, attendu] of [['', '', 'Version 1.3.0'], ['à jour', '', 'Version 1.3.0, à jour'], ['téléchargement', '1.4.0', 'Version 1.3.0, la 1.4.0 arrive…'], ['prête', '1.4.0', 'Version 1.3.0, la 1.4.0 s’installera toute seule hors direct'], ['hors ligne', '', 'Version 1.3.0, pas d’internet pour chercher plus récent'],
+    ['fichier', '2.0.0', 'Version 1.3.0, la 2.0.0 demande un nouveau fichier à double-cliquer'], ['bloquée', '', 'Version 1.3.0, mise à jour impossible : dossier protégé ou disque plein'], ['inactive', '', 'Version 1.3.0, sans mise à jour automatique sur cet ordinateur']]) {
+    reponse = { relie: true, version: '1.3.0', maj, suivante }; const l = () => p.textContent('#version'); await attends(async () => (await l()) === attendu, 2500, attendu).then(() => dit(true, attendu), async () => dit(false, attendu, await l())); if (maj === 'à jour') await p.screenshot({ path: S + 'panneau3.png' });
+  }
+  reponse = { loin: true, bloque: true }; await dodo(1700); dit((await p.textContent('#version')) === '', 'version inconnue : rien d’écrit'); dit(await p.evaluate(() => document.querySelector('details').open), 'réseau bloqué : l’aide s’ouvre toute seule'); await p.setViewportSize({ width: 420, height: 640 }); await p.screenshot({ path: S + 'panneau2.png' });
   await p.fill('#adresse', ' http://192.168.1.33:8787/ '); await p.press('#adresse', 'Tab'); await attends(() => memoire.adresse, 2000, 'adresse envoyée').catch(() => {}); dit(memoire.adresse === 'http://192.168.1.33:8787/' && memoire.connu === '192.168.1.20', 'adresse écrite à la main : enregistrée, le reste est gardé', JSON.stringify(memoire));
   await p.fill('#adresse', ''); await p.press('#adresse', 'Tab'); await attends(() => memoire.adresse === '', 2000, 'vidée').catch(() => {}); dit(memoire.adresse === '', 'adresse vidée : retour à l’automatique');
   dit(!err.length, 'aucune erreur', err.join(' | ')); await b.close(); wss.close(); console.log(`PANNEAU : ${bon} ok, ${rates.length} ko`); rates.forEach((r) => console.log('  KO  ' + r)); process.exit(rates.length ? 1 : 0);

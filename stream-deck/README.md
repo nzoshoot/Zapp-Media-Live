@@ -10,6 +10,12 @@ Une extension pour le Stream Deck XL (32 touches). Elle dessine les touches aux 
 
 Si les 32 touches ne s'affichent pas toutes seules, double-clique aussi sur `a-installer/Profil-32-touches.streamDeckProfile`.
 
+## Mises à jour
+
+Les boutons se mettent à jour tout seuls depuis la version 1.3 : il n'y a plus de fichier à double-cliquer. Ils regardent dans `maj/` à l'ouverture du logiciel Stream Deck, à l'ouverture de l'appli, puis toutes les trois heures. La nouvelle version s'installe quand rien n'est en cours, jamais pendant un direct, un enregistrement ou un chrono. Si elle a un défaut, la précédente revient toute seule.
+
+La version en place est écrite sous les réglages de chaque touche, dans le logiciel Stream Deck.
+
 ## Reprendre le code
 
 Il faut Node.js 22 ou plus récent.
@@ -28,13 +34,30 @@ npx @elgato/cli pack -f -o livraison dist/com.zappmedia.live.sdPlugin
 
 | Fichier | Rôle |
 |---|---|
-| `src/plugin.js` | reçoit les appuis et envoie les images au logiciel Stream Deck |
+| `src/lanceur.js` | tient la liaison avec le logiciel Stream Deck, fait tourner les boutons et les remplace par une version plus récente. Il ne change qu'avec le fichier à double-cliquer |
+| `src/versions.js` | cherche, vérifie et range les versions reçues |
+| `src/moteur.js` | les boutons : reçoit les appuis, envoie les images, dit quand il peut être remplacé |
 | `src/appli.js`, `src/reseau.js` | trouvent Zapp Media Live, sur le même ordinateur ou sur le réseau, et gardent la liaison |
 | `src/pages.js` | ce que montre chaque touche, page par page |
 | `src/touches.js`, `src/icones.js`, `src/lettres.js`, `src/logo.js` | le dessin des touches |
 | `src/aide.html` | le panneau affiché sous une touche dans le logiciel |
 | `construis.js` | fabrique l'extension, la liste des boutons et le profil de 32 touches |
+| `publier.js` | met une version en ligne pour les Stream Deck déjà installés |
 | `sauvegarder.js` | remet cette copie à jour : `node sauvegarder.js <dossier du dépôt>` |
+
+## Publier une version
+
+1. Augmente `version` dans `package.json` et `package-lock.json`, puis lance les essais.
+2. Fabrique l'extension et le fichier à double-cliquer, comme ci-dessus.
+3. Remplis `maj/`, remets la copie à jour, puis envoie le tout sur GitHub :
+
+```bash
+node construis.js
+node publier.js <dossier du dépôt>
+node sauvegarder.js <dossier du dépôt>
+```
+
+Un numéro déjà en ligne ne peut pas être publié avec un autre contenu. Si `src/lanceur.js`, `src/versions.js`, `src/aide.html`, les actions ou le profil changent, il faut refaire le fichier à double-cliquer. Si les nouveaux boutons ont besoin d'un nouveau lanceur, augmente aussi `lanceur` dans `package.json` : les anciens ne prendront pas cette version et le panneau dira qu'il faut le nouveau fichier.
 
 ## Essais
 
@@ -44,4 +67,4 @@ Les essais lancent la vraie appli avec un faux OBS et un faux Stream Deck, puis 
 node essais/vrai-a.js
 ```
 
-Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `panneau`, `textes-difficiles`. `vrai-mac.js` simule un Mac et un PC sur deux réseaux reliés (Linux seulement, voir le début du fichier).
+Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `vrai-maj` et `vrai-maj-direct` (mises à jour), `panneau`, `textes-difficiles`. `vrai-mac.js` simule un Mac et un PC sur deux réseaux reliés (Linux seulement, voir le début du fichier).

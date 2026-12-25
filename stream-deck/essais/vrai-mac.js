@@ -18,9 +18,12 @@ const ip = (...a) => execFileSync('ip', a, { stdio: ['ignore', 'pipe', 'inherit'
   const DECALAGE = 7300, faux = fauxDeck(D, { port: 9400, node: process.env.NODE24, mac: true, env: { NODE_OPTIONS: '--require ' + path.join(__dirname, 'horloge.js'), DECALAGE: String(DECALAGE) } }); process.on('exit', () => { if (D.ext) D.ext.kill(); pc.kill(); });
   if (!B2) {
     const man = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'))); dit(man.OS.some((o) => o.Platform === 'mac') && man.OS.some((o) => o.Platform === 'windows'), 'l’extension s’installe sur Mac et sur Windows');
-    await D.lance(); D.profil(); await voit('l’écran dit « je cherche le PC »', CHERCHE, 2500); await garde('Mac : il cherche', 0);
-    await voit('le PC est trouvé tout seul, les touches se remplissent', plein, 9000); await dodo(1200); await garde('Trouvé');
+    await PC({ fais: 'eteint' }); await D.lance(); D.profil(); await voit('appli pas encore ouverte : l’écran dit « je cherche le PC »', CHERCHE, 3500); await garde('Mac : il cherche', 0); await PC({ fais: 'rallume' }); await regarde(10);
+    await voit('appli ouverte : le PC est trouvé tout seul, les touches se remplissent', plein, 9000); await dodo(1200); await garde('Trouvé');
     dit(D.memoire.connu === RES + '10', 'l’adresse du PC est retenue', JSON.stringify(D.memoire));
+    // --- logiciel Stream Deck relancé, l'appli déjà ouverte : les touches arrivent pleines, sans passer par « je cherche le PC »
+    const x = D.ext, cherche = ferme({ mac: true, loin: true, cherche: true }).map(image); await new Promise((ok) => { x.once('exit', ok); x.kill(); }); D.touches.fill(null); D.suite = []; await D.lance(); D.profil(); await voit('logiciel relancé : les touches reviennent', () => D.touches.every(Boolean), 5000); await dodo(900);
+    dit(!D.suite.some(([i, b]) => b.equals(cherche[i])), 'directement pleines', D.suite.filter(([i, b]) => b.equals(cherche[i])).map(([i]) => i).join()); D.suite = null;
     const s = E.match.home.score; await D.appuie(16); await voit('+1 arrive sur le PC', () => E.match.home.score === s + 1); for (let i = 0; i < 6; i++) await D.appuie(18, 15); await voit('six appuis rapides sur +3 : 18 points, pas un de plus', () => E.match.home.score === s + 19); await dodo(500); dit(E.match.home.score === s + 19, 'et le score ne bouge plus');
     await D.appuie(0); await voit('caméra 1 à l’antenne, demandée depuis le Mac', () => /Plan large/.test(JSON.stringify(E.obs.current)));
     // --- les horloges : celle du « Mac » avance de 7,3 secondes
@@ -48,7 +51,7 @@ const ip = (...a) => execFileSync('ip', a, { stdio: ['ignore', 'pipe', 'inherit'
     ip('addr', 'del', `${RES}20/24`, 'dev', VMAC); await voit('Mac sur un autre Wi-Fi : l’écran dit quoi faire', QUOI, 20000); await garde('Mac sur un autre Wi-Fi'); ip('addr', 'add', `${RES}20/24`, 'dev', VMAC); await D.appuie(12); await voit('un appui relance la recherche', plein, 6000);
     // --- l'adresse écrite à la main, quand la recherche ne trouve pas
     D.ext.kill(); await dodo(300); const M = {}; D.memoire = {}; faux.close(); const f2 = fauxDeck(M, { port: 9401, node: process.env.NODE24, mac: true, env: { ZAPP_SANS_RECHERCHE: '1' } }); process.on('exit', () => { if (M.ext) M.ext.kill(); }); await M.lance(); M.profil(); await dodo(1500); dit(!M.memoire.connu, 'sans recherche, rien n’est trouvé');
-    M.memoire = { adresse: `http://${RES}77:8787/` }; M.envoie({ event: 'didReceiveGlobalSettings', payload: { settings: M.memoire } }); await voit('adresse écrite à la main : relié', () => M.memoire.connu === RES + '77' && M.images.get('c0').n > 1, 4000); f2.close();
+    M.memoire = { adresse: `http://${RES}77:8787/` }; M.envoie({ event: 'didReceiveGlobalSettings', payload: { settings: M.memoire } }); await voit('adresse écrite à la main : relié', () => M.memoire.connu === RES + '77' && (M.images.get('c0') || {}).n > 1 && M.images.get('c9').b.length > 700, 4000); f2.close();
   }
   const err = D.journal.concat(D.sortie ? [D.sortie] : []); dit(!err.length, 'aucune erreur dans l’extension', err.join(' | ').slice(0, 900));
   await photo(vues, require('./ou').VUES + `vmac${PARTIE}.png`, { colonnes: 3 }); console.log(`ESSAI MAC ${PARTIE} : ${bon} ok, ${rates.length} ko, ${Math.round((Date.now() - debut) / 1000)} s`); process.exit(rates.length ? 1 : 0);
