@@ -1,11 +1,11 @@
 {
-  "build": 20270125,
-  "name": "3.3",
-  "sha256": "b867ee8e2dbc471a6bc1406b0405786a80fe3d69aa743422391c3532585174d5",
+  "build": 20270126,
+  "name": "3.4",
+  "sha256": "3468585e9ed31fdf448f0af34ba05fc451c17da9675c39236c7a6394db71c03d",
   "notes": [
-    "Toute l’appli redessinée",
-    "CLIP passe sous ton pouce",
-    "À l’antenne, tout se lit de loin",
-    "Des clips à partager"
+    "Une touche −1 sous le score",
+    "Plus d’air partout",
+    "Tes 3 caméras séparées",
+    "Sur l’ordinateur aussi"
   ]
 }

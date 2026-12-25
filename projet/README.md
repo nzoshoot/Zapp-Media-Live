@@ -136,10 +136,10 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - Touché par erreur : **Annuler**.
 
 **Les gestes du score**
-- **Toucher** = +1.
-- **Glisser vers le bas** = −1.
-- **Appui long** = corriger (valeur exacte).
-- **+2 / +3** au basket, **+2 / +3 / +5** au rugby.
+- **Toucher le score** = +1.
+- **Touche −1**, sous le score de chaque équipe : enlève un point. Glisser le score vers le bas fait la même chose.
+- À côté : **+2 / +3** au basket, **+2 / +3 / +5** au rugby, **+1** dans les autres sports.
+- **Appui long** sur le score = corriger (valeur exacte).
 - Après chaque action, **Annuler** reste 5 secondes. Il ne remet que cette action : équipes, bandeau et interview ne bougent pas.
 - **Double toucher** : sur le score, chaque toucher compte. Ailleurs (REPLAY, période, chrono, fenêtres), le second toucher est ignoré s'il suit de moins d'une demi-seconde. L'astuce sous le score disparaît une fois les gestes appris.
 
@@ -316,6 +316,7 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu électrique #2E7BFF**, **jaune éclair #FFD43B**, police **Barlow Condensed**, monogramme **ZM plein**.
 
 - **Proportions** : toutes les tailles et tous les espaces, de l'appli à l'antenne, viennent de la suite de Fibonacci (5, 8, 13, 21, 34, 55, 89, 144…). Chaque taille vaut environ 1,618 fois la précédente, le nombre d'or : l'œil trouve l'essentiel tout seul.
+- **De l'air** : dans l'appli, un bloc par sujet, 21 entre deux blocs, 55 entre deux sujets. Pas de cadre dans un cadre, pas de trait quand un vide suffit. Le direct tient toujours sur un écran, sans défiler.
 - **Barre de score** : symbole ZM, équipe à domicile, score, chrono au milieu, score, équipe extérieure. Cases coupées en diagonale, aux couleurs des équipes ; période en jaune.
 - **Avant-match, mi-temps, fin** : au centre, les deux équipes dans leurs couleurs et, au milieu, l'heure ou le score géant. Le terrain reste visible derrière, assombri.
 - **Transition replay** : trois bandes balaient lentement l'écran à 45° ; la dernière amène le ZM avec REPLAY ou RALENTI, puis tout repart. Automatique à chaque replay.

@@ -34,12 +34,17 @@ const until = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - 
     await post({ cmd: 'clockSet', seconds: 0 }); await sleep(500); await twice(await at('#bNextPer'), 130); await sleep(500); check('« Passer à » touché deux fois : une seule période', (await S(p)).per === 2, String((await S(p)).per));
     await match('foot'); const go = () => p.evaluate(() => { const r = document.getElementById('bClock').getBoundingClientRect(); return r.width > 40 && r.right <= innerWidth + 1; });
     await post({ cmd: 'clockSet', seconds: 2760 }); await sleep(400); const more = await go(); for (let i = 0; i < 2; i++) await post({ cmd: 'nextPeriod' }); await sleep(400); const pro = await go(), calme = await p.evaluate(() => !document.querySelector('#nextRow.on'));
-    check('Foot : le chrono se relance dans le temps additionnel et en prolongation', more && pro && calme, `${more}, ${pro}, ${calme}`); await match('basket');
+    check('Foot : le chrono se relance dans le temps additionnel et en prolongation', more && pro && calme, `${more}, ${pro}, ${calme}`);
+    const cles = () => p.evaluate(() => [...document.querySelectorAll('#stepsA button')].map((x) => { const r = x.getBoundingClientRect(), q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return x.textContent + (q === x && r.width >= 32 && r.height >= 34 ? '' : ' caché'); }).join(' '));
+    const pt = async (d) => { await tap(await at(`#stepsA [data-step="${d}"]`)); await sleep(350); return (await S(p)).a; }; const f = [await cles(), await pt(1), await pt(1), await pt(-1), await pt(-1), await pt(-1)];
+    check('Foot : touches −1 et +1 sous le score, jamais sous zéro', f.join() === '−1 +1,1,2,1,0,0', f.join(' · '));
+    await match('rugby'); const ru = await cles(); await match('basket'); const ba = [await cles(), await pt(3), await pt(-1), (await S(p)).toast];
+    check('Touche −1 au basket et au rugby, avec Annuler', ru === '−1 +2 +3 +5' && ba.slice(0, 3).join() === '−1 +2 +3,3,2' && /−1 pour VBC/.test(ba[3]), [ru, ...ba].join(' · ')); await match('basket');
 
     // ----- L'antenne -----
     await sleep(1500); await twice(await at('#bReplay'), 300); await sleep(900); s = await S(p); check('REPLAY touché deux fois : le replay passe', s.pb === 'replay', s.toast);
     await p.evaluate(() => doClip()); await sleep(400); s = await S(p); check('« Clip » pendant un replay : le PC explique, sans message vert', s.bad && /replay/i.test(s.toast), s.toast); await post({ cmd: 'playbackStop' }); await until(async () => !(await S(p)).pb);
-    await p.evaluate(() => showTab('itw')); await sleep(700); await twice(await at('#itwList [data-itwdel]')); await sleep(500); check('Croix touchée deux fois : une seule personne supprimée', (await S(p)).people === 2, String((await S(p)).people)); await p.evaluate(() => showTab('live')); await sleep(500);
+    await p.evaluate(() => showTab('itw')); await sleep(700); await p.evaluate(() => document.querySelector('#itwList [data-itwdel]').scrollIntoView({ block: 'center' })); await sleep(150); await twice(await at('#itwList [data-itwdel]')); await sleep(500); check('Croix touchée deux fois : une seule personne supprimée', (await S(p)).people === 2, String((await S(p)).people)); await p.evaluate(() => showTab('live')); await sleep(500);
 
     // ----- Coupure de Wi-Fi : rien n'est perdu, rien n'est annoncé à tort -----
     await p.evaluate(() => editTeam()); await sleep(400); await p.fill('#fName', 'Union Sportive'); cut(true); await until(() => p.evaluate(() => !TABLO.connected), 3000);

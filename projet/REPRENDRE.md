@@ -87,6 +87,11 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
   - Coupes en diagonale : elles reculent de 13, 21, 34 ou 55 pour 55, 89, 144 ou 233 de haut. C'est toujours le même angle, 13,3°.
   - Partages de l'écran : 38,2 % et 61,8 %. Une zone de toucher vise 44 points de haut, même si le bouton dessiné est plus petit (elle est agrandie par `::after`).
   - Les clips et la carte de fin sont dessinés par `src/formes.js` et `src/clips.js`, sur la même échelle et avec les mêmes couleurs que l'antenne (`teinte` est le même calcul que `paint` dans `overlay.html`).
+- **De l'air, pas de cadres** (depuis la 3.4). `--m` est la marge de page (21, 13 sur un petit téléphone, 34 sur ordinateur), `--g` l'écart entre deux boutons voisins (8). 21 entre deux blocs (13 sur le direct), 55 entre deux sujets.
+  - Un seul fond par groupe : pas de carte dans une carte, pas de trait entre deux lignes si un vide suffit, pas de pastille derrière une icône. « Modifier », « Voir » et « Afficher » sont du texte bleu.
+  - Le direct tient sans défiler sur tous les téléphones. Quand une ligne s'ajoute (interview, lecture auto), l'image rétrécit en gardant son format 16:9 : c'est `--hs` dans `app.html`.
+  - Les touches de points forment la même rangée partout : −1, puis les points du sport (`STEPS` dans `app.html`), +1 quand il n'y en a pas d'autre.
+  - Sur ordinateur, rien ne se déplace sous la souris : « Retour au match » se pose à droite des onglets.
 - Fond `#050C1A` et marine `#081226`, bleu `#2E7BFF`, jaune `#FFD43B`, blanc `#F4F7FF`, rouge `#FF3B4E`, vert `#2BD97C`. Polices Barlow Condensed et Barlow.
 - Rouge : à l'antenne. Jaune : une étiquette. Bleu : une action.
 - Logo : le rectangle « LIVE » ne touche jamais l'écriture blanche. Prendre les fichiers fournis.
