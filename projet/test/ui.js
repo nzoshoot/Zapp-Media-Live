@@ -171,11 +171,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.click('#bFull'); await sleep(400); await p.click('[data-l="FIN DU MATCH"]'); await sleep(2200);
     check('Fin du match : score, résumé et carte proposés', /Victoire : ASM/.test(await p.textContent('#sheetBox')) && /score final/.test(await p.textContent('#afGo')), await p.textContent('#afGo'));
     await p.click('#afGo'); await sleep(500);
-    for (let i = 0; i < 40 && (await st()).clips.some((x) => x.status === 'en cours'); i++) await sleep(500);
-    s = await st();
+    const t0 = Date.now(); while (Date.now() - t0 < 60000 && (await st()).clips.some((x) => x.status === 'en cours')) await sleep(500); // le montage dépend de ce que fait l'ordinateur à côté
+    const attente = Math.round((Date.now() - t0) / 1000); s = await st();
     const card = s.clips.find((x) => x.type === 'image');
     check('Carte « score final » prête', card && card.status === 'prêt', JSON.stringify(card));
-    check('Résumé vidéo fabriqué avec la carte', s.clips.some((x) => x.label === 'RÉSUMÉ' && x.status === 'prêt'));
+    check('Résumé vidéo fabriqué avec la carte', s.clips.some((x) => x.label === 'RÉSUMÉ' && x.status === 'prêt'), s.clips.filter((x) => x.label === 'RÉSUMÉ').map((x) => `${x.status} ${x.error || ''}`).join() + ` après ${attente} s`);
     await p.click('nav [data-s=clips]'); await sleep(500); await p.locator(`[data-clip="${card && card.id}"]`).first().click(); await sleep(800);
     check('La carte s’affiche en image', await p.isVisible('#sheetBox img.player'));
     await p.click('#cDel'); await sleep(200);

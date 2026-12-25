@@ -348,7 +348,7 @@ class Clips {
     let y = tab.bottom;
     if (sig) {
       const s = ajuste(P0, sig, LARGE, [89, 55, 34]);
-      after.push(D(0, txt('sig', s.texte), s.taille, 'white', '(w-text_w)/2', e.base(y + 151)), D(0, txt('cta', 'Revis le match et tous les replays'), 55, '0xFFD43B', '(w-text_w)/2', e.base(y + 227)));
+      after.push(D(0, txt('sig', s.texte), s.taille, 'white', '(w-text_w)/2', e.base(y + 151)), D(0, txt('cta', 'Revivez le match et tous les replays'), 55, '0xFFD43B', '(w-text_w)/2', e.base(y + 227)));
       y += 227;
     }
     let fin = '';

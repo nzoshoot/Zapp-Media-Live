@@ -1,11 +1,11 @@
 {
-  "build": 20270126,
-  "name": "3.4",
-  "sha256": "3468585e9ed31fdf448f0af34ba05fc451c17da9675c39236c7a6394db71c03d",
+  "build": 20270127,
+  "name": "3.4.1",
+  "sha256": "6881e2085f33e979600dce15448816fcb3982c26211f337cb023cd2529a3a9b9",
   "notes": [
     "Une touche −1 sous le score",
     "Plus d’air partout",
     "Tes 3 caméras séparées",
-    "Sur l’ordinateur aussi"
+    "Score final : « Revivez »"
   ]
 }
