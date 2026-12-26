@@ -141,6 +141,18 @@ async function apercu() { // l'appli montre l'antenne dans un cadre : sur une pa
   const p = await va(a.la, '/', { headers: cle(c) }); check('Elle est reconnue, et sa demande s’en va aussitôt', p.appli && await until(() => !a.poste.S.acces.demandes.length, 1000)); check('La page qui attendait l’apprend', await until(() => w.acces.etat === 'ok', 1000), (w.acces || {}).etat);
 }
 
+// Un inconnu ne commande rien ; il ne doit pas non plus pouvoir étouffer l'appli pendant un direct
+async function foule() {
+  const a = await appli(8937).ouvre(), pc = a.poste, info = JSON.parse((await va(a.pc, '/api/info')).t), lien = info.links.find((x) => x.ip === IP), secret = new URL(lien.ajout || lien.url).searchParams.get('cle');
+  const bavard = await relie(a.la), sur = new WS(`wss://${IP}:${info.securePort}/ws`, { rejectUnauthorized: false }); let coupe = false; sur.on('close', () => { coupe = true; }); sur.on('error', () => {}); await until(() => sur.readyState === 1, 3000);
+  for (const w of [bavard.w, sur]) w.send('x'.repeat(2e6)); check('Un message énorme n’est pas lu : la liaison est coupée, en http comme en https', await until(() => bavard.fini && coupe, 1500), `${bavard.fini} ${coupe}`);
+  const casse = await relieSourd(a, {}); let ferme = false; casse.w.on('close', () => { ferme = true; }); casse.w.write(Buffer.from([0xff, 0x80, 0, 0, 0, 0])); await until(() => ferme, 700); await sleep(100); check('Un message abîmé ne provoque aucune erreur dans l’appli', !/\[erreur\]/.test(a.sortie), (/\[erreur\][^\n]*/.exec(a.sortie) || [''])[0]);
+  pc.dit({ type: 'cmd', cmd: 'profileSave', profile: { name: 'Salle très détaillée', corners: [], zones: Array.from({ length: 900 }, (_, i) => ({ id: 'z' + i, field: 'home', x: i, y: i, w: 10, h: 10, note: 'x'.repeat(40) })) } }); check('Un gros réglage de salle, lui, passe', await until(() => pc.S.profiles.length === 1, 1500));
+  const l = await Promise.all(Array.from({ length: 40 }, () => relie(a.la))); await sleep(300); const reste = l.filter((c) => !c.fini).length; check('Un inconnu ne garde que quelques liaisons ouvertes', reste > 4 && reste <= 12, `${reste} sur 40`);
+  const tel = await va(a.la, '/?cle=' + secret), siennes = await Promise.all(Array.from({ length: 15 }, () => relie(a.la, { headers: cle(tel) }))); check('Le téléphone qui scanne le QR code entre quand même, et n’est pas compté avec lui', tel.appli && await until(() => siennes.every((c) => c.S && !c.fini), 1500), `${tel.code} ${siennes.filter((c) => c.S && !c.fini).length}`);
+  l.forEach((c) => c.w.terminate()); await sleep(300); const apres = await relie(a.la); await sleep(200); check('L’inconnu parti, la place est libre', !apres.fini);
+}
+
 // ---------- 4. Stream Deck branché sur un autre ordinateur ----------
 async function streamDeck() {
   const a = await appli(8949).ouvre(), pc = a.poste, vieux = await relie(a.la, { web: false, headers: { 'User-Agent': '' } });
@@ -214,7 +226,7 @@ async function ecran() {
 
 (async () => {
   fs.writeFileSync(path.join(tmp, 'obs.json'), JSON.stringify({ server_enabled: true, server_port: 4595, auth_required: true, server_password: 'p' })); const mock = createMock({ port: 4595, password: 'p', quiet: true });
-  const parties = { neuve, refus, miseAJour, plusTard, apercu, streamDeck, memePC, ecran }, voulues = process.argv.slice(2).filter((x) => parties[x]);
+  const parties = { neuve, refus, miseAJour, plusTard, apercu, foule, streamDeck, memePC, ecran }, voulues = process.argv.slice(2).filter((x) => parties[x]);
   await Promise.all((voulues.length ? voulues : Object.keys(parties)).map((n) => parties[n]().catch((e) => check(`${n} va au bout`, false, String((e && e.message) || e).split('\n')[0]))));
   for (const p of lancees) p.kill('SIGKILL'); const ok = results.every(Boolean); console.log(ok ? `\nACCÈS OK (${results.length} vérifications)` : '\nACCÈS KO'); await mock.close(); process.exit(ok ? 0 : 1);
 })();

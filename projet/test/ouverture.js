@@ -22,7 +22,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), OUT = process.env.S
   await p.waitForSelector('#intro'); check('Le logo s’anime à l’ouverture', await p.isVisible('#intro') && (await p.evaluate(() => document.getAnimations().length)) > 0);
   for (const t of [120, 420, 900]) { if (!OUT) break; await p.evaluate((x) => document.getAnimations().forEach((a) => { if (/zmIn|motIn/.test(a.animationName)) { a.pause(); a.currentTime = x; } }), t); await shot(p, 'intro-' + (1000 + t)); } await p.evaluate(() => document.getAnimations().forEach((a) => a.play())); await sleep(2300);
   check('Puis l’appli apparaît', !(await p.isVisible('#intro')));
-  check('Nouveautés montrées', await p.isVisible('.news') && (await p.locator('.news div').count()) === require('../src/version').news.length, await p.textContent('#sheetBox h3')); await shot(p, '1-nouveautes');
+  check('Nouveautés montrées', await p.isVisible('.news') && (await p.locator('.news div').count()) === require('../src/version').news.length, await p.textContent('#sheetBox h3')); await shot(p, '1-nouveautes'); const nv = await p.textContent('.news'); check('Ni guillemet ni « : » tout seul au bord d’une ligne', !/« | [»:;!?]/.test(nv), (/.{9}(« | [»:;!?]).{4}/.exec(nv) || [''])[0]);
   await p.click('#nwOk'); await sleep(400); await p.reload(); await sleep(2600);
   check('Une seule fois', !(await p.isVisible('.news')) && await p.isVisible('#start'));
   const neuf = await phone(); await neuf.goto(B); await sleep(2600); check('Tout premier lancement : la présentation, pas les nouveautés', await neuf.isVisible('#onb') && !(await neuf.isVisible('.news'))); await neuf.context().close();

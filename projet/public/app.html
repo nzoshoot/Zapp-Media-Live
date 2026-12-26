@@ -2082,7 +2082,8 @@ function showNews() {
   localStorage.setItem('zapp-news', String(v.build)); openNews();
 }
 function openNews() {
-  openSheet(`<h3>Nouveautés ${esc(S.update.name)}</h3><p class="lead">L’appli vient de se mettre à jour.</p><div class="news">${S.update.news.map(([t, d]) => `<div><b>${esc(t)}</b><small>${esc(d)}</small></div>`).join('')}</div><button class="primary" id="nwOk">C’est parti</button>`, (box) => { box.querySelector('#nwOk').onclick = closeSheet; });
+  const lie = (t) => esc(t).replace(/« /g, '«\u00a0').replace(/ (?=[»:;!?])/g, '\u00a0'); // la ponctuation reste avec son mot : jamais seule au bord d'une ligne
+  openSheet(`<h3>Nouveautés ${esc(S.update.name)}</h3><p class="lead">L’appli vient de se mettre à jour.</p><div class="news">${S.update.news.map(([t, d]) => `<div><b>${lie(t)}</b><small>${lie(d)}</small></div>`).join('')}</div><button class="primary" id="nwOk">C’est parti</button>`, (box) => { box.querySelector('#nwOk').onclick = closeSheet; });
 }
 if ('serviceWorker' in navigator && window.isSecureContext && location.hostname !== 'localhost') navigator.serviceWorker.register('/sw.js').catch(() => {});
 

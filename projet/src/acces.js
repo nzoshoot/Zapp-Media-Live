@@ -2,7 +2,7 @@
 // Qui peut piloter le direct ? Le PC lui-même, et les appareils autorisés une fois : en scannant le QR code du PC, ou d'un toucher sur « Autoriser ».
 // Chaque appareil garde sa clé secrète dans un cookie ; ici, on n'en retient que l'empreinte. Un inconnu du même Wi-Fi n'obtient qu'une page d'attente.
 const crypto = require('crypto'), net = require('net');
-const MIN = 60000, ACCUEIL = 3 * MIN, SILENCE = 10 * MIN, EN_ATTENTE = 3, MAX = 40;
+const MIN = 60000, ACCUEIL = 3 * MIN, SILENCE = 10 * MIN, EN_ATTENTE = 3, LIAISONS = 12, MAX = 40; // LIAISONS : par appareil inconnu
 const CLE = /^[\w-]{32}$/, hasard = (n) => crypto.randomBytes(n).toString('base64url'), empreinte = (k) => crypto.createHash('sha256').update(k).digest('hex');
 const adresse = (req) => String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
 const navigateur = (req) => String(req.headers['user-agent'] || ''), obs = (req) => /OBS\//.test(navigateur(req));
@@ -31,7 +31,7 @@ class Acces {
   constructor({ lit, ecrit, change, ancien, build }) {
     const d = lit('appareils', null), t = Date.now();
     this.d = d && Array.isArray(d.liste) ? d : { neuf: ancien ? t + ACCUEIL : 0, liste: [] };
-    Object.assign(this, { ecrit, change, build, qr: hasard(9), demandes: new Map(), silences: new Map() }); if (!d) ecrit('appareils', this.d);
+    Object.assign(this, { ecrit, change, build, qr: hasard(9), demandes: new Map(), silences: new Map(), inconnus: new Map() }); if (!d) ecrit('appareils', this.d);
   }
   garde() { this.ecrit('appareils', this.d); this.change(); }
 
@@ -78,6 +78,8 @@ class Acces {
   // Un inconnu ouvre une liaison : il attend, avec un code affiché chez lui et chez nous. entre() l'accueille si on dit oui.
   attend(ws, req, entre) {
     const m = machine(req), k = this.cles(req).find((x) => CLE.test(x)), h = k && empreinte(k), ip = adresse(req), dis = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+    const n = (this.inconnus.get(ip) || 0) + 1; if (n > LIAISONS) return ws.terminate(); // des centaines de liaisons étoufferaient l'appli
+    this.inconnus.set(ip, n); ws.on('close', () => { const r = this.inconnus.get(ip) - 1; if (r) this.inconnus.set(ip, r); else this.inconnus.delete(ip); });
     if (!m && !/[?&]cle=/.test(req.url)) { // page ouverte avant la mise à jour, elle ne présente pas de clé : dès qu'elle voit la version changer, elle se recharge
       const annonces = [], annonce = (build, ms) => annonces.push(setTimeout(() => dis({ type: 'state', state: { build } }), ms).unref()), recharge = (ms) => { annonces.splice(0).forEach(clearTimeout); annonce(this.build, ms); annonce('avant', ms + 5000); }; // la seconde annonce ne sert qu'à une page qui n'avait encore reçu aucune version
       // L'appli d'abord (elle se présente en arrivant) : l'aperçu qu'elle contient s'en va avec elle. Rechargé de son côté, il frapperait à la porte en même temps, et l'appareil serait compté deux fois.

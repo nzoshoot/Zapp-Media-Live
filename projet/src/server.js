@@ -1194,6 +1194,7 @@ function foreign(req) {
 }
 const seen = new Set(); // actions déjà reçues (numéros donnés par les pages)
 function onSocket(ws, req) {
+  ws.on('error', () => ws.terminate()); // message trop gros ou abîmé : on raccroche, sans déranger le direct
   if (foreign(req)) return ws.close(4403, 'Origine refusée');
   const a = acces.sait(req); if (a) { acces.vu(a.x); if (a.x && machine(req)) ws.send(JSON.stringify(BIENVENUE)); joint(ws, a.id); } else acces.attend(ws, req, (x) => joint(ws, x.id));
 }
@@ -1215,7 +1216,9 @@ function joint(ws, appareil) {
   });
   ws.on('close', () => { clients.delete(ws); broadcast(); });
 }
-new WebSocketServer({ server, path: '/ws' }).on('connection', onSocket).on('error', () => {}); // port déjà pris : traité par start()
+// La liaison ne porte que de petits messages (images et vidéos ont leurs propres adresses). Au-delà, rien n'est lu : un inconnu ne doit pas pouvoir remplir la mémoire du PC.
+const relie = (s) => new WebSocketServer({ server: s, path: '/ws', maxPayload: 256 * 1024 }).on('connection', onSocket).on('error', () => {}); // port déjà pris : traité par start()
+relie(server);
 
 // ---------- https (partage des clips en 1 geste, écran allumé) ----------
 // Même appli sur le port suivant (8788), avec le certificat local de l'appli.
@@ -1227,7 +1230,7 @@ function startSecure() {
     const ips = certIps(), c = ensureCerts(CERT_DIR, ips);
     secureIps = JSON.stringify(ips.slice().sort());
     secure = { port: config.port + 1, caDer: c.caDer, server: https.createServer({ key: c.key, cert: c.cert }, server.listeners('request')[0]) };
-    new WebSocketServer({ server: secure.server, path: '/ws' }).on('connection', onSocket).on('error', () => {});
+    relie(secure.server);
     secure.server.on('error', (e) => { console.log('  [info] https indisponible : ' + e.message); secure.failed = true; });
     secure.server.listen(secure.port, '0.0.0.0');
     // le PC change de réseau : nouveau certificat pour la nouvelle adresse, sans redémarrer
