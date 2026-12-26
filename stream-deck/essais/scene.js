@@ -12,7 +12,7 @@ function fauxDeck(D, { port, node = process.execPath, env = {}, mac = false, ext
   const wss = new WebSocketServer({ port, host: '127.0.0.1' }); let prise = null; D.inscrit = null;
   wss.on('connection', (ws) => { prise = ws; ws.on('message', (d) => {
     const m = JSON.parse(d); D.recu.push({ ...m, payload: m.event === 'setImage' ? undefined : m.payload, t: Date.now() });
-    if (m.event === 'registerPlugin') D.inscrit = m.uuid; if (m.event === 'setGlobalSettings') D.memoire = m.payload; if (m.event === 'getGlobalSettings' || m.event === 'setGlobalSettings') envoie({ event: 'didReceiveGlobalSettings', payload: { settings: D.memoire } }); if (m.event === 'logMessage') D.journal.push(m.payload.message);
+    if (m.event === 'registerPlugin') D.inscrit = m.uuid; if (m.event === 'setGlobalSettings') D.memoire = m.payload; if (m.event === 'getGlobalSettings' || (m.event === 'setGlobalSettings' && !D.sansEcho)) setTimeout(envoie, D.lenteur || 0, { event: 'didReceiveGlobalSettings', payload: { settings: D.memoire } }); if (m.event === 'logMessage') D.journal.push(m.payload.message);
     if (m.event === 'setImage') { D.compte++; const b = Buffer.from(m.payload.image.split(',')[1], 'base64'); D.images.set(m.context, { b, type: m.payload.image.slice(5, m.payload.image.indexOf(';')), t: Date.now(), n: ((D.images.get(m.context) || {}).n || 0) + 1 }); const i = /^c(\d+)$/.exec(m.context); if (i) { D.touches[+i[1]] = b; if (D.suite) D.suite.push([+i[1], b]); } }
   }); });
   const envoie = (o) => prise.send(JSON.stringify(o)), dev = 'XL1', corps = (i, plus) => ({ settings: {}, coordinates: { column: i % 8, row: Math.floor(i / 8) }, controller: 'Keypad', state: 0, isInMultiAction: false, ...plus });
@@ -30,7 +30,7 @@ function fauxDeck(D, { port, node = process.execPath, env = {}, mac = false, ext
   return wss;
 }
 
-async function decor({ base = 8973, clips = 14, forts = 3, pubs = true, node = process.execPath, env = {}, ext } = {}) {
+async function decor({ base = 8973, clips = 14, forts = 3, pubs = true, node = process.execPath, env = {}, ext, inconnus = true } = {}) { // inconnus : l'appli accueille sans rien demander, comme juste après sa mise à jour
   const P = base, RELAIS = base + 11, OBS = base + 12, DECK = base + 13, B = `http://127.0.0.1:${P}`, D = {};
   // --- faux OBS
   const faireObs = () => { const m = createMock({ port: OBS, password: 'x', quiet: true, replayMs: 6000, adMs: 4000 }); m.st.onShot = (q, ok) => { const n = String(q.sourceName || ''), c = /^Cam 2/.test(n) ? '2' : /^Cam 3/.test(n) ? '3' : '1'; D.photos = (D.photos || 0) + 1; ok(fs.readFileSync(IMG + 'cam' + c + '.jpg')); }; return m; };
@@ -44,6 +44,7 @@ async function decor({ base = 8973, clips = 14, forts = 3, pubs = true, node = p
   const F = Array.from({ length: forts }, (_, k) => ({ id: 'f' + k, file: `f${k}.mp4`, thumb: `f${k}.jpg`, label: ['3 POINTS', 'AU BUZZER', 'PASSE DEVANT'][k % 3], score: `ASM ${60 + k} – ${58 + k} VBC`, meta: 'Basket', at: t0 - 60000 - k * 1000, status: 'prêt', error: '', seconds: 12, auto: true, src: { file: `${data}/Replay 0.mkv`, dur: 12, speed: 100, fromEnd: 12 } }));
   fs.writeFileSync(data + '/clips.json', JSON.stringify([...F, ...Array.from({ length: clips }, (_, k) => k).reverse().map((k) => ({ id: 'a' + k, file: `a${k}.mp4`, thumb: `a${k}.jpg`, label: k % 3 === 1 ? 'RALENTI' : 'REPLAY', score: `ASM ${10 + k * 5} – ${8 + k * 5} VBC`, meta: 'Basket', at: t0 - (clips - k) * 180000, status: 'prêt', error: '', seconds: 8, src: { file: `${data}/Replay ${k}.mkv`, dur: k % 3 === 1 ? 4 : 8, speed: k % 3 === 1 ? 50 : 100, slow: k % 3 === 1, fromEnd: k % 3 === 1 ? 4 : 8 } }))]));
   fs.writeFileSync(data + '/match.json', JSON.stringify({ sport: 'basket', startedAt: t0 - 3600000, savedAt: t0, period: 2 }));
+  if (!inconnus) fs.writeFileSync(data + '/appareils.json', '{"neuf":0,"liste":[]}');
   let appli = null; const allume = () => { appli = spawn(process.execPath, [APPLI + '/src/main.js'], { env: { ...process.env, TABLO_NO_BROWSER: '1', TABLO_PORT: String(P), TABLO_DATA: data, TABLO_OBS_CONFIG: cfg }, stdio: ['ignore', 'pipe', 'pipe'] });
     for (const f of [appli.stdout, appli.stderr]) f.on('data', (d) => { D.journalAppli += d; }); }; D.journalAppli = ''; allume();
   process.on('exit', () => { appli.kill(); if (D.ext) D.ext.kill(); });

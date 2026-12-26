@@ -15,7 +15,7 @@ const tenues = new Map();    // contexte -> appui long en cours
 const eclats = new Map();    // contexte -> { genre, fin } : coche ou « RESTE APPUYÉ » pendant un instant
 const cache = new Map();     // touche déjà dessinée -> image
 const dernier = { bandeau: null, pub: null }; // pour faire tourner les partenaires et les spots
-let alerte = '', S = null, message = null, minuterie = null, sale = true, touchee = null, memoire = {}, parti = false, montre = false, maj = {};
+let alerte = '', S = null, message = null, minuterie = null, sale = true, touchee = null, memoire = {}, appris = {}, parti = false, montre = false, maj = {};
 let appuye = Date.now(), perdu = Date.now(), enDirect = false, libre = false; // de quoi savoir si on peut être remplacé
 
 const dis = (o) => lanceur.postMessage(JSON.stringify(o));
@@ -36,9 +36,11 @@ const appli = new Appli({
     signale(); reveille();
   },
   message: (t) => { eclats.delete(touchee); dire(t); }, // l'appli a dit non : pas de coche
-  retiens: (o) => { memoire = { ...memoire, ...o }; dis({ event: 'setGlobalSettings', context: args.pluginUUID, payload: memoire }); }, // l'adresse du PC, pour la prochaine fois
+  retiens, // l'adresse du PC et la clé qu'il connaît, pour la prochaine fois
   bouge: () => reveille(), actif: () => cases.size > 0, mac: MAC,
 });
+// Les réglages gardés par le logiciel Stream Deck. Tant qu'on ne les a pas lus, on n'écrit rien : on effacerait ce qui s'y trouve.
+function retiens(o = {}) { appris = { ...appris, ...o }; if (!appli.lu || !Object.keys(appris).length) return; memoire = { ...memoire, ...appris }; appris = {}; dis({ event: 'setGlobalSettings', context: args.pluginUUID, payload: memoire }); }
 function dire(t, ton) {
   const c = cases.get(touchee); if (c && c.nom !== 'regie') { journal(t); return dis({ event: 'showAlert', context: touchee }); }
   message = { texte: String(t), ton, fin: Date.now() + Math.min(9000, 2600 + String(t).length * 55) }; reveille();
@@ -87,7 +89,7 @@ function contenu(c, t, pages) {
     }
     return c.i < 0 ? null : g[c.i];
   }
-  if (!S) { const o = appli.situation(); return { fond: 'vide', lignes: o.bloque ? ['RÉSEAU LOCAL', 'À AUTORISER'] : o.loin && o.cherche ? ['JE CHERCHE', 'LE PC'] : ['OUVRE ZAPP', 'MEDIA LIVE'] }; }
+  if (!S) { const o = appli.situation(); return { fond: 'vide', lignes: o.acces === 'refus' ? ['ACCÈS', 'REFUSÉ'] : o.acces ? ['AUTORISER', o.code && 'CODE ' + o.code].filter(Boolean) : o.bloque ? ['RÉSEAU LOCAL', 'À AUTORISER'] : o.loin && o.cherche ? ['JE CHERCHE', 'LE PC'] : ['OUVRE ZAPP', 'MEDIA LIVE'] }; }
   return seule(c.nom, S, vueDe(c.appareil), monde());
 }
 function habille(ctx, k, t) { // l'appui long en cours, la coche, « maintiens »
@@ -163,10 +165,10 @@ const RECUS = {
   keyDown(m) { baisse(m.context); }, keyUp(m) { leve(m.context); },
   deviceDidDisconnect(m) { for (const [ctx, c] of cases) if (c.appareil === m.device) { leve(ctx); cases.delete(ctx); } },
   systemDidWakeUp() { for (const c of cases.values()) c.envoye = null; appli.verifie(); reveille(); },
-  didReceiveGlobalSettings(m) { memoire = (m.payload && m.payload.settings) || {}; if (parti) appli.change(memoire.adresse); else debute(); },
+  didReceiveGlobalSettings(m) { memoire = (m.payload && m.payload.settings) || {}; retiens(appli.regle(memoire) ? { cles: appli.cles } : {}); debute(); },
   sendToPlugin(m) { dis({ event: 'sendToPropertyInspector', action: m.action, context: m.context, payload: { relie: !!S, ou: appli.ou.host, ...appli.situation(), version, maj: maj.etat, suivante: maj.suivante } }); }, // le panneau d'aide demande où on en est
 };
-function debute() { if (parti) return; parti = true; appli.regle(memoire); appli.demarre(); setTimeout(commence, ESSAI ? 300 : 1500); }
+function debute() { if (parti) return; parti = true; appli.demarre(); setTimeout(commence, ESSAI ? 300 : 1500); }
 async function lance() {
   await rendu.demarre(fs.readFileSync(path.join(__dirname, 'dessin.wasm'))); if (!rendu.marche) casse('moteur de dessin absent : touches envoyées en SVG');
   lanceur.on('message', (d) => {

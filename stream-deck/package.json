@@ -1,6 +1,6 @@
 {
   "name": "zapp-media-live-stream-deck",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "lanceur": 1,
   "private": true,
   "description": "Extension Stream Deck XL pour Zapp Media Live",

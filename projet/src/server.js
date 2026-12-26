@@ -22,6 +22,7 @@ const { ASSEMBLED, Clips } = require('./clips');
 const { Direct } = require('./direct');
 const { Moments, SETTLE_MS } = require('./moments');
 const { Bilans } = require('./bilans');
+const { Acces, BIENVENUE, machine, CLE, COOKIE } = require('./acces');
 const { PALETTE, LOCAUX, VISITEURS, propre, teinter } = require('./couleurs');
 
 const ROOT = path.join(__dirname, '..');
@@ -70,6 +71,9 @@ function save(name, value) {
   }, 120);
 }
 const uid = () => crypto.randomBytes(5).toString('hex');
+
+// Qui a le droit de piloter : à créer avant d'écrire quoi que ce soit, pour savoir si l'appli servait déjà
+const acces = new Acces({ lit: load, ecrit: save, change: () => broadcast(), build: BUILD, ancien: ['reglages', 'match'].some((n) => fs.existsSync(path.join(DATA, n + '.json'))) });
 
 const config = Object.assign({
   port: 8787,
@@ -188,8 +192,11 @@ const obs = new OBS();
 const vue = new Vue({ obs });
 const cameras = new Cameras({ obs, config, save: () => changed('config'), putOverlay: (sc) => putOverlay(sc) });
 const playback = new Playback({ obs, config, port: config.port, onChange: () => broadcast(), getReplay: () => effectiveReplay(), overlayName: () => onAir.overlay || OVERLAY_INPUT, save: () => changed('config') });
+// Place libre sur un disque, en octets ; impossible à mesurer : on n'empêche rien
+const RESERVE = 2e9, AD_MAX = 1.5e9, PLEIN = 'Le disque du PC est presque plein : libère de la place, puis recommence';
+const libre = (dir) => fs.promises.statfs(dir).then((s) => s.bavail * s.bsize, () => Infinity);
 const direct = new Direct({
-  obs, onChange: () => broadcast(), inPlayback: () => !!playback.state.kind,
+  obs, place: () => libre(DATA), onChange: () => broadcast(), inPlayback: () => !!playback.state.kind,
   onLevel: (v) => { const msg = JSON.stringify({ type: 'level', v }); for (const c of clients) if (c.role === 'app' && c.readyState === 1 && c.bufferedAmount < 20000) c.send(msg); },
 });
 const clips = new Clips({ dataDir: DATA, onChange: () => broadcast(), hold: () => direct.state.pc === 'lent' });
@@ -255,7 +262,7 @@ function publicState() {
     teams, palette: PALETTE, sponsors,
     profiles: profiles.map((p) => ({ id: p.id, name: p.name })),
     config: { ...rest, replay: effectiveReplay(), replayCustom: !!config.replayBySport[match.sport], obs: { host: o.host, port: o.port, hasPassword: !!o.password, manual: !!o.manual, auto: obsAuto } },
-    devices: { phones: [...clients].filter((c) => c.role === 'app').length },
+    devices: { phones: [...clients].filter((c) => c.role === 'app').length }, acces: acces.etat(new Set([...clients].map((c) => c.appareil))),
     canUndo: undoStack.length > 0,
     resume: resumeInfo && Date.now() - resumeInfo.at < 120000 ? resumeInfo : null,
     clips: clips.publicList(), clipsTotal: clips.list.length,
@@ -616,6 +623,10 @@ async function handle(cmd) {
     case 'liveStart': return direct.start({ stream: cmd.stream !== false, record: !!cmd.record });
     case 'liveStop': return direct.stop(cmd.what === 'record' ? 'record' : 'stream');
     case 'liveAck': return direct.ack();
+    // ---------- Appareils ----------
+    case 'accesOui': return acces.oui(String(cmd.id));
+    case 'accesNon': return acces.non(String(cmd.id));
+    case 'accesRetire': acces.retire(String(cmd.id)); for (const c of clients) if (c.appareil === cmd.id) { clients.delete(c); c.send('{"type":"acces","etat":"refus"}'); c.close(4401, 'Retiré'); } return broadcast();
     case 'finalCard': return makeFinalCard();
     case 'recap': {
       // les replays de CE match (depuis le coup d'envoi), du plus ancien au plus récent
@@ -1010,13 +1021,28 @@ function lanAddresses() {
   return out.sort((a, b) => rank(a) - rank(b));
 }
 
-const PAGES = { '/': 'app.html', '/pc': 'pc.html', '/certificat': 'certificat.html', '/calibrage': 'calibrage.html', '/overlay': 'overlay.html', '/overlay/vertical': 'overlay.html', '/overlay/replay': 'replay.html' };
+const PAGES = { '/': 'app.html', '/pc': 'pc.html', '/calibrage': 'calibrage.html', '/overlay': 'overlay.html', '/overlay/vertical': 'overlay.html', '/overlay/replay': 'replay.html' };
+const lisPage = (f) => fs.readFileSync(path.join(PUBLIC, f), 'utf8');
+// Une page de l'appli : telle quelle sur le PC, avec sa clé sur un appareil autorisé, et la page d'attente pour un inconnu.
+// La clé est aussi dans l'icône de l'écran d'accueil (iOS lui donne une mémoire à part, vide) et dans la liaison en direct.
+function sendPage(req, res, p) {
+  const a = acces.page(req, p.startsWith('/overlay')); if (!a.cle) return a.ok ? sendFile(res, path.join(PUBLIC, PAGES[p])) : res.writeHead(403, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' }).end();
+  const b = Buffer.from(lisPage(a.ok ? PAGES[p] : 'acces.html').replace('<html lang="fr"', `<html lang="fr" data-cle="${a.cle}" data-moi="${a.id || ''}"`).replace('/manifest.webmanifest?v=zapp', '/manifest.webmanifest?cle=' + a.cle));
+  res.writeHead(a.ok ? 200 : 403, { 'Content-Type': MIME['.html'], 'Content-Length': b.length, 'Cache-Control': 'no-store', 'Set-Cookie': COOKIE(a.cle) }); res.end(b);
+}
+// Styles, polices et images de l'appli : rien de secret, servis à tous
+const OUVERTES = { '/certificat': 'certificat.html', '/hors-ligne.html': 'hors-ligne.html' };
+function publique(p) { const f = path.normalize(path.join(PUBLIC, OUVERTES[p] || p)); return f.startsWith(PUBLIC + path.sep) && (OUVERTES[p] || !f.endsWith('.html')) && fs.existsSync(f) && fs.statSync(f).isFile() ? f : ''; }
+// L'appli ne s'affiche pas dans un autre site, et ses images n'y servent pas
+const GARDE = { 'X-Frame-Options': 'SAMEORIGIN', 'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   let p; try { p = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end('Adresse invalide'); }
+  for (const k in GARDE) res.setHeader(k, GARDE[k]);
   try {
-    if (req.method === 'GET' && PAGES[p]) return sendFile(res, path.join(PUBLIC, PAGES[p]));
+    if (!/^(GET|HEAD)$/.test(req.method) && foreign(req)) return json(res, 403, { error: 'Refusé' });
+    if (req.method === 'GET' && PAGES[p]) return sendPage(req, res, p);
     // certificat à installer sur l'iPhone (seulement l'autorité, jamais de clé)
     if (req.method === 'GET' && p === '/tablo-certificat.cer') {
       if (!secure) { res.writeHead(404); return res.end('Certificat pas encore prêt'); }
@@ -1025,7 +1051,13 @@ const server = http.createServer(async (req, res) => {
     }
     // l'iPhone teste depuis la page http si le https est déjà accepté
     if (p === '/api/secure-ping') { res.writeHead(200, { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); return res.end('ok'); }
-    if (req.method === 'GET' && p.startsWith('/images/')) return sendFile(res, path.join(UPLOADS, path.basename(p)));
+    // l'icône de l'écran d'accueil s'ouvre avec la clé de l'appareil
+    if (req.method === 'GET' && p === '/manifest.webmanifest') { const m = JSON.parse(lisPage('manifest.webmanifest')), k = url.searchParams.get('cle') || ''; if (CLE.test(k)) m.start_url = '/?cle=' + k; res.writeHead(200, { 'Content-Type': MIME['.webmanifest'], 'Cache-Control': 'no-store' }); return res.end(JSON.stringify(m)); }
+    const f = req.method === 'GET' && publique(p); if (f) return sendFile(res, f);
+    const securePort = secure && !secure.failed ? secure.port : 0;
+    if (!acces.sait(req)) return req.method === 'GET' && p === '/api/info' ? json(res, 200, { port: config.port, securePort, preuves: acces.preuves(req) }) : json(res, 403, { error: 'Cet appareil n’est pas autorisé' }); // de quoi savoir que le PC répond, rien de plus
+    // ---------- À partir d'ici : le PC et les appareils autorisés ----------
+    if (req.method === 'GET' && p.startsWith('/images/')) return sendFile(res, path.join(UPLOADS, path.basename(p)), null, p.endsWith('.svg') ? { 'Content-Security-Policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:" } : null);
     // aperçu : seulement la scène à l'antenne ou l'une des 3 caméras
     if (req.method === 'GET' && p.startsWith('/api/vue/')) {
       const big = p.endsWith('-g'), k = p.slice(9).replace(/-g$/, ''), cam = /^[0-2]$/.test(k) ? config.cameras[k] : null, scene = k === 'direct' ? obsState.current : cam && cam.scene;
@@ -1038,10 +1070,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/cameras') { try { return json(res, 200, await cameras.choices()); } catch (e) { return json(res, 400, { error: e.message }); } }
     if (req.method === 'GET' && p === '/api/info') {
       const ips = lanAddresses();
-      const links = ips.map((a) => ({ ...a, url: `http://${a.ip}:${config.port}/` }));
-      for (const l of links) l.qr = await QRCode.toDataURL(l.url, { margin: 1, width: 320, color: { dark: '#081226', light: '#FFFFFF' } });
+      const links = ips.map((a) => ({ ...a, url: `http://${a.ip}:${config.port}/`, ajout: `http://${a.ip}:${config.port}/?cle=${acces.qr}` })); // la clé du QR code change à chaque lancement
+      for (const l of links) l.qr = await QRCode.toDataURL(l.ajout, { margin: 1, width: 320, color: { dark: '#081226', light: '#FFFFFF' } });
       const qr = links.length ? links[0].qr : '';
-      return json(res, 200, { port: config.port, links, qr, pid: process.pid, securePort: secure && !secure.failed ? secure.port : 0 });
+      return json(res, 200, { port: config.port, links, qr, pid: process.pid, securePort });
     }
     if (req.method === 'GET' && p === '/api/qr') {
       return json(res, 200, { qr: await QRCode.toDataURL(url.searchParams.get('u') || '', { margin: 1, width: 320 }) });
@@ -1082,15 +1114,20 @@ const server = http.createServer(async (req, res) => {
       config.ocr.useTestImage = true; changed('config');
       return json(res, 200, { ok: true });
     }
-    if (req.method === 'POST' && p === '/api/ad/upload') {
-      // envoi brut (vidéos lourdes) : écrit directement sur le disque
+    if ((req.method === 'POST' || req.method === 'GET') && p === '/api/ad/upload') {
+      // GET : « peux-tu recevoir ce fichier ? », demandé avant l'envoi. POST : envoi brut (vidéos lourdes), écrit directement sur le disque
       const ext = String(url.searchParams.get('ext') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const VIDEO = ['mp4', 'mov', 'm4v', 'webm', 'mkv'], IMAGE = ['jpg', 'jpeg', 'png', 'webp'];
       if (![...VIDEO, ...IMAGE].includes(ext)) return json(res, 400, { error: 'Format non pris en charge (MP4, MOV, WEBM, JPG, PNG)' });
+      const place = await libre(ADS_DIR) - RESERVE, refus = (n) => (n > AD_MAX ? [413, { error: 'Fichier trop lourd (1,5 Go max)' }] : n > place ? [507, { error: PLEIN }] : null);
+      if (req.destroyed) return; // coupé pendant la mesure
+      const non = refus(Number(url.searchParams.get('taille') || req.headers['content-length']) || 0);
+      if (non || req.method === 'GET') { req.resume(); return json(res, ...(non || [200, { ok: true }])); }
       const id = uid(), file = `${id}.${ext}`, dest = path.join(ADS_DIR, file);
       const out = fs.createWriteStream(dest);
       let size = 0, failed = false; uploads++; res.on('close', () => { uploads--; });
-      req.on('data', (c) => { size += c.length; if (size > 1.5e9 && !failed) { failed = true; out.destroy(); fs.unlink(dest, () => {}); json(res, 413, { error: 'Fichier trop lourd (1,5 Go max)' }); } });
+      const rate = (code, e) => { if (failed) return; failed = true; req.unpipe(out); out.destroy(); fs.unlink(dest, () => {}); req.resume(); json(res, code, e); }; // on lit la fin sans la garder : le téléphone reçoit la réponse
+      req.on('data', (c) => { size += c.length; const r = refus(size); if (r) rate(...r); });
       req.pipe(out);
       // envoi coupé (Wi-Fi, Safari mis en veille) : on ferme et on efface le morceau reçu
       const abort = () => { if (failed || req.complete) return; failed = true; out.destroy(); fs.unlink(dest, () => {}); };
@@ -1102,7 +1139,7 @@ const server = http.createServer(async (req, res) => {
         ads.push(ad); changed('ads');
         json(res, 200, ad);
       });
-      out.on('error', (e) => { if (!failed) json(res, 500, { error: e.message }); });
+      out.on('error', (e) => rate(...(e.code === 'ENOSPC' ? [507, { error: PLEIN }] : [500, { error: e.message }])));
       return;
     }
     if (req.method === 'GET' && p.startsWith('/pubs/')) return sendFile(res, path.join(ADS_DIR, path.basename(p)), req);
@@ -1140,14 +1177,9 @@ const server = http.createServer(async (req, res) => {
       return pr ? json(res, 200, pr) : json(res, 404, { error: 'Salle introuvable' });
     }
     if (req.method === 'POST' && p === '/api/cmd') {
-      if (foreign(req)) return json(res, 403, { error: 'Refusé' });
       const body = await readBody(req);
       await handle(body);
       return json(res, 200, { ok: true });
-    }
-    if (req.method === 'GET') {
-      const f = path.normalize(path.join(PUBLIC, p));
-      if (f.startsWith(PUBLIC) && fs.existsSync(f) && fs.statSync(f).isFile()) return sendFile(res, f);
     }
     res.writeHead(404); res.end('Introuvable');
   } catch (e) {
@@ -1155,19 +1187,22 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// Un site web ouvert sur le PC ne doit pas pouvoir piloter l'appli (couper un direct, changer le score)
+// Un site web ouvert sur le PC ou le téléphone ne doit pas pouvoir piloter l'appli (couper un direct, changer le score)
 function foreign(req) {
   const o = req.headers.origin; if (!o) return false;
   try { return new URL(o).host !== req.headers.host; } catch (e) { return true; }
 }
 const seen = new Set(); // actions déjà reçues (numéros donnés par les pages)
 function onSocket(ws, req) {
-  if (req && foreign(req)) return ws.close(4403, 'Origine refusée');
-  clients.add(ws);
+  if (foreign(req)) return ws.close(4403, 'Origine refusée');
+  const a = acces.sait(req); if (a) { acces.vu(a.x); if (a.x && machine(req)) ws.send(JSON.stringify(BIENVENUE)); joint(ws, a.id); } else acces.attend(ws, req, (x) => joint(ws, x.id));
+}
+function joint(ws, appareil) {
+  ws.appareil = appareil; clients.add(ws); if (appareil) broadcast(); // la liste des appareils dit qui est là
   ws.send(JSON.stringify({ type: 'state', state: publicState() }));
   ws.on('message', async (raw) => {
     let msg; try { msg = JSON.parse(raw); } catch (e) { return; }
-    if (!msg || typeof msg !== 'object') return;
+    if (!msg || typeof msg !== 'object' || !clients.has(ws)) return; // retiré : même s'il ne raccroche pas, on ne l'écoute plus
     if (msg.type === 'ping') return ws.send(JSON.stringify({ type: 'pong', t: msg.t, now: Date.now() }));
     if (msg.type === 'hello') { updater.works(); ws.role = String(msg.role || ''); if (ws.role === 'app') ws.send(JSON.stringify({ type: 'level', v: direct.sent })); return broadcast(); }
     if (msg.type === 'cmd') {

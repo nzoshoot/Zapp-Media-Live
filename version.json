@@ -1,10 +1,11 @@
 {
-  "build": 20270128,
-  "name": "3.5",
-  "sha256": "0f6408018e88f1b2666f7ee6a1c1896f0e3e1d5a2c4f80a430707c2d251aa528",
+  "build": 20270129,
+  "name": "3.6",
+  "sha256": "7283774051bfdb24c7215b0d48dd160e6e488c5b2c6be025384175b0881c2a82",
   "notes": [
-    "La couleur des équipes",
-    "Couleurs trop proches",
-    "La couleur du club"
+    "Ton direct n’obéit qu’à toi",
+    "Tes appareils",
+    "Le disque du PC est protégé",
+    "Plus facile à lire"
   ]
 }

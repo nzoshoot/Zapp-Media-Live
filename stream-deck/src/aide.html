@@ -41,8 +41,8 @@ function connectElgatoStreamDeckSocket(port, uuid, evenement, info, action) {
     var m = JSON.parse(e.data), p = m.payload || {};
     if (m.event === 'didReceiveGlobalSettings') { reglages = p.settings || {}; if (document.activeElement !== champ) champ.value = reglages.adresse || ''; }
     if (m.event === 'sendToPropertyInspector') {
-      etat.className = p.relie ? 'oui' : p.bloque ? 'non' : '';
-      etat.lastChild.textContent = p.relie ? (p.loin ? 'Relié au PC du direct (' + p.ou + ')' : 'Relié à Zapp Media Live') : p.bloque ? 'Le Mac bloque le réseau local' : p.loin && p.cherche ? 'Je cherche le PC du direct…' : p.loin ? 'PC du direct pas trouvé, je cherche encore' : 'Zapp Media Live est fermé';
+      etat.className = p.relie ? 'oui' : p.bloque || p.acces === 'refus' ? 'non' : '';
+      etat.lastChild.textContent = p.relie ? (p.loin ? 'Relié au PC du direct (' + p.ou + ')' : 'Relié à Zapp Media Live') : p.acces === 'refus' ? 'Accès refusé. Relance Zapp Media Live sur le PC pour redemander' : p.acces ? 'Autorise ce Stream Deck sur ton téléphone ou sur le PC' + (p.code ? ', code ' + p.code : '') : p.bloque ? 'Le Mac bloque le réseau local' : p.loin && p.cherche ? 'Je cherche le PC du direct…' : p.loin ? 'PC du direct pas trouvé, je cherche encore' : 'Zapp Media Live est fermé';
       if (p.bloque) document.querySelector('details').open = true;
       document.getElementById('version').textContent = p.version ? 'Version ' + p.version + ({
         'à jour': ', à jour', 'téléchargement': ', la ' + p.suivante + ' arrive…', 'prête': ', la ' + p.suivante + ' s’installera toute seule hors direct', 'hors ligne': ', pas d’internet pour chercher plus récent',

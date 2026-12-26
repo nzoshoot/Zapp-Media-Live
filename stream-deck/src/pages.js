@@ -258,19 +258,21 @@ function phrase(texte, ton = 'jaune') {
 
 // ---------- L'appli est fermée : le logo, quoi faire, et les bandes de la marque dans deux coins ----------
 const PAS = 144 + 54, HAUT = LIGNES * PAS - 54; // une touche et l'espace jusqu'à la suivante
-function ferme({ loin = false, cherche = false, bloque = false, mac = false } = {}) { // loin : l'appli est sur un autre ordinateur que le Stream Deck
+// loin : l'appli est sur un autre ordinateur que le Stream Deck ; acces : elle attend qu'on nous autorise (avec un code), ou nous a refusés
+function ferme({ loin = false, cherche = false, bloque = false, mac = false, acces = '', code = '' } = {}) {
   // chaque bande à 45° passe pile au milieu des touches d'une diagonale
   const bande = (d, e, c) => { const s = d * PAS + 144; return `<path d="M${s - e} 0L${s + e} 0L${s + e - HAUT} ${HAUT}L${s - e - HAUT} ${HAUT}Z" fill="${c}"/>`; };
   const fresque = bande(1, 54, BLEU) + bande(2, 24, JAUNE) + bande(8, 24, JAUNE) + bande(9, 54, BLEU);
   const g = Array.from({ length: COLS * LIGNES }, (_, i) => ({ fond: 'vide', dessin: `<g transform="translate(${-(i % COLS) * PAS} ${-Math.floor(i / COLS) * PAS})">${fresque}</g>` }));
   const f = LOGO.complet, r = 124 / f.h, uni = { fond: 'vide' };
   g[COLS + 2] = { ...uni, dessin: `<g transform="translate(${((144 - f.w * r) / 2).toFixed(1)} 10) scale(${r.toFixed(4)})">${f.d}</g>` };
-  const dit = bloque ? [['LE MAC'], ['BLOQUE'], ['LE', 'RÉSEAU']] : loin && cherche ? [['JE'], ['CHERCHE'], ['LE PC']] : [['OUVRE'], ['ZAPP', 'MEDIA', 'LIVE'], ['SUR', 'LE PC']];
+  const dit = acces === 'refus' ? [['ACCÈS'], ['REFUSÉ']] : acces ? [['AUTORISE'], ['CE', 'STREAM', 'DECK']] : bloque ? [['LE MAC'], ['BLOQUE'], ['LE', 'RÉSEAU']] : loin && cherche ? [['JE'], ['CHERCHE'], ['LE PC']] : [['OUVRE'], ['ZAPP', 'MEDIA', 'LIVE'], ['SUR', 'LE PC']];
   dit.forEach((lignes, i) => { g[COLS + 3 + i] = { ...uni, encre: '#FFFFFF', lignes, grand: true }; });
-  const consigne = bloque ? [['RÉGLAGES', 'DU MAC,'], ['CHERCHE'], ['RÉSEAU', 'LOCAL,'], ['ACTIVE'], ['STREAM', 'DECK']] : loin && !cherche ? [['MÊME', 'WI-FI'], ['POUR', ...(mac ? ['LE MAC'] : ['LES'])], [mac ? 'ET LE PC,' : 'DEUX PC,'], ['PUIS'], ['APPUIE', 'ICI']] : null;
+  if (acces === 'attente' && code) g[COLS + 5] = { fond: 'jaune', gros: code, sous: 'CODE' };
+  const consigne = acces === 'refus' ? [['POUR'], ['REVENIR,'], ['RELANCE'], ['ZAPP', 'MEDIA', 'LIVE'], ['SUR', 'LE PC']] : acces ? [['SUR TON'], ['TÉLÉPHONE'], ['OU SUR'], ['LE PC'], ['DU DIRECT']] : bloque ? [['RÉGLAGES', 'DU MAC,'], ['CHERCHE'], ['RÉSEAU', 'LOCAL,'], ['ACTIVE'], ['STREAM', 'DECK']] : loin && !cherche ? [['MÊME', 'WI-FI'], ['POUR', ...(mac ? ['LE MAC'] : ['LES'])], [mac ? 'ET LE PC,' : 'DEUX PC,'], ['PUIS'], ['APPUIE', 'ICI']] : null;
   if (consigne) {
     const taille = [36, 34, 32, 30, 28].find((n) => consigne.flat().every((l) => largeur(l, n) <= 128)) || 26, de = (LIGNES - 1) * COLS;
-    g[de] = bloque ? { fond: 'jaune', icone: 'attention' } : { fond: 'bleu', icone: 'ordi' }; consigne.forEach((lignes, i) => { g[de + 1 + i] = { fond: 'nuit', lignes, taille }; });
+    g[de] = acces === 'refus' || (bloque && !acces) ? { fond: 'jaune', icone: 'attention' } : acces ? { fond: 'bleu', icone: 'doigt' } : { fond: 'bleu', icone: 'ordi' }; consigne.forEach((lignes, i) => { g[de + 1 + i] = { fond: 'nuit', lignes, taille }; });
   }
   return g;
 }

@@ -5,7 +5,7 @@ const args = process.argv.slice(2), n = Math.max(1, Number(args.find((a) => /^\d
 // les plus longs d'abord
 const liste = [...(args.includes('ui') ? ['ui'] : []), 'ordinateur', 'playback', 'pages', 'direct', 'solidite', 'gestes', 'cameras', 'resilience', 'mi-temps', 'avant-match', 'volet', 'selection', 'ouverture', 'bilans', 'courses', 'photo', 'setup', 'clock-sync', 'maj', 'synthetic', 'learned'];
 // un fichier de test oublié dans la liste passe quand même
-for (const f of fs.readdirSync(__dirname)) { const t = f.replace('.js', ''); if (f.endsWith('.js') && !['tous', 'ui', 'mock-obs', 'image-tableau'].includes(t) && !liste.includes(t)) liste.push(t); }
+for (const f of fs.readdirSync(__dirname)) { const t = f.replace('.js', ''); if (f.endsWith('.js') && !['tous', 'ui', 'mock-obs', 'image-tableau', 'voisin'].includes(t) && !liste.includes(t)) liste.push(t); }
 const debut = Date.now(), rates = [], file = [...liste], enCours = new Set();
 const suivant = () => {
   const t = file.shift(); if (!t) { if (!enCours.size) fin(); return; }
@@ -14,7 +14,7 @@ const suivant = () => {
   p.stdout.on('data', (d) => { sortie += d; }); p.stderr.on('data', (d) => { sortie += d; });
   p.on('close', (code) => {
     clearTimeout(garde); enCours.delete(t); console.log(`${code === 0 ? '✓' : '✗'} ${t} (${Math.round((Date.now() - t0) / 1000)} s)`);
-    if (code !== 0) { rates.push(t); console.log(sortie.split('\n').filter((l) => /✗|ÉCHEC|KO|Error|Trop long/.test(l)).slice(0, 8).map((l) => '    ' + l.slice(0, 300)).join('\n')); }
+    if (code !== 0) { rates.push(t); console.log(sortie.split('\n').filter((l) => /✗|ÉCHEC|KO|Error|Trop long|^ {4,}\S/.test(l)).slice(0, 24).map((l) => '    ' + l.slice(0, 300)).join('\n')); }
     suivant();
   });
 };

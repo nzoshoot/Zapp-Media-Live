@@ -36,6 +36,18 @@ La page PC est une **liste de contrôle** : chaque étape passe au vert toute se
 
 > Si l'adresse IP du PC change (autre Wi-Fi, partage de connexion), rescanne le QR code et refais « Sur l'écran d'accueil ». Astuce : dans ta box, réserve une adresse IP fixe pour ton PC.
 
+### Ajouter un téléphone, un ordinateur ou un Stream Deck
+
+Ton direct n'obéit qu'aux appareils que tu as acceptés. Les autres personnes du même Wi-Fi ne voient qu'une page d'attente.
+
+- **Avec le QR code** : scanne celui de la page du PC, l'appareil entre tout de suite. Le même code s'affiche aussi sur ton téléphone : **Réglages → Appareils → Ajouter un téléphone**.
+- **Sans le scanner** : l'appareil affiche un code à 4 chiffres. Le même code apparaît sur la page du PC et sur ton téléphone : touche **Autoriser**.
+- **Stream Deck sur un autre ordinateur** : pareil, le code s'affiche sur ses touches. Sur le PC du direct, il n'y a rien à faire.
+- L'accord est demandé une seule fois par appareil. **Réglages → Appareils** montre la liste, et **Retirer** en enlève un.
+- Chrono en marche, aucune demande ne passe devant tes boutons : une pastille t'attend sur les réglages.
+
+> Sur un Wi-Fi ouvert à tous (hôtel, salle), ce que le téléphone et le PC se disent n'est pas chiffré. Préfère le partage de connexion de ton iPhone, ou l'adresse sécurisée : **Réglages → Partage en 1 geste**.
+
 ### Activer les replays dans OBS (une fois)
 
 Dans OBS : **Paramètres → Sortie → Tampon de relecture**.
@@ -128,6 +140,7 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - Sur YouTube, un direct programmé peut attendre ton « Passer en direct » dans YouTube Studio si le démarrage automatique n'est pas coché : vérifie une fois.
 - Pour arrêter : touche **DIRECT**, puis **maintiens** le bouton. Un simple toucher n'arrête rien.
 - **La jauge** sur l'image montre le son que le public entend.
+- **Place sur le PC** : s'il en reste trop peu pour enregistrer le match, la fenêtre du direct le dit avant que tu lances.
 - **Alertes** en haut de l'écran : connexion faible ou coupée, direct arrêté, aucun son, son saturé, PC à la peine, disque presque plein. L'iPhone ne vibre pas (Safari ne le permet pas) : garde l'appli à l'écran.
 
 **Régler tes 3 caméras (une fois, OBS ouvert)**
@@ -267,7 +280,8 @@ Chaque spectateur qui partage ton direct ou un clip fait connaître ton compte. 
 
 - **Depuis la page PC**, carte **Pubs de tes partenaires** : glisse tes fichiers MP4, MOV, JPG ou PNG n'importe où sur la page. C'est le plus rapide pour les grosses vidéos.
 - **Depuis l'iPhone**, **Pub → Gérer pubs, partenaires et bilans** : « + Ajouter une pub » (photos et vidéos de la pellicule).
-- Au même endroit, tu peux renommer une pub, régler la durée d'une image, changer l'ordre (flèche) ou la supprimer. Il n'y a pas de limite de nombre.
+- Au même endroit, tu peux renommer une pub, régler la durée d'une image, changer l'ordre (flèche) ou la supprimer. Il n'y a pas de limite de nombre. Un fichier pèse 1,5 Go au plus.
+- L'appli garde toujours 2 Go libres sur le PC, pour que l'enregistrement du match ne s'arrête pas. S'il n'y a plus la place, elle le dit au lieu de remplir le disque.
 
 ## 8. La visibilité des partenaires
 
@@ -340,6 +354,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 - **Jamais pendant un direct**, un chrono qui tourne, un replay ou une interview : la mise à jour attend.
 - L'iPhone, la page PC et l'habillage OBS se rechargent seuls.
 - Pas d'internet : l'appli marche normalement. Une version qui ne démarre pas est écartée, l'appli revient à la précédente.
+- Venant d'une version d'avant la 3.6, tes appareils ouverts pendant la mise à jour sont reconnus tout seuls. Ensuite, le premier téléphone ou ordinateur qui revient l'est aussi, les suivants demandent ton accord une fois.
 - État et bouton « Vérifier maintenant » : **Réglages → Mises à jour**.
 
 ## Dépannage
@@ -349,6 +364,9 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 | Écran entièrement noir en ouvrant l'icône | L'iPhone ne trouve pas le PC : mets-les sur le même Wi-Fi (ou le PC sur le partage de connexion de l'iPhone), ouvre Zapp Media Live sur le PC. Si le réseau a changé, rescanne le QR code. |
 | « OBS envoie une image noire » | OBS est connecté mais la scène n'affiche rien : caméra éteinte, débranchée, ou scène vide. |
 | L'iPhone n'ouvre pas la page | Même Wi-Fi que le PC ? Pare-feu autorisé (relance Zapp Media Live) ? Essaie les autres adresses affichées sur la page PC. |
+| Un code à 4 chiffres s'affiche à la place de l'appli | Cet appareil n'est pas encore accepté : touche **Autoriser** sur la page du PC ou sur ton téléphone, ou scanne le QR code du PC. |
+| « Accès refusé » | Scanne le QR code affiché sur le PC : tu entres tout de suite. Sur un Stream Deck, relance Zapp Media Live sur le PC, puis touche **Autoriser**. |
+| Les textes sont trop petits | Écarte deux doigts sur l'écran pour agrandir. |
 | « Mot de passe OBS incorrect » | Réglages de l'iPhone → Avancé → réactive « Connexion OBS automatique ». |
 | OBS injoignable | OBS est-il ouvert ? Serveur WebSocket coché ? Port 4455 ? |
 | Un chiffre est mal lu | Choisis la couleur des chiffres, ajuste la sensibilité, agrandis légèrement la zone. Sinon, utilise le mode Apprentissage. |
@@ -358,6 +376,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 | « Rien à rejouer » à la mi-temps | Aucune action gardée depuis **Nouveau match**, ou leurs vidéos ont été effacées du dossier d'enregistrement d'OBS. Les clips d'avant la version 3.2 ne peuvent pas repasser. |
 | La pub vidéo ne se lance pas | Le fichier doit être lisible par OBS (MP4 H.264 conseillé). Convertis-le si besoin. |
 | « Zapp Media Live est déjà lancé » | Une fenêtre Zapp Media Live tourne déjà : utilise-la, ou ferme-la avant de relancer. |
+| « Le disque du PC est presque plein » | Efface d'anciens enregistrements d'OBS ou de vieux clips, vide la corbeille, puis recommence. |
 | Pas de clip / « ffmpeg.exe introuvable » | Remets `ffmpeg.exe` dans le même dossier que `ZappMediaLive.exe` (il est dans le zip). |
 | Bandeau rouge « Connexion au PC perdue » | Le Wi-Fi a coupé : continue, tes points partent dès le retour. S'il reste, vérifie que la fenêtre Zapp Media Live est ouverte sur le PC. |
 
@@ -368,6 +387,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 ```
 src/ocr.js       moteur de lecture (redressement, segments, apprentissage, filtre de stabilité)
 src/obs.js       client OBS WebSocket v5
+src/acces.js     qui peut piloter : appareils acceptés, demandes, codes
 src/server.js    serveur local : état du match, commandes, boucle OCR, API calibrage
 src/playback.js  replays, ralentis, temps forts et pubs dans OBS (scènes ZAPP LIVE · Replay / ZAPP LIVE · Pub)
 src/cameras.js   les 3 caméras (sources et scènes OBS)

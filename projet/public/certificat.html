@@ -66,7 +66,7 @@
   fetch('/api/info').then((r) => r.json()).then((i) => {
     port = i.securePort;
     if (!port) { $('st').lastElementChild.textContent = 'Le mode sécurisé ne démarre pas sur le PC : relance Zapp Media Live.'; return; }
-    $('go').href = `https://${location.hostname}:${port}/?depuis=http`;
+    const cle = new URLSearchParams(location.search).get('cle'); $('go').href = `https://${location.hostname}:${port}/?depuis=http${cle ? '&cle=' + encodeURIComponent(cle) : ''}`; // l'adresse sécurisée reconnaît ce téléphone
     check(); setInterval(() => { if (document.visibilityState === 'visible') check(); }, 2500);
     document.addEventListener('visibilitychange', check);
   }).catch(() => { $('st').lastElementChild.textContent = 'Le PC ne répond pas : vérifie que Zapp Media Live est ouvert.'; });

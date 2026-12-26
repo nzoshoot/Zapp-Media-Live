@@ -20,12 +20,15 @@
   .prog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 21px; } .prog i { height: 13px; background: var(--s2); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); position: relative; overflow: hidden; } .prog i::after { content: ''; position: absolute; inset: 0; background: var(--green); transform: translateX(-101%); transition: transform .61s var(--out); } .prog i.ok::after { transform: none; } .prog i:nth-child(2)::after { transition-delay: .089s; } .prog i:nth-child(3)::after { transition-delay: .144s; } .prog i:nth-child(4)::after { transition-delay: .233s; }
   .step { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 0 21px; align-items: center; padding: 13px 34px; transition: background-color .233s; } .step.now { background: var(--s2); padding: 21px 34px; } #steps { padding-bottom: 21px; } .step.now .num { background: var(--accent); }
   .step b.t { display: block; line-height: 1.236; } .step small { display: block; color: var(--mute); font-size: 13px; margin-top: 3px; } .step.now b.t { font-size: 21px; } .step.now small { color: var(--text); font-size: 17px; } .step small b { color: var(--white); font-weight: 700; }
-  .step > :nth-child(3):empty { display: none; } .step > :nth-child(2):has(+ :empty) { grid-column: 2 / 4; } .step.now button { background: var(--accent); }
+  .step > :nth-child(3):empty { display: none; } .step > :nth-child(2):has(+ :empty) { grid-column: 2 / 4; } .step.now button { background: var(--accent); font: 800 21px/1 'Barlow Condensed', sans-serif; }
   .step .more { grid-column: 1 / 4; margin-top: 21px; } .step.done .more { margin-top: 0; padding-left: calc(34px + 21px); } .step.done details[open] { margin-bottom: 8px; } .step.done .qrbox { margin-top: 13px; }
   .qrbox { display: flex; gap: 21px; align-items: center; } .qr { flex: none; padding: 8px; border-radius: var(--rb); background: #fff; } .qr img { width: 233px; height: 233px; display: block; image-rendering: pixelated; } .qrbox > div:last-child { min-width: 0; flex: 1; overflow-wrap: anywhere; }
   .qrbox ol { padding-left: 21px; color: var(--text); } .qrbox li { padding: 2px 0; } .qrbox ol b { color: var(--white); } .url { margin-top: 13px; font-weight: 700; color: #8DB8FF; user-select: all; } .qrbox .hint { margin-top: 5px; font-size: 13px; color: var(--mute); }
-  .alt { margin-top: 13px; font-size: 13px; color: var(--text); } .alt div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; } .alt button { padding: 0 13px; background: var(--s3); } .step.now .alt button { background: var(--s3); } .step.now .alt button.on, .alt button.on { background: var(--accent); }
+  .alt { margin-top: 13px; font-size: 13px; color: var(--text); } .alt div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; } .alt button { padding: 0 13px; background: var(--s3); } .step.now .alt button { background: var(--s3); font: 600 17px/1 'Barlow', sans-serif; } .step.now .alt button.on, .alt button.on { background: var(--accent); }
   @media (max-width: 1597px) { body { padding: 34px 34px 55px; } .grid { gap: 34px; } } @media (max-width: 1535px) { .qr img { width: 144px; height: 144px; } }
+
+  /* Un nouvel appareil demande à entrer */
+  #demandes:not(:empty) { margin-bottom: 34px; } .dem { display: flex; align-items: center; gap: 21px 34px; padding: 21px 34px; border-radius: var(--r); background: var(--s2); } .dem + .dem { margin-top: 8px; } .dem em { font: 800 55px/1 'Barlow Condensed'; letter-spacing: 5px; color: var(--yellow); } .dem div { flex: 1; min-width: 0; } .dem h2 { font-size: 34px; } .dem p { margin-top: 5px; color: var(--text); } .dem button { height: 55px; padding: 0 21px; } .dem button + button { margin-left: -21px; } .dem button:first-of-type { background: var(--s3); }
 
   /* Aperçu */
   .colonne { display: grid; gap: 55px; } .grid > .colonne > .rang { gap: 34px; } .colonne .card { padding: 0; background: none; border-radius: 0; } .rang { display: grid; grid-template-columns: minmax(0, 1fr) 233px; gap: 21px; align-items: start; }
@@ -40,6 +43,7 @@
   details.main { margin-top: 21px; } .copie { display: flex; align-items: center; gap: 13px; margin-top: 8px; } .copie code { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #8DB8FF; font: 600 17px 'Barlow'; } .copie + .tip { margin-top: 13px; }
   .cl { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: 13px; margin-top: 21px; } .clc { position: relative; aspect-ratio: 9 / 16; border-radius: var(--rb); overflow: hidden; background: var(--s2) center / cover; color: var(--white); text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; transition: transform .377s var(--pop); } a.clc[href]:hover { transform: translateY(-5px); } .clc div { position: absolute; inset: auto 0 0; padding: 34px 13px 13px; background: linear-gradient(transparent, rgba(3,8,18,.89)); font-weight: 500; font-size: 13px; line-height: 1.236; } .clc b { display: block; font: 800 21px/1 'Barlow Condensed'; margin-bottom: 3px; } .clc em { font-style: normal; color: #FF97A2; } .clc.fait { color: var(--mute); }
   .bil { padding: 21px 0 0; } .bil > b { font: 800 21px/1 'Barlow Condensed'; } .bil > span { color: var(--mute); font-size: 13px; margin-left: 8px; } .bil div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; } .bil button { padding: 0 13px; } .bil svg { width: 21px; height: 21px; color: #8DB8FF; }
+  @media (max-width: 620px) { .dem { flex-wrap: wrap; padding: 21px; } .dem div { flex: 1 0 100%; } .dem button { flex: 1; } .dem button + button { margin-left: 0; } }
   @media (max-width: 1180px) { header p { display: none; } header .btn { margin-left: auto; } }
   @media (max-width: 1020px) { body { padding: 21px 21px 55px; } .grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 620px) { .rang { grid-template-columns: minmax(0, 1fr); } .vert { max-width: 233px; } .vert + .tip { text-align: left; } .qrbox { flex-direction: column; align-items: flex-start; } .qr img { width: 233px; height: 233px; } header { flex-wrap: wrap; gap: 13px; } header .btn { margin: 0; width: 100%; } .hero { padding: 21px; } .step { gap: 0 13px; padding: 13px 21px; } .step.now { padding: 21px; } .step.done .more { padding-left: 0; } .colonne .rang { gap: 55px; } }
@@ -53,6 +57,7 @@
   <p>Laisse la fenêtre noire de Zapp Media Live ouverte pendant le direct.</p>
   <a class="btn go" id="pilot" href="/">Piloter depuis cet ordinateur</a>
 </header>
+<div id="demandes" role="alert"></div>
 <div class="grid vient">
   <div class="card etat">
     <div class="hero"><h1 id="heroT">On prépare ton direct</h1><p id="heroS">Chaque étape passe au vert toute seule.</p><div class="prog" id="prog" role="img"><i></i><i></i><i></i><i></i></div></div>
@@ -108,7 +113,7 @@
   function qrBox() {
     const L = info.links[pick] || info.links[0], img = L ? L.qr || info.qr : info.qr;
     const others = info.links.length > 1 ? `<div class="alt">Safari ne trouve pas la page ? Essaie une autre adresse :<div>${info.links.map((l, i) => `<button class="${i === pick ? 'on' : ''}" data-pick="${i}">${esc(l.ip)}</button>`).join('')}</div></div>` : '';
-    return `<div class="qrbox">${img ? `<div class="qr"><img src="${img}" alt="QR code à scanner avec l’iPhone"></div>` : ''}<div><ol><li>Scanne, puis ouvre le lien dans <b>Safari</b></li><li><b>Partager</b>, puis <b>Sur l’écran d’accueil</b></li><li>Ouvre <b>Zapp Media Live</b> depuis l’écran d’accueil</li></ol><div class="url">${L ? esc(L.url) : 'Connecte le PC au Wi-Fi'}</div><div class="hint">Le code ne réagit pas ? Tape cette adresse dans <b>Safari</b>.</div>${others}</div></div>`;
+    return `<div class="qrbox">${img ? `<div class="qr"><img src="${img}" alt="QR code à scanner avec l’iPhone"></div>` : ''}<div><ol><li>Scanne, puis ouvre le lien dans <b>Safari</b></li><li><b>Partager</b>, puis <b>Sur l’écran d’accueil</b></li><li>Ouvre <b>Zapp Media Live</b> depuis l’écran d’accueil</li></ol><div class="url">${L ? esc(L.url) : 'Connecte le PC au Wi-Fi'}</div><div class="hint">Le code ne réagit pas ? Tape cette adresse dans <b>Safari</b>, puis clique ici sur <b>Autoriser</b>.</div>${others}</div></div>`;
   }
   function steps() {
     const rb = (S.playback || {}).replayBuffer || {}, ov = S.obs.overlay || {}, ph = (S.devices || {}).phones || 0, au = S.config.obs.auto || {}, all = ov.total > 0 && ov.installed === ov.total;
@@ -133,6 +138,7 @@
     $('heroS').textContent = all ? 'Pilote tout depuis ton iPhone ou depuis cet ordinateur.' : done === main.length - 1 ? 'Plus qu’une étape. Elle passe au vert toute seule.' : `Encore ${main.length - done} étapes. Chacune passe au vert toute seule.`;
   }
   document.addEventListener('click', (e) => {
+    const o = e.target.closest('[data-oui]'), n = e.target.closest('[data-non]'); if (o) { TABLO.cmd('accesOui', { id: o.dataset.oui }); toast('Appareil autorisé', 'good'); } else if (n) TABLO.cmd('accesNon', { id: n.dataset.non });
     const b = e.target.closest('[data-cmd]'), p = e.target.closest('[data-pick]');
     if (p) { pick = Number(p.dataset.pick); render(); }
     if (!b || b.disabled) return;
@@ -190,6 +196,7 @@
   });
   TABLO.onState((s) => {
     S = s; render(); renderClips(s); renderBilans(s);
+    put($('demandes'), s.acces.demandes.map((d) => `<div class="dem">${d.code ? `<em>${d.code}</em>` : ''}<div><h2>Nouvel appareil : ${esc(d.nom)}</h2><p>${d.code ? 'Vérifie qu’il affiche le même code.' : `À l’adresse ${esc(d.adresse)}.`}</p></div><button data-non="${esc(d.id)}">Refuser</button><button class="go" data-oui="${esc(d.id)}">Autoriser</button></div>`).join(''));
     put($('adl'), s.ads.map((a, i) => `<div class="adc"><div class="th"${a.thumb ? ` style="background-image:url('${esc(a.thumb)}')"` : ''}></div><div class="in"><span>${i + 1} · ${esc(a.name)}</span><button data-del="${esc(a.id)}">Supprimer</button></div></div>`).join(''));
   });
 </script>

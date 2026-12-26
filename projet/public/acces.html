@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050C1A">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Zapp Media Live — Nouvel appareil</title>
+<script>if (location.pathname.startsWith('/overlay')) document.documentElement.className = 'antenne';</script>
+<link rel="icon" href="/zapp-onglet.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/pages.css">
+<style>
+  html.antenne { background: transparent; color-scheme: normal; } .antenne body { display: none; } /* ouvert dans OBS : jamais rien à l'image */
+  body { display: flex; align-items: center; padding: calc(env(safe-area-inset-top) + 34px) 21px calc(env(safe-area-inset-bottom) + 55px); }
+  main { width: 100%; max-width: 377px; margin: 0 auto; } .logo { width: 55px; display: block; margin-bottom: 34px; } h1 { font-size: 55px; }
+  #code { min-height: 89px; margin: 21px 0; color: var(--yellow); font: 800 89px/1 'Barlow Condensed', sans-serif; letter-spacing: 8px; font-variant-numeric: tabular-nums; }
+  .lead { color: var(--text); } .lead b { color: var(--white); } .tip { margin-top: 21px; }
+  .state { display: flex; align-items: center; gap: 13px; margin-top: 34px; font-weight: 600; } .state i { flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); animation: bat 1.597s infinite; } @keyframes bat { 50% { opacity: .34; } }
+  [data-etat=refus] :is(#code, .state), [data-etat=plein] #code { display: none; } [data-etat=refus] .lead, [data-etat=plein] .lead { margin-top: 21px; } [data-etat=ok] .state i { background: var(--green); animation: none; }
+</style>
+</head>
+<body>
+<main class="vient">
+  <div><svg class="logo" viewBox="0 0 786 714" role="img" aria-label="Zapp Media Live"><path fill="#2E7BFF" d="M634.5 0 36.6 0 109.9 88 446.7 88 327.5 230.9 390 293.4ZM187.9 536 274.3 432.3 211.8 369.8 0 624 466 624 378 536ZM785.5 714 785.5 182 499.6 468 213.6 182 213.6 306.5 499.6 592.5 697.5 394.5 697.5 714Z"/></svg><h1 id="titre">Nouvel appareil</h1></div>
+  <div id="code" role="status"></div>
+  <p class="lead" id="texte">Touche <b>Autoriser</b> sur le PC, ou sur un téléphone déjà relié. Le même code s’y affiche.</p>
+  <div><div class="state" role="status"><i></i><span id="etat">J’attends ton accord</span></div><p class="tip" id="astuce">Plus rapide : scanne le QR code affiché sur le PC.</p></div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id), { cle } = document.documentElement.dataset, ici = location.pathname, venu = /[?&]cle=/.test(location.search);
+  let garde = ''; try { garde = localStorage.getItem('zapp-cle') || ''; } catch (e) { /* navigation privée */ }
+  let etat = '', essai = 0;
+  function montre(m) {
+    if (m.etat === etat) return; etat = m.etat; document.body.dataset.etat = etat;
+    if (etat === 'attente') { $('code').textContent = m.code; $('code').setAttribute('aria-label', 'Code ' + [...m.code].join(' ')); $('etat').textContent = 'J’attends ton accord'; }
+    if (etat === 'plein') { $('texte').textContent = 'D’autres appareils attendent déjà.'; $('astuce').textContent = 'Scanne le QR code affiché sur le PC : tu entres tout de suite.'; $('etat').textContent = 'J’attends mon tour'; setTimeout(() => ws.close(), 5000); }
+    if (etat === 'refus') { $('titre').textContent = 'Accès refusé'; $('texte').textContent = 'Cet appareil a été refusé ou retiré de la liste.'; $('astuce').textContent = 'Pour revenir, scanne le QR code affiché sur le PC.'; }
+    if (etat === 'ok') { $('etat').textContent = 'C’est bon, j’ouvre'; location.replace(ici + '?cle=' + cle); }
+  }
+  let ws;
+  function relie() {
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?cle=${cle}`);
+    ws.onopen = () => { essai = 0; };
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'acces') montre(m); else if (m.type === 'state' && m.state.match) montre({ etat: 'ok' }); };
+    ws.onclose = () => { if (etat === 'ok') return; if (etat !== 'refus') { etat = ''; $('etat').textContent = essai ? 'Le PC ne répond pas' : 'J’attends ton accord'; } setTimeout(relie, Math.min(3000, 300 + 600 * essai++)); };
+  }
+  if (garde && garde !== cle && !venu) location.replace(ici + '?cle=' + garde); // cookies perdus : la clé gardée à part ouvre la porte
+  else { if (venu) { try { localStorage.removeItem('zapp-cle'); } catch (e) { /* rien */ } history.replaceState(null, '', ici); } relie(); }
+</script>
+</body>
+</html>

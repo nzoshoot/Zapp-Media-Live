@@ -10,9 +10,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const db = (mul) => (mul > 0.00001 ? 20 * Math.log10(mul) : -100);
 
 class Direct {
-  constructor({ obs, onChange, onLevel, inPlayback }) {
-    this.obs = obs; this.onChange = onChange; this.onLevel = onLevel || (() => {}); this.inPlayback = inPlayback || (() => false);
-    this.state = { stream: false, record: false, busy: '', service: '', net: '', pc: '', disk: 0, kbps: 0, lost: 0, sound: '', stopped: 0 };
+  constructor({ obs, onChange, onLevel, inPlayback, place }) {
+    this.obs = obs; this.onChange = onChange; this.place = place; this.onLevel = onLevel || (() => {}); this.inPlayback = inPlayback || (() => false);
+    this.state = { stream: false, record: false, busy: '', service: '', net: '', pc: '', disk: 0, diskLow: false, kbps: 0, lost: 0, sound: '', stopped: 0 };
     this.samples = []; this.bad = {}; this.asked = 0; this.reset();
     obs.on('event', (type, d) => {
       if (type === 'StreamStateChanged' || type === 'RecordStateChanged') this.tick();
@@ -25,7 +25,7 @@ class Direct {
     setInterval(() => this.soundTick(), 200).unref();
   }
 
-  reset() { this.samples = []; this.bad = {}; this.peak = -100; this.heardAt = Date.now(); this.metersAt = 0; this.hot = []; this.sent = null; }
+  reset() { this.diskAt = 0; this.samples = []; this.bad = {}; this.peak = -100; this.heardAt = Date.now(); this.metersAt = 0; this.hot = []; this.sent = null; }
   set(patch) {
     let dirty = false;
     for (const k of Object.keys(patch)) if (this.state[k] !== patch[k]) { this.state[k] = patch[k]; dirty = true; }
@@ -109,7 +109,11 @@ class Direct {
     try {
       const s = await this.obs.call('GetStreamStatus'), r = await this.obs.call('GetRecordStatus');
       const stream = !!s.outputActive, record = !!r.outputActive;
-      if (!stream && !record) { this.samples = []; this.bad = {}; this.set({ stream, record, net: '', pc: '', kbps: 0, lost: 0, disk: 0 }); return; }
+      if (!stream && !record) {
+        this.samples = []; this.bad = {}; this.set({ stream, record, net: '', pc: '', kbps: 0, lost: 0 });
+        if (Date.now() - this.diskAt > 10 * TICK) { this.diskAt = Date.now(); await this.disk(await this.obs.call('GetStats').catch(() => ({}))); } // le savoir avant de lancer
+        return;
+      }
       if (stream && this.state.stopped) this.state.stopped = 0;
       const g = await this.obs.call('GetStats').catch(() => ({}));
       const now = { t: Date.now(), bytes: s.outputBytes || 0, skip: s.outputSkippedFrames || 0, total: s.outputTotalFrames || 0, enc: g.outputSkippedFrames || 0, encT: g.outputTotalFrames || 0, ren: g.renderSkippedFrames || 0, renT: g.renderTotalFrames || 0 };
@@ -122,11 +126,16 @@ class Direct {
       const stuck = stream && full && now.bytes === this.samples[this.samples.length - 3].bytes; // plus rien ne part depuis deux mesures
       const net = !stream ? '' : s.outputReconnecting || stuck ? 'coupé' : this.hold('net', full && (lost >= 1 || s.outputCongestion > 0.7)) ? 'faible' : 'ok';
       const pc = this.hold('pc', full && (pct('enc', 'encT') >= 2 || pct('ren', 'renT') >= 3)) ? 'lent' : 'ok';
-      this.set({ stream, record, net, pc, kbps: stream ? kbps : 0, lost: stream ? lost : 0, disk: Math.round((g.availableDiskSpace || 0) / 1000) });
-      this.lowDisk = g.availableDiskSpace > 0 && g.availableDiskSpace < DISK_MB;
+      this.set({ stream, record, net, pc, kbps: stream ? kbps : 0, lost: stream ? lost : 0 }); await this.disk(g);
     } catch (e) { /* OBS occupé : prochaine mesure */ } finally {
       this.reading = false; if (this.again) { this.again = false; setTimeout(() => this.obs.connected && this.tick(), 60); }
     }
+  }
+
+  // Le plus petit des deux disques : celui où OBS enregistre, celui de l'appli (clips, pubs)
+  async disk(g) {
+    const mo = Math.min(g.availableDiskSpace > 0 ? g.availableDiskSpace : Infinity, await this.place() / 1e6);
+    this.set(mo === Infinity ? { disk: 0, diskLow: false } : { disk: Math.round(mo / 1000), diskLow: mo < DISK_MB });
   }
 
   // Deux mesures mauvaises de suite pour alerter, quatre bonnes pour rassurer : pas d'alerte qui clignote
@@ -162,7 +171,7 @@ class Direct {
     if (live && s.sound === 'muet') return { key: 'muet', level: 'ko', text: 'Aucun son dans le direct', help: 'Vérifie que le micro est branché, allumé, et qu’il n’est pas coupé dans OBS.' };
     if (s.stream && s.net === 'faible') return { key: 'faible', level: 'warn', text: 'Connexion trop faible', help: 'Des images se perdent : rapproche le PC de la box ou passe en câble.' };
     if (live && s.pc === 'lent') return { key: 'pc', level: 'warn', text: 'Le PC n’arrive plus à suivre', help: 'L’image saccade. Ferme les autres logiciels ouverts sur le PC.' };
-    if (live && this.lowDisk) return { key: 'disque', level: 'warn', text: 'Disque presque plein', help: `Il reste ${s.disk} Go sur le PC pour l’enregistrement et les replays.` };
+    if (live && s.diskLow) return { key: 'disque', level: 'warn', text: 'Disque presque plein', help: `Il reste ${s.disk ? s.disk + ' Go' : 'moins de 1 Go'} sur le PC pour l’enregistrement et les replays.` };
     if (live && s.sound === 'sature') return { key: 'sature', level: 'warn', text: 'Le son sature', help: 'Baisse un peu le volume du micro dans OBS.' };
     return null;
   }

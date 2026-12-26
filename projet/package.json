@@ -27,6 +27,7 @@
     ]
   },
   "devDependencies": {
-    "@yao-pkg/pkg": "^6.27.0"
+    "@yao-pkg/pkg": "^6.27.0",
+    "axe-core": "^4.14.1"
   }
 }

@@ -43,6 +43,7 @@ npm run test:ui
 - `npm test` lance toute la série, plusieurs tests à la fois, en 3 minutes environ. Chaque test a ses propres ports : un nouveau test doit en prendre d'autres.
 - Un seul test : `node test/photo.js`, par exemple. `node test/fibonacci.js` donne en une seconde la liste des mesures qui sortent de l'échelle.
 - `test:ui` est le parcours complet de l'appli. Il dure 3 à 4 minutes.
+- `test/acces.js` joue un inconnu du même Wi-Fi : `test/voisin.js`, chargé avant l'appli, fait passer l'adresse réseau de l'ordinateur pour celle d'un autre. `test/lisible.js` ouvre tous les écrans et mesure les contrastes, les tailles et les textes qui se chevauchent. `test/disque.js` remplit un faux disque.
 - Tout est simulé : faux OBS, fausses caméras. Un essai avec le vrai matériel reste nécessaire.
 
 ## Fabriquer le dossier d'installation Windows
@@ -73,6 +74,11 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
 
 - `src/main.js` est figé dans le programme installé : une mise à jour ne le remplace pas. Une correction utile aux installations existantes se fait dans `src/server.js` ou dans ce qu'il charge.
 - Le Node embarqué dans le programme ne connaît que le format anglais pour les nombres et les dates : passer par `src/fr.js` côté serveur.
+- **Accès** (`src/acces.js`) : toute nouvelle adresse du serveur est fermée d'office, sauf si elle passe avant `acces.sait` dans `src/server.js`. Le PC se reconnaît à son adresse, les autres à une clé (cookie, ou `?cle=`), dont seule l'empreinte est gardée dans `appareils.json`. Rien ne doit jamais être servi à un inconnu : ni noms, ni score, ni image. La carte « Nouvel appareil » (`renderAcces` dans `app.html`) ne vient jamais pendant le jeu, et ne cache ni un message, ni une alerte, ni, sur l'ordinateur, le menu et le score.
+  - Un message `acces` fait recharger une page : ne jamais en envoyer à une page déjà entrée.
+  - Une page d'une version sans clé (avant la 3.6) se recharge quand le numéro de version change. Une seule annonce à la fois, sinon elle se présente deux fois.
+  - Le Stream Deck ne donne sa clé qu'à un PC qui prouve la connaître (`preuves`) : la même formule est dans `src/cles.js` des boutons.
+- **Disque** : tout envoi de fichier passe par la même réserve (`RESERVE`, `AD_MAX` dans `src/server.js`).
 - Les clips sont fabriqués par `ffmpeg` : OBS peut enregistrer sans son, les commandes doivent l'accepter.
 - Une commande perdue pendant une coupure de Wi-Fi est renvoyée au retour, avec l'heure du toucher. L'appli n'annonce « enregistré » qu'après la réponse du PC.
 - Sur le téléphone, un second toucher trop rapide est ignoré, sauf sur le score.
@@ -92,6 +98,7 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
   - Le direct tient sans défiler sur tous les téléphones. Quand une ligne s'ajoute (interview, lecture auto), l'image rétrécit en gardant son format 16:9 : c'est `--hs` dans `app.html`.
   - Les touches de points forment la même rangée partout : −1, puis les points du sport (`STEPS` dans `app.html`), +1 quand il n'y en a pas d'autre.
   - Sur ordinateur, rien ne se déplace sous la souris : « Retour au match » se pose à droite des onglets.
+- **Lisible par tous** : 4,5 de contraste pour un texte, 3 à partir de 21 en gras. Les couleurs de la charte ne changent pas : c'est le texte qui grossit, ou un voile sombre qui se pose dessous. Un bouton sans texte porte un `aria-label`, l'écran s'agrandit avec deux doigts.
 - Fond `#050C1A` et marine `#081226`, bleu `#2E7BFF`, jaune `#FFD43B`, blanc `#F4F7FF`, rouge `#FF3B4E`, vert `#2BD97C`. Polices Barlow Condensed et Barlow.
 - Rouge : à l'antenne. Jaune : une étiquette. Bleu : une action.
 - Logo : le rectangle « LIVE » ne touche jamais l'écriture blanche. Prendre les fichiers fournis.

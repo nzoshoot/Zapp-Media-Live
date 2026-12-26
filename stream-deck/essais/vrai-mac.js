@@ -1,10 +1,11 @@
 'use strict';
 // Essai Mac : le Stream Deck est branché sur un Mac, Zapp Media Live tourne sur un PC du même réseau.
-// ip netns exec essaimac node essais/vrai-mac.js 1        (trouver, piloter, horloges, appli fermée)
-// ip netns exec essaimac2 node essais/vrai-mac.js 2       (réseau bloqué, adresse qui change, Wi-Fi coupé, adresse écrite à la main)
-const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process'), { WebSocket } = require('ws'), { fauxDeck, dodo, attends, EXT } = require('./scene'), { photo } = require('./photo');
+// bash essais/petit-reseau.sh monte e 192.168.57, puis : ip netns exec zmac-e node essais/vrai-mac.js 1 e 192.168.57
+// Partie 1 : trouver, piloter, horloges, appli fermée. Partie 2 : réseau bloqué, adresse qui change, Wi-Fi coupé, adresse écrite à la main.
+// L'appli accueille les boutons sans rien demander, comme juste après sa mise à jour ; pour le reste, voir vrai-acces.js.
+const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process'), { fauxDeck, dodo, attends, EXT } = require('./scene'), { photo } = require('./photo');
 const { ferme, grille, phrase } = require('../src/pages'), { touche } = require('../src/touches'), rendu = require('../src/rendu');
-const PARTIE = process.argv[2] || '1', B2 = PARTIE === '2', RES = B2 ? '192.168.51.' : '192.168.50.', SPC = 'essaipc' + (B2 ? '2' : ''), VPC = 'vpc' + (B2 ? '2' : ''), VMAC = 'vmac' + (B2 ? '2' : '');
+const PARTIE = process.argv[2] || '1', B2 = PARTIE === '2', RES = (process.argv[4] || '192.168.57') + '.', SPC = 'zpc-' + (process.argv[3] || 'e'), VPC = 'eth0', VMAC = 'eth0';
 let bon = 0; const rates = [], vues = [], debut = Date.now(), dit = (ok, n, p = '') => { if (ok) { bon++; console.log('  ok   ' + n + (p ? '  ' + p : '')); } else { rates.push(n); console.log('  KO   ' + n + '  ' + p); } };
 const voit = async (n, f, ms = 4000) => { const t = Date.now(); try { await attends(f, ms, n); dit(true, n, ((Date.now() - t) / 1000).toFixed(1) + ' s'); return true; } catch (e) { dit(false, n, e.message.slice(0, 160)); return false; } };
 const ip = (...a) => execFileSync('ip', a, { stdio: ['ignore', 'pipe', 'inherit'] }), ipPC = (...a) => ip('netns', 'exec', SPC, 'ip', ...a), adresse = (quoi, n) => ipPC('addr', quoi, `${RES}${n}/24`, 'dev', VPC);
@@ -12,7 +13,7 @@ const ip = (...a) => execFileSync('ip', a, { stdio: ['ignore', 'pipe', 'inherit'
   await rendu.demarre(fs.readFileSync(path.join(__dirname, '../node_modules/@resvg/resvg-wasm/index_bg.wasm'))); const image = (k) => Buffer.from(rendu.uri(touche(k)).split(',')[1], 'base64'), pareil = (i, k) => D.touches[i] && D.touches[i].equals(image(k));
   const pc = spawn('ip', ['netns', 'exec', SPC, process.execPath, path.join(__dirname, 'pc.js')], { stdio: ['ignore', 'pipe', 'inherit', 'ipc'] }); await new Promise((r) => pc.once('message', r));
   let n = 0; const PC = (m) => new Promise((ok, ko) => { const moi = ++n, f = (x) => { if (x.fait !== moi) return; pc.off('message', f); x.erreur ? ko(new Error(x.erreur)) : ok(); }; pc.on('message', f); pc.send({ ...m, n: moi }); }), cmd = (c, o) => PC({ cmd: c, o });
-  let E = null, yeux; const regarde = async (d) => { E = null; if (yeux) yeux.terminate(); yeux = new WebSocket(`ws://${RES}${d}:8787/ws`); yeux.on('error', () => {}); yeux.on('message', (m) => { const o = JSON.parse(m); if (o.type === 'state') E = o.state; }); await attends(() => E, 5000, 'état du PC'); }; await regarde(10);
+  let E = null; pc.on('message', (m) => { if (m.etat) E = m.etat; }); const regarde = () => attends(() => E, 5000, 'état du PC'); await regarde(10); // le PC raconte lui-même l'état de son appli
   const D = {}, garde = async (nom, ms = 250) => { await dodo(ms); vues.push([nom, D.touches.slice()]); }, plein = () => D.images.has('c9') && D.images.get('c9').b.length > 700 && !(D.touches[9] || VIDE9).equals(VIDE9) && D.images.get('c0').n > 1;
   const ecran = (o) => { const g = ferme({ mac: true, loin: true, ...o }).map(image); return () => g.every((b, i) => D.touches[i] && D.touches[i].equals(b)); }, texte = (t) => { const p = phrase(t).map(image); return () => p.every((b, i) => D.touches[24 + i] && D.touches[24 + i].equals(b)); }, CHERCHE = ecran({ cherche: true }), QUOI = ecran({}), VIDE9 = image(ferme({})[9]);
   const DECALAGE = 7300, faux = fauxDeck(D, { port: 9400, node: process.env.NODE24, mac: true, env: { NODE_OPTIONS: '--require ' + path.join(__dirname, 'horloge.js'), DECALAGE: String(DECALAGE) } }); process.on('exit', () => { if (D.ext) D.ext.kill(); pc.kill(); });
@@ -30,7 +31,7 @@ const ip = (...a) => execFileSync('ip', a, { stdio: ['ignore', 'pipe', 'inherit'
     await cmd('clockSet', { seconds: 268 }); await D.appuie(11); await attends(() => E.match.clock.running, 3000, 'chrono lancé'); let justes = 0, vus = 0;
     for (let i = 0; i < 24; i++) { await dodo(110); const la = Date.now(); vus++; for (let d = -450; d <= 150; d += 50) { const t = la + d; if (pareil(11, grille(E, { page: 'direct', rang: 0, choix: new Set(), neuf: {} }, { t, heure: () => t, loin: true, img: () => null, bandeau: null, pub: null })[11])) { justes++; break; } } }
     dit(justes === vus, 'le chrono du Stream Deck est celui du PC, malgré 7,3 s d’écart entre les deux horloges', `${justes}/${vus}`); await D.appuie(11); await attends(() => !E.match.clock.running, 3000, 'chrono arrêté');
-    await D.appuie(29); await dodo(300); await garde('Page Match'); D.recu.length = 0; await D.appuie(7); await voit('« Ouvrir l’appli » ouvre la page du PC sur le Mac', () => D.recu.some((m) => m.event === 'openUrl' && m.payload.url === `http://${RES}10:8787/`));
+    await D.appuie(29); await dodo(300); await garde('Page Match'); D.recu.length = 0; await D.appuie(7); await voit('« Ouvrir l’appli » ouvre la page du PC sur le Mac', () => D.recu.some((m) => m.event === 'openUrl' && m.payload.url.split('?')[0] === `http://${RES}10:8787/`));
     await D.appuie(28); await dodo(700); await garde('Page Clips, vignettes venues du PC'); await D.appuie(24);
     // --- le panneau d'aide demande où on en est
     D.recu.length = 0; D.envoie({ event: 'sendToPlugin', action: 'com.zappmedia.live.regie', context: 'c9', payload: { demande: 'etat' } }); await voit('le panneau d’aide reçoit l’état', () => D.recu.some((m) => m.event === 'sendToPropertyInspector' && m.payload.relie && m.payload.loin && m.payload.ou === RES + '10'));

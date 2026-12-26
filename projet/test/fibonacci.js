@@ -7,7 +7,7 @@ const SUITE = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 15
 const TEXTE = [13, 17, 21, 34, 55, 89, 144, 233, 377]; // 17 = 34 / 2, la taille de lecture
 const ARRONDI = [0, 1, 2, 3, 5, 8, 13, 21, 34];
 const DUREE = [0.01, 0.055, 0.089, 0.144, 0.233, 0.377, 0.61, 0.987, 1.597, 2.584, 4.181, 6.765];
-const PAGES = ['app.html', 'overlay.html', 'replay.html', 'pages.css', 'pc.html', 'calibrage.html', 'certificat.html', 'hors-ligne.html'];
+const PAGES = ['app.html', 'overlay.html', 'replay.html', 'pages.css', 'pc.html', 'calibrage.html', 'certificat.html', 'acces.html', 'hors-ligne.html'];
 
 const near = (v, l) => l.some((x) => Math.abs(Math.abs(v) - x) < 0.001);
 const px = (s) => [...s.matchAll(/(-?\d*\.?\d+)px/g)].map((m) => Number(m[1]));

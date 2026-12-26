@@ -1,6 +1,13 @@
 // TABLO — connexion temps réel partagée (appli iPhone, overlays, page PC, calibrage)
 (function () {
   const listeners = [];
+  // La clé de cet appareil (rien sur le PC lui-même). Gardée aussi hors des cookies : s'ils se perdent, la page d'attente la retrouve.
+  const { cle = '', moi = '' } = document.documentElement.dataset;
+  if (cle) try { localStorage.setItem('zapp-cle', cle); } catch (e) { /* navigation privée */ }
+  if (/[?&]cle=/.test(location.search)) { const q = new URLSearchParams(location.search); q.delete('cle'); history.replaceState(null, '', location.pathname + (String(q) && '?' + q)); }
+  // Un téléphone ouvre certains liens hors de l'appli, donc sans ses cookies (téléchargement, certificat) : le lien emporte la clé, le temps du toucher. Copié, il ne la donne pas.
+  const av = (u) => (cle && matchMedia('(pointer: coarse)').matches ? u + (u.includes('?') ? '&' : '?') + 'cle=' + cle : u);
+  addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href^="/"]'), h = a && a.getAttribute('href'); if (!h || av(h) === h) return; a.setAttribute('href', av(h)); setTimeout(() => a.setAttribute('href', h)); }, true);
   let ws = null, state = null, offset = 0, connected = false;
   const statusListeners = [];
 
@@ -28,7 +35,7 @@
   function connect() {
     clearTimeout(retryT);
     if (ws) return;
-    const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws${cle && '?cle=' + cle}`);
     ws = sock;
     // une tentative bloquée (changement de Wi-Fi) est relancée au bout de 5 s
     clearTimeout(openT); openT = setTimeout(() => { if (ws === sock && sock.readyState !== 1) drop(); }, 5000);
@@ -44,6 +51,7 @@
       const msg = JSON.parse(ev.data);
       if (msg.type === 'state') { state = msg.state; checkBuild(state); listeners.forEach((f) => f(state)); }
       else if (msg.type === 'ack') sent = sent.filter((q) => q.msgId !== msg.msgId);
+      else if (msg.type === 'acces') { sock.onclose = sock.onerror = null; setStatus(false); setTimeout(() => location.reload(), performance.now() < 5000 ? 5000 : 0); } // appareil retiré : la page d'attente prend la place
       else if (msg.type === 'level') { window.dispatchEvent(new CustomEvent('tablo-level', { detail: msg.v })); }
       else if (msg.type === 'pong') {
         const rtt = Date.now() - msg.t; offset = msg.now + rtt / 2 - Date.now();
@@ -155,10 +163,11 @@
 }
   async function uploadAd(file, onProgress) {
   const ext = (file.name.split('.').pop() || '').toLowerCase() || (file.type.split('/')[1] || '');
-  const name = file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Pub';
+  const name = file.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Pub', url = `/api/ad/upload?ext=${encodeURIComponent(ext === 'quicktime' ? 'mov' : ext)}&name=${encodeURIComponent(name)}`;
+  const q = await fetch(`${url}&taille=${file.size}`); if (!q.ok) throw new Error((await q.json().catch(() => ({}))).error || 'Envoi impossible'); // refus connu avant d'envoyer
   const ad = await new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
-    x.open('POST', `/api/ad/upload?ext=${encodeURIComponent(ext === 'quicktime' ? 'mov' : ext)}&name=${encodeURIComponent(name)}`);
+    x.open('POST', url);
     x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) { /* rien */ } x.status === 200 ? resolve(j) : reject(new Error(j.error || 'Envoi impossible')); };
     x.onerror = () => reject(new Error('Envoi interrompu'));
@@ -177,7 +186,7 @@
     onStatus: (f) => { statusListeners.push(f); if (connected) queueMicrotask(() => { if (connected) f(true); }); },
     get connected() { return connected; },
     get pending() { return queue.length; },
-    get state() { return state; },
+    get state() { return state; }, moi, av,
     cmd, now, clockSeconds, untilStart, formatClock, upload, resizeImage, uploadAd,
   };
   connect();

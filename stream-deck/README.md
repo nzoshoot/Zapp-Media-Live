@@ -7,6 +7,7 @@ Une extension pour le Stream Deck XL (32 touches). Elle dessine les touches aux 
 1. Double-clique sur `a-installer/com.zappmedia.live.streamDeckPlugin`, sur le Mac ou le PC où le Stream Deck est branché. Il faut le logiciel Stream Deck 7.1 ou plus récent.
 2. Si le Mac demande l'accès au réseau local, clique sur **Autoriser**.
 3. Ouvre Zapp Media Live sur le PC du direct. Si le Stream Deck est branché sur un autre ordinateur, les deux doivent être sur le même Wi-Fi : le PC est trouvé tout seul.
+4. La première fois, sur un autre ordinateur que le direct, un code s'affiche sur les touches. Touche **Autoriser** sur ton téléphone ou sur la page du PC : c'est à faire une seule fois.
 
 Si les 32 touches ne s'affichent pas toutes seules, double-clique aussi sur `a-installer/Profil-32-touches.streamDeckProfile`.
 
@@ -38,6 +39,7 @@ npx @elgato/cli pack -f -o livraison dist/com.zappmedia.live.sdPlugin
 | `src/versions.js` | cherche, vérifie et range les versions reçues |
 | `src/moteur.js` | les boutons : reçoit les appuis, envoie les images, dit quand il peut être remplacé |
 | `src/appli.js`, `src/reseau.js` | trouvent Zapp Media Live, sur le même ordinateur ou sur le réseau, et gardent la liaison |
+| `src/cles.js` | la clé qui fait reconnaître ces boutons, donnée seulement à un PC qui prouve la connaître |
 | `src/pages.js` | ce que montre chaque touche, page par page |
 | `src/touches.js`, `src/icones.js`, `src/lettres.js`, `src/logo.js` | le dessin des touches |
 | `src/aide.html` | le panneau affiché sous une touche dans le logiciel |
@@ -67,4 +69,4 @@ Les essais lancent la vraie appli avec un faux OBS et un faux Stream Deck, puis 
 node essais/vrai-a.js
 ```
 
-Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `vrai-maj` et `vrai-maj-direct` (mises à jour), `panneau`, `textes-difficiles`. `vrai-mac.js` simule un Mac et un PC sur deux réseaux reliés (Linux seulement, voir le début du fichier). `windows.js` refait n'importe lequel de ces essais avec le vrai Node pour Windows, sous Wine : à passer avant chaque version, comme `vrai-mac`.
+Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `vrai-maj` et `vrai-maj-direct` (mises à jour), `panneau`, `textes-difficiles`. `vrai-mac.js` et `vrai-acces.js` simulent un Mac, le PC du direct et un curieux sur le même Wi-Fi (Linux seulement) : `petit-reseau.sh` monte ce petit réseau, le début de chaque fichier donne la commande. `windows.js` refait n'importe lequel de ces essais avec le vrai Node pour Windows, sous Wine : à passer avant chaque version, comme `vrai-mac`.
