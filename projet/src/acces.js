@@ -79,7 +79,9 @@ class Acces {
   attend(ws, req, entre) {
     const m = machine(req), k = this.cles(req).find((x) => CLE.test(x)), h = k && empreinte(k), ip = adresse(req), dis = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
     if (!m && !/[?&]cle=/.test(req.url)) { // page ouverte avant la mise à jour, elle ne présente pas de clé : dès qu'elle voit la version changer, elle se recharge
-      dis({ type: 'state', state: { build: this.build } }); setTimeout(() => dis({ type: 'state', state: { build: 'avant' } }), 5000).unref(); return; // la seconde annonce ne sert qu'à une page qui n'avait encore reçu aucune version
+      const annonces = [], annonce = (build, ms) => annonces.push(setTimeout(() => dis({ type: 'state', state: { build } }), ms).unref()), recharge = (ms) => { annonces.splice(0).forEach(clearTimeout); annonce(this.build, ms); annonce('avant', ms + 5000); }; // la seconde annonce ne sert qu'à une page qui n'avait encore reçu aucune version
+      // L'appli d'abord (elle se présente en arrivant) : l'aperçu qu'elle contient s'en va avec elle. Rechargé de son côté, il frapperait à la porte en même temps, et l'appareil serait compté deux fois.
+      let appli = false; recharge(8000); ws.on('message', (b) => { if (appli || !/"role":"app"/.test(b)) return; appli = true; recharge(0); }); return;
     }
     if (m && this.libre(false)) { dis(BIENVENUE); return entre(this.ajoute({ h, ip, nom: nomDe(req) })); }
     const ping = (b) => { let o; try { o = JSON.parse(b); } catch (e) { return; } if (o && o.type === 'ping') dis({ type: 'pong', t: o.t, now: Date.now() }); }; ws.on('message', ping);
