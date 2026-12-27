@@ -158,6 +158,9 @@
   .side { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 13px; border-radius: var(--r); } .side > *, #start .pickteam > * { position: relative; }
   
   .tname { display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; min-width: 0; font: 800 34px/1 'Barlow Condensed'; } .tname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.236; } .tname .lg, .crest, .duel .in i { border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; flex: none; } .tname .lg { width: 34px; height: 34px; } .tname .lg img, .crest img { display: block; max-width: 72%; max-height: 72%; object-fit: contain; }
+  /* fautes d'équipe (basket, futsal) : une plaque sous le nom, qui se touche comme le score ; jaune sur nuit une fois la limite atteinte */
+  .fouls { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 34px; padding: 0 13px; border-radius: var(--rb); background: rgba(8,18,38,.21); color: inherit; font: 600 17px/1 'Barlow'; white-space: nowrap; } #s-live .fouls { touch-action: none; } .fouls[hidden] { display: none; } .fouls::after { content: ''; position: absolute; inset: -5px -8px; } .fouls b { margin-top: -.1em; overflow: hidden; font: 800 34px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; } .side.dark .fouls { background: rgba(8,18,38,.08); } .side .fouls.max { background: var(--navy); color: var(--yellow); }
+  @media (max-width: 999px) and (max-height: 620px), (min-width: 1000px) and (max-height: 799px) { .fouls { height: 21px; padding: 0 8px; border-radius: var(--ri); font-size: 13px; } .fouls b { font-size: 21px; } .fouls::after { inset: -21px -8px -3px; } }
   .score { position: relative; flex: 1; min-height: calc(55px * .7); margin: 0 -8px; container: points / size; display: flex; align-items: center; justify-content: center; border-radius: var(--ri); overflow: hidden; touch-action: none; } .score:active { background: rgba(128,128,128,.13); }
   .score b { margin-top: -.1em; font: 800 55px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; white-space: nowrap; } /* le plus grand pas qui tient : un chiffre fait 0,52 de large et 0,7 de haut */
   @container points (min-height: 78px) and (min-width: 93px) { .score b { font-size: 89px; } .score b.c3 { font-size: 55px; } } @container points (min-height: 78px) and (min-width: 139px) { .score b.c3 { font-size: 89px; } }
@@ -166,7 +169,7 @@
   .score em { position: absolute; right: 0; top: 0; font: 700 13px/1 'Barlow'; opacity: .8; }
   .steps { display: flex; gap: 8px; } .steps:has(> :nth-child(4)) { gap: 5px; margin: 0 -5px -5px; } .steps button { flex: 1; min-width: 0; height: 55px; padding: 0; border-radius: var(--ri); background: rgba(8,18,38,.21); color: inherit; font: 800 21px/1 'Barlow Condensed'; position: relative; } .steps button::after { content: ''; position: absolute; inset: 0 -3px; } .side.dark .steps button { background: rgba(8,18,38,.13); }
   .hint1 { margin-top: 8px; text-align: center; color: var(--mute); font-size: 13px; line-height: 1; order: 9; }
-  @media (max-width: 999px) { .mon:has(.itwlive.av.on) ~ .tabl .steps { display: none; } } /* avant le match et à la mi-temps, le score ne bouge pas : il prend la place des boutons */
+  @media (max-width: 999px) { .mon:has(.itwlive.av.on) ~ .tabl :is(.steps, .fouls) { display: none; } } /* avant le match et à la mi-temps, le score ne bouge pas : il prend la place des boutons */
   .clockrow { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) 89px; gap: 0; min-height: 55px; margin-top: 13px; } .clockrow::after { content: ''; position: absolute; left: 0; right: calc(89px + 21px); bottom: 0; height: 3px; border-radius: 2px; background: var(--line); pointer-events: none; } .clockrow > button, .nextrow button { min-width: 0; height: 55px; border-radius: var(--rb); background: none; } .clockrow > .go { border-radius: var(--r); }
   .clockrow .clock { min-width: 0; padding: 0 5px; white-space: nowrap; } .clock b { display: block; margin-top: -.15em; font: 800 55px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; transform-origin: 50% 60%; color: var(--text); transition: color .233s; } .clockrow.run .clock b { color: #fff; } .clock small { display: block; font-size: 13px; line-height: 1; color: var(--mute); } .clock:has(small:not(:empty)) b { font-size: 34px; }
   .perpill { padding: 0 5px; } .perpill b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font: 600 13px/1 'Barlow'; white-space: nowrap; } .perpill span:only-child { font: 700 17px/1 'Barlow'; } .perpill .n { font: 800 34px/.7 'Barlow Condensed'; } .perpill.late { background: var(--accent); } /* dernière minute, chrono arrêté : la suite est derrière */
@@ -264,7 +267,7 @@
   .conf { position: fixed; inset: 0; z-index: 57; width: 100%; height: 100%; pointer-events: none; }
 
   /* ---------- Mouvement : court, en diagonale comme le logo, jamais avant une commande ---------- */
-  .score b span { display: inline-block; position: relative; } .dg.up { animation: dgUp .61s var(--out); } .dg.dn { animation: dgDn .61s var(--out); } @keyframes dgUp { from { transform: translateY(100%); } } @keyframes dgDn { from { transform: translateY(-100%); } } .dg::before { content: attr(data-o); position: absolute; left: 0; right: 0; text-align: center; opacity: 0; } .dg.up::before { top: -100%; animation: dgOld .61s linear; } .dg.dn::before { top: 100%; animation: dgOld .61s linear; } @keyframes dgOld { 0%, 61.8% { opacity: 1; } 100% { opacity: 0; } }
+  :is(.score, .fouls) b span { display: inline-block; position: relative; } .dg.up { animation: dgUp .61s var(--out); } .dg.dn { animation: dgDn .61s var(--out); } @keyframes dgUp { from { transform: translateY(100%); } } @keyframes dgDn { from { transform: translateY(-100%); } } .dg::before { content: attr(data-o); position: absolute; left: 0; right: 0; text-align: center; opacity: 0; } .dg.up::before { top: -100%; animation: dgOld .61s linear; } .dg.dn::before { top: 100%; animation: dgOld .61s linear; } @keyframes dgOld { 0%, 61.8% { opacity: 1; } 100% { opacity: 0; } }
   .side > .swp { position: absolute; top: -13%; bottom: -13%; left: 0; width: 38.2%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.34), transparent); pointer-events: none; } .side > .rip { position: absolute; width: 377px; height: 377px; margin: calc(377px / -2) 0 0 calc(377px / -2); border-radius: 50%; background: #fff; pointer-events: none; } .side > .plus { position: absolute; right: 8px; top: 13px; z-index: 2; padding: 0 21px; background: #fff; color: var(--navy); font: 800 21px/34px 'Barlow Condensed'; clip-path: var(--coupe); pointer-events: none; } .side.dark > .plus { background: var(--navy); color: #fff; }
 
   /* ===== TÉLÉPHONE HAUT : l'image prend toute la largeur ; une ligne de plus dessous (interview, lecture auto) et elle rétrécit, toujours en 16:9 : l'écran tient sans défiler ===== */
@@ -290,12 +293,14 @@
     nav { align-items: center; padding: 8px var(--gd) var(--bas); } body[data-tab=live] nav, body.air-pb nav { grid-template-columns: repeat(5, 55px) minmax(0, 1fr); } .mid { order: 9; grid-column: auto; margin: 0 0 0 21px; }
     #s-live { margin: 0; padding: 0; } #s-live.on { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-columns: min(calc((100dvh - var(--st) - var(--dock) - 120px) * 1.7778), 55%) minmax(0, 1fr); gap: 0 21px; min-height: 0; height: calc(100vh - var(--st) - var(--dock) - 57px); height: calc(100dvh - var(--st) - var(--dock) - 57px); } body[data-tab=live] main { padding-bottom: 0; } #s-live .mon, .tabl { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 0; margin: 0; }
     #s-live .screen { flex: 1 1 0; height: auto; min-height: 55px; margin: 0; align-self: center; max-width: 100%; aspect-ratio: 16/9; } #s-live .camrow { margin: 8px 0 0; } #s-live .cams { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; gap: 8px; } #s-live .cam { height: 55px; } #s-live .cam img { width: 100%; } #s-live .cam::after { background: linear-gradient(rgba(5,12,26,.618), rgba(5,12,26,.21) 38.2%, rgba(5,12,26,.89)); } #s-live .cam em, #s-live .cam b { left: 8px; right: 5px; text-align: left; } #s-live .cam.none small { left: 8px; right: auto; } #s-live .tally { transform: translate(calc((100% + 8px) * var(--i, 0)), 0); } #s-live .itwlive { margin: 8px 0 0; }
-    .tabl > .board { flex: 1 1 0; min-height: 0; margin-top: 0; } .side { padding: 8px 13px 13px; } .clockrow { margin-top: 8px; min-height: 34px; } .tname { height: 21px; font-size: 21px; } .tname .lg { width: 21px; height: 21px; } .steps button { height: 34px; } .hint1 { display: none; } .tabl:has(.monte .nextrow.now) .clockrow :is(button) { height: 34px; } .tabl:has(.monte .nextrow.now) .clock b { font-size: 34px; } .tabl:has(.monte .nextrow.now) .side { padding: 5px; gap: 0; }
+    .tabl > .board { flex: 1 1 0; min-height: 0; margin-top: 0; } .side { padding: 8px 13px 13px; } .clockrow { margin-top: 8px; min-height: 34px; } .tname { height: 21px; font-size: 21px; } .tname .lg { width: 21px; height: 21px; } .steps button { height: 34px; } .hint1 { display: none; } .tabl:has(.monte .nextrow.now) .clockrow :is(button) { height: 34px; } .tabl:has(.monte .nextrow.now) .clock b { font-size: 34px; } .tabl:has(.monte .nextrow.now) .side { padding: 5px; gap: 0; } .side:has(> .fouls:not([hidden])) { padding: 8px 13px; }
     h1.pt { margin: 5px 0 13px; font-size: 34px; } #start .scroll { position: relative; padding: calc(var(--st) + 8px) var(--gd) 0; } #start h1 { position: absolute; left: calc(var(--gd) + 55px); top: calc(var(--st) + 8px); margin: 0; font-size: 34px; } #start .sports { margin: 13px 0; padding: 0; } #start .vsrow { flex: 1 0 89px !important; } #start .pickteam { min-height: 89px; flex-direction: row; } #start .pickteam b { min-height: 0; max-width: 61.8%; } #start .pickteam small { display: none; } .crest { width: 55px; height: 55px; font-size: 21px; } #start .stgrp { grid-template-columns: 1fr 1fr; } #start .stgrp .ready button, #start .stgrp .salle { min-height: var(--doigt); padding: 5px 21px; } #s-itw label.f { margin-bottom: 13px; } #s-itw input, #s-itw .itgo > * { height: var(--doigt); } #start .foot { padding: 8px var(--gd) calc(var(--bas) + 5px); } .full .foot .primary { height: var(--doigt); font-size: 21px; }
     #s-itw.on { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); column-gap: 21px; align-items: start; } #s-itw > * { grid-column: 1; } #s-itw > h1 { grid-column: 1 / -1; } #s-itw > .itwprev { grid-column: 2; grid-row: 2 / 9; margin: 0; height: calc(100dvh - var(--st) - var(--dock) - 113px); max-height: none; } .avp { display: none; } .avf { margin-top: 13px; }
     #sheet:has(#teintes) .box { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); } #sheet:has(#teintes) h3 { font-size: 21px; } .teintes { grid-template-columns: repeat(8, minmax(0, 1fr)); } #tcOk { flex: 1 1 0; margin-top: 0; }
     .selbar { left: auto; right: var(--gd); width: 610px; max-width: calc(100vw - 2 * var(--gd)); } .selbar button { height: 34px; flex-direction: row; gap: 8px; } .duel .in i { width: 89px; height: 89px; } .duel .in b { font-size: 55px; } .art { zoom: .764; } #onb .foot { display: grid; grid-template-columns: 1fr 1fr; gap: 0 13px; align-items: center; } #onb .dots { grid-column: 1 / -1; margin-bottom: 8px; }
   }
+  @media (min-width: 600px) and (max-width: 999px) and (orientation: portrait) { #s-live:has(.fouls:not([hidden])) .screen { height: min(calc((100vw - 2 * var(--m)) * .5625), 34vh); } } /* tablette debout : l'image laisse la place de la plaque « Fautes » */
+  @media (max-width: 999px) and (orientation: landscape) and (max-height: 330px) { .side:has(> .fouls:not([hidden])) { padding: 5px 13px; } } /* tout petit iPhone : la plaque « Fautes » rentre aussi */
   /* présentation : l'image à gauche et le texte à droite dès qu'il y a la largeur */
   @media (min-width: 1000px), (orientation: landscape) and (max-height: 520px) { .slide { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; column-gap: 34px; padding: 13px max(34px, calc(50vw - 377px)); } .slide > .art { grid-row: 1 / 6; align-self: center; height: auto; margin: 0; } .slide > h1 { grid-row: 2; } .slide > .sub { grid-row: 3; } .slide > label { grid-row: 4; } }
   /* feuilles : jamais plus larges qu'il ne faut */
@@ -391,8 +396,8 @@
     <div class="itwlive" data-itw></div></div>
 
     <div class="tabl"><div class="board">
-      <div class="side" id="pH"><div class="tname" id="nH"></div><div class="score" id="scH" data-side="home"><b id="sH">0</b><em id="aH"></em></div><div class="steps" id="stepsH"></div></div>
-      <div class="side" id="pA"><div class="tname" id="nA"></div><div class="score" id="scA" data-side="away"><b id="sA">0</b><em id="aA"></em></div><div class="steps" id="stepsA"></div></div>
+      <div class="side" id="pH"><div class="tname" id="nH"></div><button class="fouls" id="fH" data-side="home" hidden><span>Fautes</span> <b></b></button><div class="score" id="scH" data-side="home"><b id="sH">0</b><em id="aH"></em></div><div class="steps" id="stepsH"></div></div>
+      <div class="side" id="pA"><div class="tname" id="nA"></div><button class="fouls" id="fA" data-side="away" hidden><span>Fautes</span> <b></b></button><div class="score" id="scA" data-side="away"><b id="sA">0</b><em id="aA"></em></div><div class="steps" id="stepsA"></div></div>
     </div>
     <div class="hint1" id="tapHint">Touche le score = +1 · appui long = corriger</div>
     <div class="clockrow" id="clockRow"><i class="clkp" id="clkP"></i>
@@ -745,10 +750,10 @@ $('bLock').onclick = () => { $('lock').classList.add('on'); toast('Écran verrou
   ring.addEventListener('pointerdown', down); ring.addEventListener('pointerup', up); ring.addEventListener('pointerleave', up); ring.addEventListener('pointercancel', up);
 })();
 
-// ---------- Score : toucher = +1, appui long = corriger ----------
+// ---------- Score et fautes : toucher = +1, appui long = corriger ----------
 const STEPS = { basket: [2, 3], rugby: [2, 3, 5] };
 // Toucher = +1 · glisser vers le bas = −1, comme la touche · appui long = corriger
-function bindScore(el) {
+function bindCount(el, add, fix) {
   const down = new Map(); // un relevé par doigt : deux pouces sur le même panneau font deux points
   const lift = (e) => { const d = down.get(e.pointerId); if (d) { clearTimeout(d.t); down.delete(e.pointerId); } return d; };
   el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -756,15 +761,14 @@ function bindScore(el) {
     if (e.button) return; ripple(el.parentNode, e); try { el.setPointerCapture(e.pointerId); } catch (x) { /* rien */ }
     if (e.isPrimary) { for (const d of down.values()) clearTimeout(d.t); down.clear(); } // premier doigt posé : rien ne reste d'un geste interrompu
     const d = { y: e.clientY, long: false }; down.set(e.pointerId, d);
-    d.t = setTimeout(() => { if (down.size > 1) return; d.long = true; if (navigator.vibrate) navigator.vibrate(25); correctScore(el.dataset.side); }, 520);
+    d.t = setTimeout(() => { if (down.size > 1) return; d.long = true; if (navigator.vibrate) navigator.vibrate(25); fix(el.dataset.side); }, 520);
   });
   el.addEventListener('pointermove', (e) => { const d = down.get(e.pointerId); if (d && Math.abs(e.clientY - d.y) > 12) clearTimeout(d.t); });
   el.addEventListener('pointerup', (e) => {
-    const d = lift(e); if (!d) return; const dy = e.clientY - d.y, side = el.dataset.side;
+    const d = lift(e); if (!d) return; const dy = e.clientY - d.y;
     if (d.long) return swallowClick();
-    if (dy > 30) { if (S.match[side].score > 0) act('score', { side, delta: -1 }, `−1 pour ${sideName(side)}`); return learnt(); }
-    if (Math.abs(dy) > 24) return; // entre les deux : geste hésitant
-    act('score', { side, delta: 1 }, `+1 pour ${sideName(side)}`); learnt();
+    if (dy > 30) return add(el.dataset.side, -1);
+    if (Math.abs(dy) <= 24) add(el.dataset.side, 1); // entre les deux : geste hésitant
   });
   el.addEventListener('pointercancel', lift);
 }
@@ -788,23 +792,37 @@ function scoreFx(side, d) {
 }
 // l'astuce sous le score disparaît une fois les gestes appris
 function learnt() { const n = Number(localStorage.getItem('tablo-taps') || 0) + 1; localStorage.setItem('tablo-taps', String(n)); if (n >= 3) $('tapHint').style.display = 'none'; }
-bindScore($('scH')); bindScore($('scA'));
+for (const id of ['scH', 'scA']) bindCount($(id), (side, d) => { addPoints(side, d); learnt(); }, correctScore);
+for (const id of ['fH', 'fA']) { bindCount($(id), addFoul, correctFouls); $(id).addEventListener('click', (e) => { if (!e.detail) addFoul($(id).dataset.side, 1); }); } // detail 0 : la touche Entrée
 function addPoints(side, d) { if (d < 0 && !S.match[side].score) return; act('score', { side, delta: d }, `${d < 0 ? '−' + -d : '+' + d} pour ${sideName(side)}`); }
+function addFoul(side, d) {
+  const f = S.fouls; if (!f || (d < 0 && !f[side])) return;
+  act('foul', { side, delta: d }, `${d < 0 ? '−' : '+'}1 faute pour ${sideName(side)}${d > 0 && f[side] + d === f.max ? ' : limite atteinte' : ''}`);
+}
 const sideName = (side) => S ? (S.match[side].short || S.match[side].name) : '';
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-step]'); if (b) addPoints(b.dataset.side, Number(b.dataset.step));
   const p = e.target.closest('[data-per]'); if (p) { act('period', { value: Number(p.dataset.per) }, 'Période changée'); closeSheet(); }
 });
-function correctScore(side) {
-  const t = S.match[side];
-  openSheet(`<h3>Corriger ${esc(t.short || t.name)}</h3><p class="lead">Le score s’affiche aussitôt à l’antenne.</p>
-    <div class="pm"><button id="cMinus">−1</button><input class="big" type="number" id="cVal" aria-label="Score" min="0" max="999" value="${t.score}" inputmode="numeric"><button id="cPlus">+1</button></div>
+// corriger un nombre : −1, le champ, +1
+function fixCount(o) {
+  openSheet(`<h3>${o.title}</h3><p class="lead">${o.lead}</p>
+    <div class="pm"><button id="cMinus">−1</button><input class="big" type="number" id="cVal" aria-label="${o.name}" min="0" max="${o.max}" value="${o.value}" inputmode="numeric"><button id="cPlus">+1</button></div>${o.more || ''}
     <button class="primary" id="cOk">Valider</button>`, (box) => {
     const v = box.querySelector('#cVal');
     box.querySelector('#cMinus').onclick = () => { v.value = Math.max(0, (Number(v.value) || 0) - 1); };
-    box.querySelector('#cPlus').onclick = () => { v.value = Math.min(999, (Number(v.value) || 0) + 1); };
-    box.querySelector('#cOk').onclick = () => { const n = Math.round(Number(v.value)); if (v.value.trim() === '' || !(n >= 0 && n <= 999)) return toast('Tape un score entre 0 et 999', { err: true }); act('score', { side, value: n }, `Score corrigé : ${n}`); closeSheet(); };
+    box.querySelector('#cPlus').onclick = () => { v.value = Math.min(o.max, (Number(v.value) || 0) + 1); };
+    box.querySelector('#cOk').onclick = () => { const n = Math.round(Number(v.value)); if (v.value.trim() === '' || !(n >= 0 && n <= o.max)) return toast(`Tape un nombre entre 0 et ${o.max}`, { err: true }); o.ok(n); closeSheet(); };
+    if (o.init) o.init(box);
   });
+}
+function correctScore(side) {
+  fixCount({ title: `Corriger ${esc(sideName(side))}`, lead: 'Le score s’affiche aussitôt à l’antenne.', name: 'Score', max: 999, value: S.match[side].score, ok: (n) => act('score', { side, value: n }, `Score corrigé : ${n}`) });
+}
+function correctFouls(side) {
+  if (S.fouls) fixCount({ title: `Fautes ${esc(sideName(side))}`, lead: `Elles repartent à 0 à chaque ${S.sports[S.match.sport].word}.`, name: 'Fautes', max: 99, value: S.fouls[side], ok: (n) => act('foul', { side, value: n }, `Fautes corrigées : ${n}`),
+    more: `<div class="row" style="padding-top:0;border:0"><div class="tx">Montrer sur le direct</div><button class="sw${S.config.foulsOnAir ? ' on' : ''}" id="fSw" aria-label="Montrer les fautes sur le direct"></button></div>`,
+    init: (box) => { box.querySelector('#fSw').onclick = (e) => cmd('config', { patch: { foulsOnAir: e.currentTarget.classList.toggle('on') } }); } });
 }
 
 // ---------- Chrono ----------
@@ -1088,7 +1106,7 @@ $('majCard').addEventListener('click', (e) => { if (e.target.closest('[data-news
 let perAt = 0;
 $('bNextPer').onclick = () => { if (Date.now() - perAt < 1200) return; perAt = Date.now(); // double toucher : une seule période, et le PC vérifie aussi (« to »)
   act('nextPeriod', { to: S.match.period + 1 }, S.nextPeriod + (S.match.sport === 'volley' ? ' : points à 0' : S.sports[S.match.sport].direction === 'none' ? '' : ' : chrono prêt')); };
-let lastScore = {}, lastMatch = null, lastAir = '';
+let lastScore = {}, lastFouls = {}, lastMatch = null, lastAir = '';
 function teamLabel(t) { return `${t.logo ? `<div class="lg"><img src="${esc(t.logo)}" alt=""></div>` : ''}<span>${esc(t.short || t.name)}</span>`; }
 // Panneau à la couleur de l'équipe, texte blanc ou bleu nuit selon ce qui se lit le mieux
 const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -1111,6 +1129,10 @@ function renderLive() {
     const el = $(id), v = m[side].score, was = neuf ? undefined : lastScore[side];
     if (lastScore[side] !== v) { rollScore(el, v, was); if (was !== undefined) scoreFx(side, v - was); }
     el.classList.toggle('c3', v > 99); lastScore[side] = v;
+  }
+  for (const [side, id] of [['home', 'fH'], ['away', 'fA']]) {
+    const el = $(id), f = S.fouls, v = f ? f[side] : 0; el.hidden = !f; el.classList.toggle('max', !!f && v >= f.max); el.setAttribute('aria-label', `Fautes ${v}, ${sideName(side)}`);
+    if (lastFouls[side] !== v) rollScore(el.lastChild, v, neuf ? undefined : lastFouls[side]); lastFouls[side] = v;
   }
   const steps = STEPS[m.sport] || [1]; // partout la même rangée : −1, puis les points du sport
   for (const [side, id] of [['home', 'stepsH'], ['away', 'stepsA']]) {
@@ -2034,7 +2056,7 @@ $('qkB').addEventListener('click', (e) => {
 
 // ---------- Ordinateur : raccourcis clavier ----------
 const KEYS = [[['Espace'], 'Chrono : lancer / arrêter'], [['1', '2', '3'], 'Caméra à l’antenne'], [['R'], 'Replay'], [['S'], 'Ralenti'], [['C'], 'Clip de la dernière action'],
-  [['A', 'Z', 'E'], 'Domicile : +1, puis les autres points du sport'], [['I', 'O', 'P'], 'Extérieur : pareil'], [['Maj', 'A / I'], 'Retirer un point'], [['Ctrl', 'Z'], 'Annuler la dernière action'], [['Échap'], 'Fermer, ou arrêter le replay ou la pub']];
+  [['A', 'Z', 'E'], 'Domicile : +1, puis les autres points du sport'], [['I', 'O', 'P'], 'Extérieur : pareil'], [['Q', 'K'], 'Faute d’équipe : domicile, extérieur'], [['Maj', 'A / I / Q / K'], 'Retirer un point, une faute'], [['Ctrl', 'Z'], 'Annuler la dernière action'], [['Échap'], 'Fermer, ou arrêter le replay ou la pub']];
 const keysOn = () => localStorage.getItem('zapp-touches') !== 'non', paintKeys = () => document.body.classList.toggle('sans-k', !keysOn()); paintKeys();
 $('bKeys').onclick = () => openSheet(`<h3>Raccourcis clavier</h3><p class="lead">Ils marchent sur toutes les pages, sauf quand tu écris dans un champ.</p>
   <div class="row"><div class="tx">Raccourcis actifs</div><button class="sw ${keysOn() ? 'on' : ''}" id="kSw" aria-label="Raccourcis actifs"></button></div>
@@ -2058,6 +2080,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'r') { if (!S.playback.kind && replayOk()) cmd('replay', { slow: false }); }
   else if (k === 's') { if (!S.playback.kind) $('bSlow').onclick(); }
   else if (k === 'c') $('bClip').onclick();
+  else if (S.fouls && (k === 'q' || k === 'k')) addFoul(k === 'q' ? 'home' : 'away', e.shiftKey ? -1 : 1);
   else if (i >= 0) { if (e.shiftKey) { if (i === 0) addPoints(h >= 0 ? 'home' : 'away', -1); } else if (pts[i]) addPoints(h >= 0 ? 'home' : 'away', pts[i]); }
   else return;
   e.preventDefault();

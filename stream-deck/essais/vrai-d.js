@@ -1,15 +1,8 @@
 'use strict';
 // Essai D : la couleur des équipes, choisie en préparant un match sur le Stream Deck. L'appli, l'antenne et les touches changent ensemble.
 // Avec une appli plus ancienne (APPLI=<dossier>), les mêmes touches passent par la fiche de l'équipe.
-const zlib = require('zlib'), { APPLI } = require('./ou'), { equipe } = require('../src/touches'), ANCIENNE = !require('fs').existsSync(APPLI + '/src/couleurs.js');
-function pixel(png, x, y) { // la couleur d'un point d'une touche
-  let p = 8, w = 0, n = 4; const L = []; while (p < png.length) { const t = png.readUInt32BE(p), nom = png.toString('latin1', p + 4, p + 8), d = png.subarray(p + 8, p + 8 + t); if (nom === 'IHDR') { w = d.readUInt32BE(0); n = { 2: 3, 6: 4 }[d[9]]; } if (nom === 'IDAT') L.push(d); p += 12 + t; }
-  const b = zlib.inflateSync(Buffer.concat(L)), l = w * n + 1, X = x * w / 144 | 0, Y = y * w / 144 | 0; let haut = Buffer.alloc(l), r = null;
-  for (let j = 0; j <= Y; j++) { r = Buffer.from(b.subarray(j * l, j * l + l)); for (let i = 1; i < l; i++) { const g = i > n ? r[i - n] : 0, u = haut[i], v = i > n ? haut[i - n] : 0, a = g + u - v, q = [0, g, u, (g + u) >> 1, Math.abs(a - g) <= Math.abs(a - u) && Math.abs(a - g) <= Math.abs(a - v) ? g : Math.abs(a - u) <= Math.abs(a - v) ? u : v][r[0]]; r[i] = (r[i] + q) & 255; } haut = r; }
-  return [...r.subarray(1 + X * n, 1 + X * n + 3)];
-}
-const loin = (a, h) => Math.max(...[1, 3, 5].map((i, k) => Math.abs(a[k] - parseInt(h.slice(i, i + 2), 16))));
-require('./outils').essai(ANCIENNE ? 'vd-ancienne' : 'vd', Number(process.env.BASE || 9293), {}, async ({ D, E, voit, dit, garde, dodo }) => {
+const { APPLI } = require('./ou'), { equipe } = require('../src/touches'), { essai, pixel, loin } = require('./outils'), ANCIENNE = !require('fs').existsSync(APPLI + '/src/couleurs.js');
+essai(ANCIENNE ? 'vd-ancienne' : 'vd', Number(process.env.BASE || 9293), {}, async ({ D, E, voit, dit, garde, dodo }) => {
   const eq = (id) => E().teams.find((t) => t.id === id), teinte = (i, h) => D.touches[i] && loin(pixel(D.touches[i], 20, 3), equipe(h)[0]) <= 6, suit = (n, i, h) => voit(n, () => teinte(i, h), 2500);
   const C = ['Blanc', 'Gris', 'Noir', 'Rouge', 'Bordeaux', 'Orange', 'Jaune', 'Vert', 'Sapin', 'Turquoise', 'Ciel', 'Bleu', 'Marine', 'Violet', 'Rose'], touche = (nom) => 8 + C.indexOf(nom), CLUB = 23, avant = { ...eq('t1') };
   await D.appuie(29); await dodo(200); await D.appuie(2); await dodo(200); await D.appuie(8 + Object.keys(E().sports).indexOf('basket')); await dodo(200); await D.appuie(8); await dodo(200); await D.appuie(8);

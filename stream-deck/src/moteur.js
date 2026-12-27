@@ -94,7 +94,7 @@ function contenu(c, t, pages) {
 }
 function habille(ctx, k, t) { // l'appui long en cours, la coche, « maintiens »
   const h = tenues.get(ctx), e = eclats.get(ctx);
-  if (h) return { ...(k || {}), eteint: false, jauge: (t - h.depuis) / h.duree };
+  if (h && (!h.court || t - h.depuis > 250)) return { ...(k || {}), eteint: false, jauge: (t - h.depuis) / h.duree };
   if (e && e.fin > t && (!e.page || cases.get(ctx).nom !== 'regie' || vueDe(cases.get(ctx).appareil).page === e.page)) return e.genre === 'coche' ? { fond: 'vert', icone: 'coche', titre: e.mot } : { fond: 'nuit', icone: 'doigt', titre: 'RESTE APPUYÉ' };
   if (e) eclats.delete(ctx);
   return k;
@@ -145,14 +145,15 @@ function baisse(ctx) {
   if (k.eteint || k.muet) { if (k.pourquoi) dire(k.pourquoi); return; }
   if (c.nom === 'regie') message = null; // un vrai appui : l'explication d'avant ne sert plus
   if (k.tenir && !c.enMulti) {
-    const h = { depuis: t, duree: k.tenir, faire: k.tenu }; tenues.set(ctx, h);
+    const h = { depuis: t, duree: k.tenir, faire: k.tenu, court: k.appui }; tenues.set(ctx, h);
     h.fin = setTimeout(() => { if (tenues.get(ctx) !== h) return; tenues.delete(ctx); h.faire(a); reveille(); }, k.tenir); return reveille();
   }
   const f = k.appui || k.tenu; if (f) { f(a); reveille(); }
 }
-function leve(ctx) {
+function leve(ctx, doigt) { // doigt : la touche a vraiment été relâchée ; une touche qui disparaît ne déclenche rien
   const h = tenues.get(ctx); if (!h) return; clearTimeout(h.fin); tenues.delete(ctx);
-  eclats.set(ctx, { genre: 'maintiens', fin: Date.now() + 1300 }); reveille();
+  if (!h.court) eclats.set(ctx, { genre: 'maintiens', fin: Date.now() + 1300 }); else if (doigt) { touchee = ctx; h.court(gestes(ctx)); } // relâchée avant la fin : c'est l'appui court
+  reveille();
 }
 
 // ---------- Le logiciel Stream Deck ----------
@@ -162,7 +163,7 @@ const RECUS = {
     cases.set(m.context, { nom: m.action.slice(ID.length + 1), appareil: m.device, i: q && q.column < COLS && q.row < LIGNES ? q.row * COLS + q.column : -1, enMulti: !!p.isInMultiAction, envoye: null }); reveille();
   },
   willDisappear(m) { leve(m.context); cases.delete(m.context); eclats.delete(m.context); },
-  keyDown(m) { baisse(m.context); }, keyUp(m) { leve(m.context); },
+  keyDown(m) { baisse(m.context); }, keyUp(m) { leve(m.context, true); },
   deviceDidDisconnect(m) { for (const [ctx, c] of cases) if (c.appareil === m.device) { leve(ctx); cases.delete(ctx); } },
   systemDidWakeUp() { for (const c of cases.values()) c.envoye = null; appli.verifie(); reveille(); },
   didReceiveGlobalSettings(m) { memoire = (m.payload && m.payload.settings) || {}; retiens(appli.regle(memoire) ? { cles: appli.cles } : {}); debute(); },

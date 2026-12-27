@@ -43,7 +43,7 @@ npm run test:ui
 - `npm test` lance toute la série, plusieurs tests à la fois, en 3 minutes environ. Chaque test a ses propres ports : un nouveau test doit en prendre d'autres.
 - Un seul test : `node test/photo.js`, par exemple. `node test/fibonacci.js` donne en une seconde la liste des mesures qui sortent de l'échelle.
 - `test:ui` est le parcours complet de l'appli. Il dure 3 à 4 minutes.
-- `test/acces.js` joue un inconnu du même Wi-Fi : `test/voisin.js`, chargé avant l'appli, fait passer l'adresse réseau de l'ordinateur pour celle d'un autre. `test/lisible.js` ouvre tous les écrans et mesure les contrastes, les tailles et les textes qui se chevauchent. `test/disque.js` remplit un faux disque.
+- `test/acces.js` joue un inconnu du même Wi-Fi : `test/voisin.js`, chargé avant l'appli, fait passer l'adresse réseau de l'ordinateur pour celle d'un autre. `test/lisible.js` ouvre tous les écrans et mesure les contrastes, les tailles et les textes qui se chevauchent. `test/disque.js` remplit un faux disque. `test/fautes.js` et `test/fautes-antenne.js` comptent les fautes d'équipe sur tous les écrans et à l'antenne.
 - Tout est simulé : faux OBS, fausses caméras. Un essai avec le vrai matériel reste nécessaire.
 
 ## Fabriquer le dossier d'installation Windows
@@ -78,6 +78,7 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
   - Un message `acces` fait recharger une page : ne jamais en envoyer à une page déjà entrée.
   - Une page d'une version sans clé (avant la 3.6) se recharge quand le numéro de version change. Une seule annonce à la fois, sinon elle se présente deux fois.
   - Le Stream Deck ne donne sa clé qu'à un PC qui prouve la connaître (`preuves`) : la même formule est dans `src/cles.js` des boutons.
+- **Fautes d'équipe** : un sport les compte s'il a `fouls` dans `src/sports.js`, c'est-à-dire le nombre à partir duquel la faute suivante est sanctionnée. L'appli, l'antenne et le Stream Deck lisent `fouls` dans l'état (`max`, `home`, `away`, ou `null`) et ne connaissent aucun sport. Le compte est gardé par période (`match.home.fouls`), la prolongation continue celui de la dernière : changer de période suffit à repartir de zéro, et revenir en arrière rend l'ancien compte.
 - **Disque** : tout envoi de fichier passe par la même réserve (`RESERVE`, `AD_MAX` dans `src/server.js`).
 - Les clips sont fabriqués par `ffmpeg` : OBS peut enregistrer sans son, les commandes doivent l'accepter.
 - Une commande perdue pendant une coupure de Wi-Fi est renvoyée au retour, avec l'heure du toucher. L'appli n'annonce « enregistré » qu'après la réponse du PC.
@@ -103,7 +104,7 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
 - Rouge : à l'antenne. Jaune : une étiquette. Bleu : une action.
 - Logo : le rectangle « LIVE » ne touche jamais l'écriture blanche. Prendre les fichiers fournis.
 - Couleurs des équipes : la liste proposée est dans `src/couleurs.js`, envoyée à l'appli et au Stream Deck (`palette` dans l'état). `test/couleurs.js` vérifie que le nom de l'équipe se lit sur chacune. La commande `teamColor` change la couleur partout ; `own` garde la couleur exacte du club.
-- Barre à l'antenne : seulement le score, le temps et la période, en cases diagonales aux couleurs des équipes. Rien ne bouge quand le score change. Elle disparaît pendant une interview.
+- Barre à l'antenne : le score, le temps et la période, en cases diagonales aux couleurs des équipes. Seuls les sports qui comptent les fautes d'équipe ajoutent une plaque marine au pied des deux noms, dès la première faute de la période : la barre garde sa taille. Rien ne bouge quand le score change. Elle disparaît pendant une interview.
 - Écrans du centre (avant-match, mi-temps, fin) : toujours la même disposition, le terrain visible et assombri derrière.
 - Animations courtes, en diagonale, jamais avant une commande. Rien ne bouge si l'appareil demande moins d'animations.
 - L'appli tutoie. Les chemins de menu s'écrivent « Paramètres, puis Sortie », sans flèches.

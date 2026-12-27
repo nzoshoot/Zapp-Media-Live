@@ -82,6 +82,7 @@ const config = Object.assign({
   clips: { enabled: true, auto: true },
   favorites: [],
   sponsorInterval: 8,
+  foulsOnAir: true,
   ocr: { source: '', enabled: false, fps: 4, profileId: '', useTestImage: false },
   replay: { normalSeconds: 10, slowSeconds: 4, slowSpeed: 50, autoStart: true, wipe: 3 },
 }, load('reglages', {}));
@@ -252,13 +253,18 @@ const moments = new Moments({
 const obsState = { connected: false, error: '', scenes: [], current: '', sources: [], overlay: { installed: 0, total: 0 } };
 const ocrState = { status: 'arrêté', last: {}, lastAt: 0, ms: 0, error: '' };
 
+// Fautes d'équipe : un compte par période ; la prolongation continue celui de la dernière période. Changer de période suffit donc à repartir de zéro, et à retrouver l'ancien compte.
+const foulAt = () => Math.min(match.period, (SPORTS[match.sport] || SPORTS.basket).periods) - 1, foulsOf = (side) => (match[side].fouls || [])[foulAt()] || 0;
+function publicFouls() { const max = (SPORTS[match.sport] || {}).fouls; return max ? { max, home: foulsOf('home'), away: foulsOf('away') } : null; }
+const foulAsked = (cmd) => (publicFouls() ? Math.max(0, Math.min(99, Math.round(cmd.value !== undefined ? Number(cmd.value) : foulsOf(cmd.side) + Number(cmd.delta || 0)))) : NaN);
+
 function publicState() {
   const { obs: o, ...rest } = config;
   return {
     now: Date.now(),
     build: BUILD, update: { ...updater.state, news: VERSION.news || [] },
     interview: interviews.live, people: interviews.people,
-    match,
+    match, fouls: publicFouls(),
     teams, palette: PALETTE, sponsors,
     profiles: profiles.map((p) => ({ id: p.id, name: p.name })),
     config: { ...rest, replay: effectiveReplay(), replayCustom: !!config.replayBySport[match.sport], obs: { host: o.host, port: o.port, hasPassword: !!o.password, manual: !!o.manual, auto: obsAuto } },
@@ -322,8 +328,8 @@ setInterval(() => {
 // ---------- Commandes ----------
 function applyTeam(side, teamId) {
   const t = teams.find((x) => x.id === teamId);
-  const keep = match[side].score;
-  match[side] = t ? { teamId: t.id, name: t.name, short: t.short, color: t.color, logo: t.logo, score: keep } : { ...freshSide(side), score: keep };
+  const { score, fouls } = match[side];
+  match[side] = { ...(t ? { teamId: t.id, name: t.name, short: t.short, color: t.color, logo: t.logo } : freshSide(side)), score, fouls };
 }
 // Les couleurs du match reprennent celles des équipes (les LOCAUX restent les locaux, même inversés)
 function recolor() {
@@ -372,7 +378,7 @@ function updatePause(now) {
 }
 
 // Annuler : instantanés du match avant chaque action de l'utilisateur
-const UNDOABLE = { score: 'Score', period: 'Période', nextPeriod: 'Période', clockSet: 'Chrono', clockReset: 'Chrono', swapTeams: 'Équipes inversées', setTeam: 'Équipe', overlay: 'Affichage', newMatch: 'Nouveau match', sport: 'Sport' };
+const UNDOABLE = { score: 'Score', foul: 'Faute', period: 'Période', nextPeriod: 'Période', clockSet: 'Chrono', clockReset: 'Chrono', swapTeams: 'Équipes inversées', setTeam: 'Équipe', overlay: 'Affichage', newMatch: 'Nouveau match', sport: 'Sport' };
 let cameraBusy = false;
 const undoStack = [];
 // ce que chaque action change dans le match : « Annuler » ne remet que ça
@@ -381,7 +387,8 @@ let stoppedAt = 0; // dernier appui sur Stop
 async function handle(cmd) {
   if (!cmd || typeof cmd !== 'object') return;
   const c = cmd.cmd;
-  if (['score', 'setTeam'].includes(c) && !['home', 'away'].includes(cmd.side)) return;
+  if (['score', 'foul', 'setTeam'].includes(c) && !['home', 'away'].includes(cmd.side)) return;
+  const fouls = c === 'foul' && foulAsked(cmd); if (c === 'foul' && (Number.isNaN(fouls) || fouls === foulsOf(cmd.side))) return; // rien ne change : rien à annuler
   if (c === 'nextPeriod' && cmd.to !== undefined && Number(cmd.to) !== match.period + 1) return; // double appui, deux téléphones : déjà fait
   const ago = Math.max(0, Math.min(30000, Number(cmd.ago) || 0)); // action faite pendant une coupure de Wi-Fi
   if (UNDOABLE[c]) { undoStack.push({ c, side: cmd.side, at: Date.now() - ago, m: JSON.stringify(match) }); if (undoStack.length > 30) undoStack.shift(); }
@@ -390,9 +397,10 @@ async function handle(cmd) {
       const prev = undoStack.pop(); if (!prev) throw new Error('Rien à annuler');
       const m = JSON.parse(prev.m), s = prev.side, keys = UNDO_KEYS[prev.c] || [];
       if (prev.c === 'score') match[s].score = m[s].score;
+      else if (prev.c === 'foul') match[s].fouls = m[s].fouls;
       else if (prev.c === 'setTeam') {
         if (s === 'home' && match.pre.auto && match.pre.place === placeOf(match.home)) match.pre = { ...m.pre, time: match.pre.time }; // rien d'écrit depuis
-        match[s] = { ...m[s], score: match[s].score };
+        match[s] = { ...m[s], score: match[s].score, fouls: match[s].fouls };
       }
       else if (prev.c === 'swapTeams') [match.home, match.away] = [match.away, match.home];
       else for (const k of keys) match[k] = m[k];
@@ -415,6 +423,7 @@ async function handle(cmd) {
       if (cmd.value !== undefined) moments.cancel(); else if (s.score > before[cmd.side] || moments.pending) moments.point(before);
       return changed('match');
     }
+    case 'foul': { const l = [...(match[cmd.side].fouls || [])]; l[foulAt()] = fouls; match[cmd.side].fouls = l; return changed('match'); }
     case 'period': {
       const v = Math.round(cmd.value !== undefined ? Number(cmd.value) : match.period + Number(cmd.delta || 0));
       if (!Number.isFinite(v)) return;
@@ -452,7 +461,7 @@ async function handle(cmd) {
       if (cmd.sport && SPORTS[cmd.sport]) { match.sport = cmd.sport; const sp2 = SPORTS[cmd.sport]; clockSet(sp2.direction === 'down' ? sp2.length : 0, false, 'manuel'); }
       if (cmd.home !== undefined) applyTeam('home', cmd.home);
       if (cmd.away !== undefined) applyTeam('away', cmd.away);
-      match.home.score = 0; match.away.score = 0;
+      for (const s of [match.home, match.away]) { s.score = 0; s.fouls = []; }
       match.pre = { time: '', place: placeOf(match.home), auto: true };
       if (cmd.profileId !== undefined) { config.ocr.profileId = String(cmd.profileId); resetStabilizers(); changed('config'); }
       return changed('match');
@@ -560,6 +569,7 @@ async function handle(cmd) {
       const p = cmd.patch || {};
       if (p.signature !== undefined) config.signature = String(p.signature).trim().slice(0, 40);
       if (p.clips) for (const k of ['enabled', 'auto']) if (p.clips[k] !== undefined) config.clips[k] = !!p.clips[k];
+      if (p.foulsOnAir !== undefined) config.foulsOnAir = !!p.foulsOnAir;
       if (p.sponsorInterval !== undefined) config.sponsorInterval = Math.max(3, Math.min(60, Number(p.sponsorInterval) || 8));
       if (p.obs) {
         config.obs.manual = true;

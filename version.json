@@ -1,11 +1,10 @@
 {
-  "build": 20270131,
-  "name": "3.6",
-  "sha256": "11b762e780ab99411d4fec566a9470027f565650e345ec1255cfeb4a4b317174",
+  "build": 20270201,
+  "name": "3.7",
+  "sha256": "c4fce95a65ebe0347065b4d61b40f39d4b9b602101540cf43afa4c366542956c",
   "notes": [
-    "Ton direct n’obéit qu’à toi",
-    "Tes appareils",
-    "Le disque du PC est protégé",
-    "Plus facile à lire"
+    "Les fautes d’équipe",
+    "Visibles sur le direct",
+    "Stream Deck et clavier"
   ]
 }

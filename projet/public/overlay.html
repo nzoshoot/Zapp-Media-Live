@@ -19,7 +19,7 @@
   body.preview { background: #444 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="20" height="20" fill="%23555"/><rect x="20" y="20" width="20" height="20" fill="%23555"/></svg>'); }
 
   /* ---------- Barre de score ----------
-     Des cases coupées en diagonale, séparées par une fente fine : --s pente, --g fente. Seuls le score, le temps et la période y vivent. */
+     Des cases coupées en diagonale, séparées par une fente fine : --s pente, --g fente. Seuls le score, le temps, la période et les fautes d'équipe y vivent. */
   .bar { --s: 21px; --g: 5px; position: absolute; left: 55px; top: 55px; width: max-content; display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; transform: scale(var(--k, 1)); transform-origin: 0 0; filter: drop-shadow(0 8px 21px rgba(0,0,0,.42)); transition: opacity .377s ease, transform .377s cubic-bezier(.2,.8,.2,1); }
   body.vertical .bar { left: 50%; top: 89px; align-items: center; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 0; }
   .bar.off { opacity: 0; transform: translateY(-21px) scale(var(--k, 1)); }
@@ -35,6 +35,10 @@
   .team .logo:empty { display: none; } /* sans logo : le nom suffit */
   .team .logo img { max-width: calc(100% - 13px); max-height: calc(100% - 13px); object-fit: contain; }
   .team .name { min-width: 55px; padding-bottom: 5px; text-align: center; font-weight: 800; font-size: 55px; letter-spacing: 1px; text-transform: uppercase; }
+  /* fautes d'équipe : une plaque au pied de chaque nom, dès la première faute de la période ; la barre garde sa taille, le nom et le logo remontent */
+  .team .who { position: relative; transition: padding .377s cubic-bezier(.2,.8,.2,1); } .team .name { transition: padding .377s cubic-bezier(.2,.8,.2,1); } .bar.fautes .who { padding-bottom: 21px; } .bar.fautes .name { padding-bottom: 3px; }
+  .team .fx { position: absolute; left: 0; right: 0; bottom: 0; height: 21px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 13px 2px 0; background: var(--navy); color: var(--white); font-weight: 800; font-size: 21px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; opacity: 0; transform: translateY(21px); transition: opacity .233s ease, transform .377s cubic-bezier(.2,.8,.2,1); }
+  .bar.fautes .fx { opacity: 1; transform: none; } .fx.max { color: var(--yellow); } .fx b { font-weight: 800; }
   .score { min-width: 144px; padding: 0 34px 8px; background: linear-gradient(180deg, #fff, #E4EBFA); color: var(--navy); font-weight: 800; font-size: 89px; line-height: 1; }
   .clockbox { flex-direction: column; gap: 3px; padding: 0 34px 3px; background: var(--navy); }
   .clock { min-width: 2.382em; text-align: center; font-weight: 800; font-size: 55px; line-height: .8; color: #fff; } /* 2,382 : la place de « 12:34 », la case ne bouge pas à 9:59 */
@@ -175,9 +179,9 @@
   <div class="bar off" id="bar">
     <div class="row" id="row">
       <div class="brand"><svg viewBox="0 0 786 714"><path d="M634.5 0.0 L36.6 0.0 L109.9 88.0 L446.7 88.0 L327.5 230.9 L390.0 293.4 Z M187.9 536.0 L274.3 432.3 L211.8 369.8 L-0.0 624.0 L466.0 624.0 L378.0 536.0 Z M785.5 714.0 L785.5 182.0 L499.6 468.0 L213.6 182.0 L213.6 306.5 L499.6 592.5 L697.5 394.5 L697.5 714.0 Z"/></svg></div>
-      <div class="team home" id="tHome"><div class="who"><div class="logo"></div><div class="name"></div></div><div class="score"></div></div>
+      <div class="team home" id="tHome"><div class="who"><div class="logo"></div><div class="name"></div><div class="fx"><span>Fautes</span> <b></b></div></div><div class="score"></div></div>
       <div class="clockbox" id="clockbox"><div class="clock" id="clock">0:00</div><div class="period" id="period"></div></div>
-      <div class="team away" id="tAway"><div class="score"></div><div class="who"><div class="name"></div><div class="logo"></div></div></div>
+      <div class="team away" id="tAway"><div class="score"></div><div class="who"><div class="name"></div><div class="logo"></div><div class="fx"><span>Fautes</span> <b></b></div></div></div>
     </div>
     <div class="sub"><div class="sponsor-strip hide" id="strip"><span class="lbl">Présenté par</span><div class="sp" id="sp"></div></div><div class="handle hide" id="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg><span></span></div></div>
   </div>
@@ -259,6 +263,11 @@
     setText(el.querySelector('.name'), t.short || t.name);
     setText(el.querySelector('.score'), t.score);
   }
+  // les deux plaques vont ensemble, et seulement si une faute a été comptée : à chaque période, elles repartent toutes seules
+  function renderFautes(s) {
+    const f = s.fouls, on = !!f && s.config.foulsOnAir !== false && f.home + f.away > 0; $('bar').classList.toggle('fautes', on);
+    if (on) for (const [id, n] of [['tHome', f.home], ['tAway', f.away]]) { const x = $(id).querySelector('.fx'); setText(x.lastElementChild, n); x.classList.toggle('max', n >= f.max); }
+  }
   function renderFull(el, t) {
     paint(el, t.color);
     setHtml(el.querySelector('.flogo'), logoHtml(t, true));
@@ -302,7 +311,7 @@
       if (!out) { $('rbadge').classList.toggle('on', act); for (const id of ['hl', 'hlFond']) $(id).classList.toggle('on', act && !!b); } // au retour, ils restent jusqu'à ce que le volet ait couvert l'image
       cut.set(act && !!p.cutAt, true);
     }
-    renderTeam($('tHome'), m.home); renderTeam($('tAway'), m.away);
+    renderTeam($('tHome'), m.home); renderTeam($('tAway'), m.away); renderFautes(s);
     renderFull($('fHome'), m.home); renderFull($('fAway'), m.away);
     setText($('fsH'), m.home.score); setText($('fsA'), m.away.score);
     setText($('period'), s.periodText);

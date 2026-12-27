@@ -14,7 +14,7 @@ const voit = async (n, f, ms = 4000) => { try { await attends(f, ms, n); dit(tru
     await D.appuie(30); await voit('ANNULER rend le point', () => sc() === '47-44'); await garde('Annuler');
     for (let k = 0; k < 10; k++) { await D.appuie(16, 12); await dodo(18); } await voit('10 appuis rapides : +10 exactement', () => sc() === '57-44'); await dodo(400); dit(sc() === '57-44', 'pas un point de trop', sc());
     await D.appuie(17, 1700); await dodo(300); dit(sc() === '59-44', 'touche +2 gardée enfoncée : une seule fois', sc());
-    const av = JSON.stringify(E().match.home) + sc(); for (const i of [8, 9, 13, 14, 24]) await D.appuie(i); await dodo(300); dit(JSON.stringify(E().match.home) + sc() === av, 'logos, scores et onglet DIRECT : rien ne bouge à l’antenne');
+    const av = JSON.stringify(E().match.home) + sc(); for (const i of [9, 14, 24]) await D.appuie(i); await dodo(300); dit(JSON.stringify(E().match.home) + sc() === av, 'scores et onglet DIRECT : rien ne bouge à l’antenne');
     await D.appuie(11); await voit('chrono lancé', () => E().match.clock.running); await dodo(1300); await garde('Chrono'); await D.appuie(11); await voit('chrono arrêté', () => !E().match.clock.running && E().match.clock.seconds < 267.5 && E().match.clock.seconds > 264);
     await D.appuie(12, 120); await dodo(200); await garde('Appui trop court sur QT2'); dit(E().match.period === 2, 'appui court sur la période : rien ne change');
     D.bas(12); await dodo(420); await garde('Appui long en cours'); await dodo(500); D.haut(12); await voit('appui long : 3e quart-temps', () => E().match.period === 3 && E().match.clock.seconds === 600); await garde('Période suivante');

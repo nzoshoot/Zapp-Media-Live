@@ -102,7 +102,8 @@ const CAS = [
   }],
   ['plusieurs versions de suite', async ({ w, dit, voit, maj, ouvre, adoptee }) => {
     await ouvre(); for (const v of ['9.1.0', '9.2.0', '9.10.0']) { w.publie(v, AUTRE); await voit(`${v} installée`, (e) => e.version === v); await voit(`${v} adoptée`, adoptee(v)); }
-    const l = fs.readdirSync(maj).filter((x) => /^\d/.test(x)).sort(); dit(l.join() === '9.10.0,9.2.0', 'seules les deux dernières sont gardées', l.join());
+    const l = () => fs.readdirSync(maj).filter((x) => /^\d/.test(x)).sort().join(); await attends(() => l() === '9.10.0,9.2.0', 1000, 'ménage').catch(() => {}); // le ménage suit l'annonce d'un souffle
+    dit(l() === '9.10.0,9.2.0', 'seules les deux dernières sont gardées', l());
   }],
   ['mémoire abîmée sur le disque', async ({ D, w, ext, maj, dit, voit, ouvre, relance, adoptee }) => {
     fs.mkdirSync(path.join(maj, '9.0.0'), { recursive: true }); fs.writeFileSync(path.join(maj, '9.0.5'), 'un fichier'); fs.writeFileSync(path.join(maj, 'etat.json'), '{"adoptees":[null,5,"../..","9.0.0"],"essais":7}'); await ouvre(); await voit('les boutons démarrent', (e) => e.version === VRAIE); w.publie('9.1.0', AUTRE); await voit('la mise à jour marche', (e) => e.version === '9.1.0'); await voit('et elle est retenue', adoptee('9.1.0'));

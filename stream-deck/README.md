@@ -11,6 +11,10 @@ Une extension pour le Stream Deck XL (32 touches). Elle dessine les touches aux 
 
 Si les 32 touches ne s'affichent pas toutes seules, double-clique aussi sur `a-installer/Profil-32-touches.streamDeckProfile`.
 
+## Compter les fautes d'équipe
+
+Au basket et au futsal, la touche au logo de chaque équipe compte ses fautes : un appui en ajoute une, un appui long en enlève une. Le nombre passe en jaune à la limite et repart à 0 à chaque période. Il faut les boutons 1.5 et l'appli 3.7, qui arrivent tout seuls. Dans les autres sports, la touche montre simplement le logo.
+
 ## Mises à jour
 
 Les boutons se mettent à jour tout seuls depuis la version 1.3 : il n'y a plus de fichier à double-cliquer. Ils regardent dans `maj/` à l'ouverture du logiciel Stream Deck, à l'ouverture de l'appli, puis toutes les trois heures. La nouvelle version s'installe quand rien n'est en cours, jamais pendant un direct, un enregistrement ou un chrono. Si elle a un défaut, la précédente revient toute seule.
@@ -69,4 +73,4 @@ Les essais lancent la vraie appli avec un faux OBS et un faux Stream Deck, puis 
 node essais/vrai-a.js
 ```
 
-Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `vrai-maj` et `vrai-maj-direct` (mises à jour), `panneau`, `textes-difficiles`. `vrai-mac.js` et `vrai-acces.js` simulent un Mac, le PC du direct et un curieux sur le même Wi-Fi (Linux seulement) : `petit-reseau.sh` monte ce petit réseau, le début de chaque fichier donne la commande. `windows.js` refait n'importe lequel de ces essais avec le vrai Node pour Windows, sous Wine : à passer avant chaque version, comme `vrai-mac`.
+Les autres : `vrai-b1`, `vrai-b2`, `vrai-c1` à `vrai-c4`, `vrai-d` (couleurs des équipes), `vrai-e` (fautes d'équipe), `vrai-maj` et `vrai-maj-direct` (mises à jour), `panneau`, `textes-difficiles`. `vrai-mac.js` et `vrai-acces.js` simulent un Mac, le PC du direct et un curieux sur le même Wi-Fi (Linux seulement) : `petit-reseau.sh` monte ce petit réseau, le début de chaque fichier donne la commande. `windows.js` refait n'importe lequel de ces essais avec le vrai Node pour Windows, sous Wine : à passer avant chaque version, comme `vrai-mac`.

@@ -100,7 +100,7 @@ L'appli suit les trois moments de ta soirée.
 
 1. **La vraie image de ton direct**, prise dans OBS et rafraîchie environ chaque seconde (c'est un aperçu, pas une vidéo fluide). En haut à gauche, **DIRECT** et sa durée en rouge, ou **PAS EN DIRECT** si OBS ne diffuse et n'enregistre rien.
 2. **Tes 3 caméras en images** : touche une vignette, elle passe à l'antenne (contour rouge). **CAM 1** : plan large. **CAM 2** : équipe à domicile. **CAM 3** : équipe extérieure. Les noms et les couleurs suivent les équipes du match. Le bouton **…** ouvre tes autres scènes OBS.
-3. **Le score** aux couleurs des équipes, puis **le chrono**.
+3. **Le score** aux couleurs des équipes, puis **le chrono**. Au basket et au futsal, la plaque **Fautes** est sous le nom de chaque équipe.
 4. **REPLAY**, **RALENTI** et **CLIP**, côte à côte, sous ton pouce. **CLIP** garde la dernière action sans la repasser à l'antenne.
 5. **La barre du bas** : Direct, Interview, Pub, Écran, Clips. Une plaque bleue montre la page ouverte.
 
@@ -128,7 +128,8 @@ C'est la même appli, avec les mêmes boutons, rangée pour un grand écran.
 | C | Clip de la dernière action |
 | A · Z · E | Domicile : +1, puis les autres points du sport (+2, +3 au basket) |
 | I · O · P | Extérieur : pareil |
-| Maj + A ou I | Retirer un point |
+| Q · K | Faute d'équipe : domicile, extérieur (basket, futsal) |
+| Maj + A, I, Q ou K | Retirer un point, une faute |
 | Ctrl + Z | Annuler |
 | Échap | Fermer une fenêtre, arrêter un replay, les actions de la mi-temps ou une pub |
 
@@ -162,6 +163,13 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **Appui long** sur le score = corriger (valeur exacte).
 - Après chaque action, **Annuler** reste 5 secondes. Il ne remet que cette action : équipes, bandeau et interview ne bougent pas.
 - **Double toucher** : sur le score, chaque toucher compte. Ailleurs (REPLAY, période, chrono, fenêtres), le second toucher est ignoré s'il suit de moins d'une demi-seconde. L'astuce sous le score disparaît une fois les gestes appris.
+
+**Les fautes d'équipe** (basket et futsal)
+- **Toucher la plaque Fautes** = une de plus. **Glisser vers le bas** = une de moins. **Appui long** = corriger.
+- **Elles repartent à 0 toutes seules** à chaque quart-temps ou mi-temps. En prolongation, celles de la dernière période continuent.
+- **La plaque passe en jaune à la limite** : 4 au basket, 5 au futsal. À partir de là, chaque faute en défense donne deux lancers francs au basket, et chaque faute un coup franc sans mur au futsal. C'est la règle du basket à cinq et du futsal adulte : certaines catégories de jeunes ont une autre limite.
+- **Sur le direct**, elles s'affichent sous le nom des équipes dès la première faute, et disparaissent au changement de période. Pour ne pas les montrer : appui long sur la plaque, puis **Montrer sur le direct**.
+- Dans les autres sports, rien ne s'affiche.
 
 **REPLAY et RALENTI : un bouton chacun**
 - **REPLAY** : l'action en vitesse normale.
@@ -217,7 +225,7 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **Pastille d'alerte en haut** (OBS ?, À régler, Son coupé) : elle n'apparaît que s'il y a un souci. Touche-la pour voir ce qui cloche et le réparer.
 - **🔒 Verrou** : bloque l'écran contre les fausses manipulations. Maintiens le cadenas pour déverrouiller.
 - L'écran de l'iPhone **ne se met pas en veille** pendant que l'appli est ouverte (sauf iPhone en iOS antérieur à 18.4, en mode appli d'écran d'accueil).
-- **Nouveau match** : bouton **+ Nouveau** en haut de l'écran (un simple **+** pendant le match, pour ne pas le toucher par erreur). Les scores repartent à zéro, tes clips sont gardés, et **Annuler** reste proposé quelques secondes.
+- **Nouveau match** : bouton **+ Nouveau** en haut de l'écran (un simple **+** pendant le match, pour ne pas le toucher par erreur). Les scores et les fautes repartent à zéro, tes clips sont gardés, et **Annuler** reste proposé quelques secondes.
 - **Lecture auto du tableau** : la ligne « Lu sur le tableau » n'apparaît que si elle est réglée. Une valeur n'est acceptée qu'après 3 lectures identiques. **Pause** si la caméra est bousculée : tu passes en manuel et tes corrections sont gardées.
 - **Chrono** : lu sur le tableau officiel ou à la main. Touche-le pour le régler : `1234` ou `12,34` valent 12:34, pas besoin des deux-points. Il passe au jaune dans la dernière minute, au rouge dans les 10 dernières secondes.
 - **Animations** : elles montrent ce qui vient de se passer (le point qui tombe, la caméra qui part à l'antenne, le clip qui se fabrique) et ne retardent jamais une commande. Tu n'en vois aucune ? Sur l'iPhone : **Réglages → Accessibilité → Mouvement**, « Réduire les animations » doit être désactivé.
@@ -338,7 +346,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 
 - **Proportions** : toutes les tailles et tous les espaces, de l'appli à l'antenne, viennent de la suite de Fibonacci (5, 8, 13, 21, 34, 55, 89, 144…). Chaque taille vaut environ 1,618 fois la précédente, le nombre d'or : l'œil trouve l'essentiel tout seul.
 - **De l'air** : dans l'appli, un bloc par sujet, 21 entre deux blocs, 55 entre deux sujets. Pas de cadre dans un cadre, pas de trait quand un vide suffit. Le direct tient toujours sur un écran, sans défiler.
-- **Barre de score** : symbole ZM, équipe à domicile, score, chrono au milieu, score, équipe extérieure. Cases coupées en diagonale, aux couleurs des équipes ; période en jaune.
+- **Barre de score** : symbole ZM, équipe à domicile, score, chrono au milieu, score, équipe extérieure. Cases coupées en diagonale, aux couleurs des équipes ; période en jaune. Au basket et au futsal, les fautes d'équipe s'ajoutent sous les noms, sans agrandir la barre.
 - **Avant-match, mi-temps, fin** : au centre, les deux équipes dans leurs couleurs et, au milieu, l'heure ou le score géant. Le terrain reste visible derrière, assombri.
 - **Transition replay** : trois bandes balaient lentement l'écran à 45° ; la dernière amène le ZM avec REPLAY ou RALENTI, puis tout repart. Automatique à chaque replay.
 - **Temps forts** : même badge que le replay, avec le numéro de l'action et le moment du match ; en bas, un bandeau avec le score, la reprise et le partenaire principal.

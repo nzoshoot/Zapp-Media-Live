@@ -68,7 +68,10 @@ function monde(S, v, x) {
   };
   const clip = () => ({ fond: 'jaune', icone: 'clip', titre: 'CLIP', eteint: lit || !obs.connected, pourquoi: dansObs || OCCUPE, appui: (a) => { a.cmd('clip'); a.fait(PARTI); } });
   const embleme = (e) => { const l = e.logo && x.img(e.logo); return l ? { logo: l, rond: true, logoSombre: l.clair } : { icone: 'equipe' }; };
-  const logo = (c) => ({ fond: equipe(m[c].color), ...embleme(m[c]), titre: nomDe(m[c]) });
+  const logo = (c) => { // au basket et au futsal, le logo compte les fautes de l'équipe : un appui, une de plus ; un appui long, une de moins
+    const k = { fond: equipe(m[c].color), ...embleme(m[c]), titre: nomDe(m[c]) }, f = S.fouls; if (!f) return k;
+    return { ...k, fautes: f[c], limite: f[c] >= f.max, appui: (a) => a.cmd('foul', { side: c, delta: 1 }), tenir: TENIR, tenu: (a) => { if (!f[c]) return a.dire('Aucune faute à enlever'); a.cmd('foul', { side: c, delta: -1 }); a.fait('−1 FAUTE'); } };
+  };
   const score = (c) => ({ fond: equipe(m[c].color), score: m[c].score });
   const points = (c, n) => ({ fond: equipe(m[c].color), gros: n > 0 ? '+' + n : '−1', eteint: n < 0 && !m[c].score, pourquoi: 'Le score est déjà à zéro', appui: (a) => a.cmd('score', { side: c, delta: n }) });
   const temps = () => {

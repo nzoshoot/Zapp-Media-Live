@@ -99,7 +99,7 @@ function fond(p) {
 const encreDe = (p) => (Array.isArray(p) ? p : FONDS[p] || FONDS.vide)[2];
 
 // ---------- Une touche ----------
-// { fond, icone, titre, gros, haut, sous, image:{href,w,h}, logo, antenne, coche, jauge, attente, eteint }
+// { fond, icone, titre, gros, haut, sous, image:{href,w,h}, logo, fautes, limite, antenne, coche, jauge, attente, eteint }
 function touche(k) {
   if (!k) return svg(`<rect width="144" height="144" fill="#04080F"/>`);
   const p = k.antenne && !k.cam ? 'rouge' : k.fond || 'nuit', c = k.encre || encreDe(p); let s = '';
@@ -111,6 +111,7 @@ function touche(k) {
     if (k.dessin) s += k.dessin;
     else if (k.lignes) { const pas = k.grand ? 42 : 34, taille = k.taille || Math.min(99, ...k.lignes.map((l) => ajuste(l, k.grand ? [44, 40, 36, 32] : [k.lignes.length > 2 ? 27 : 30, 27, 24], 134) || 22)); s += k.lignes.map((l, i) => texte(l, { x: 72, y: 72 + taille * 0.35 + (i - (k.lignes.length - 1) / 2) * pas, taille, c })).join(''); }
     else if (k.score !== undefined) s += tele(k);
+    else if (k.fautes !== undefined) s += fautes(k, c);
     else if (k.gros !== undefined) s += nombre(k, c);
     else if (k.logo || k.nom) s += embleme(k, c);
     else if (k.image) s += titre(k.titre || '', c, k.jauge === undefined ? 130 : 124).s;
@@ -148,6 +149,12 @@ function tele(k) { // le score dans sa case blanche en biais, comme dans la barr
   const clair = Array.isArray(k.fond) && lum(rgb(k.fond[0])) > 0.8;
   return biais(4, 24, 136, 96, clair ? NUIT : '#FFFFFF') + texte(g, { y: 72 + taille * 0.35, taille, c: clair ? '#FFFFFF' : NUIT });
 }
+function fautes(k, c) { // l'équipe et, dessous, ses fautes ; à la limite, la plaque passe en bleu nuit et jaune, comme à l'antenne
+  const nuit = k.limite || (Array.isArray(k.fond) && lum(rgb(k.fond[0])) > 0.8), y = k.jauge === undefined ? 98 : 90, t = 'FAUTES ' + k.fautes, nom = lisible(capitales(k.titre)), n = ajuste(nom, [48, 44, 40, 36, 33, 30], 130);
+  const haut = k.logo ? medaillon(k.logo, 72, 46, 40, k.logoSombre) : n ? texte(nom, { y: 46 + n * 0.35, taille: n, c }) : titre(nom, c, 80, 136).s;
+  return haut + biais(4, y, 136, 38, nuit ? NUIT : '#FFFFFF') + texte(t, { y: y + 28, taille: ajuste(t, [29, 27, 24], 116) || 22, c: k.limite ? JAUNE : nuit ? '#FFFFFF' : NUIT });
+}
+const medaillon = (l, x, y, r, sombre) => { const q = Math.min(r * 1.48 / l.w, r * 1.48 / l.h), w = l.w * q, h = l.h * q; return `<circle cx="${x}" cy="${y}" r="${r}" fill="${sombre ? NUIT : '#FFFFFF'}"/>` + image(l.href, x - w / 2, y - h / 2, w, h); };
 function embleme(k, c) { // logo d'une équipe ou d'un partenaire, ou nom d'une personne
   if (k.logo) {
     const rond = k.rond, bas = k.titre ? 100 : 144, L = rond ? 74 : 122, H = rond ? 74 : bas - 26, r = Math.min(L / k.logo.w, H / k.logo.h), w = k.logo.w * r, h = k.logo.h * r, y = bas / 2 + (rond ? 2 : 3);

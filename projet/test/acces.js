@@ -172,7 +172,8 @@ async function streamDeck() {
 
 // ---------- 5. Le PC par sa propre adresse réseau, comme un lien d'habillage copié depuis le téléphone dans OBS ----------
 async function memePC() {
-  const a = await appli(8953, null, true).ouvre(), l = await Promise.all(['/overlay', '/overlay/vertical', '/', '/api/vue/direct'].map((p) => va(a.la, p))), w = await relie(a.la); check('Le PC reste chez lui, même par son adresse réseau', l.every((x) => x.code === 200) && !!await until(() => w.S, 1500), l.map((x) => x.code).join(' '));
+  const a = await appli(8953, null, true).ouvre(); await until(() => a.poste.S.obs.connected, 6000); // avant la liaison avec OBS, il n'y a pas encore d'image à montrer (404)
+  const l = await Promise.all(['/overlay', '/overlay/vertical', '/', '/api/vue/direct'].map((p) => va(a.la, p))), w = await relie(a.la); check('Le PC reste chez lui, même par son adresse réseau', l.every((x) => x.code === 200) && !!await until(() => w.S, 1500), l.map((x) => x.code).join(' '));
   const H = { Host: `pirate.example:${a.port}`, Origin: `http://pirate.example:${a.port}` }; check('Mais pas un site qui détourne cette adresse', (await va(a.la, '/api/cmd', { method: 'POST', body: '{"cmd":"undo"}', headers: H })).code === 403);
 }
 
