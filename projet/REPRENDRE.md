@@ -40,10 +40,12 @@ npm test
 npm run test:ui
 ```
 
-- `npm test` lance toute la série, plusieurs tests à la fois, en 3 minutes environ. Chaque test a ses propres ports : un nouveau test doit en prendre d'autres.
+- `npm test` lance toute la série, plusieurs tests à la fois, en 6 minutes environ. Chaque test a ses propres ports : un nouveau test doit en prendre d'autres.
 - Un seul test : `node test/photo.js`, par exemple. `node test/fibonacci.js` donne en une seconde la liste des mesures qui sortent de l'échelle.
 - `test:ui` est le parcours complet de l'appli. Il dure 3 à 4 minutes.
 - `test/acces.js` joue un inconnu du même Wi-Fi : `test/voisin.js`, chargé avant l'appli, fait passer l'adresse réseau de l'ordinateur pour celle d'un autre. `test/lisible.js` ouvre tous les écrans et mesure les contrastes, les tailles et les textes qui se chevauchent. `test/disque.js` remplit un faux disque. `test/fautes.js` et `test/fautes-antenne.js` comptent les fautes d'équipe sur tous les écrans et à l'antenne.
+- La lecture du tableau a ses propres tests. `test/zones.js` et `test/lire-fautes.js` lisent des images dessinées par `test/gymnase.js` : de biais, floues, avec des reflets. `test/suivi.js` rejoue un par un les cas difficiles. `test/score-final.js`, `test/fautes-match.js` et `test/fautes-ecrans.js` font tourner l'appli entière devant ce gymnase (`test/salle.js`).
+- `test/matchs.js` joue des matchs de basket entiers devant `src/suivi.js` : la table se trompe, des gens passent, l'image scintille. À lancer après toute retouche de ce fichier : `node test/matchs.js 200 5000` joue 200 autres matchs et donne les pires erreurs, `node test/matchs.js film 62 2690 2832` montre le match 62 entre ces deux instants.
 - Tout est simulé : faux OBS, fausses caméras. Un essai avec le vrai matériel reste nécessaire.
 
 ## Fabriquer le dossier d'installation Windows
@@ -79,6 +81,9 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
   - Une page d'une version sans clé (avant la 3.6) se recharge quand le numéro de version change. Une seule annonce à la fois, sinon elle se présente deux fois.
   - Le Stream Deck ne donne sa clé qu'à un PC qui prouve la connaître (`preuves`) : la même formule est dans `src/cles.js` des boutons.
 - **Fautes d'équipe** : un sport les compte s'il a `fouls` dans `src/sports.js`, c'est-à-dire le nombre à partir duquel la faute suivante est sanctionnée. L'appli, l'antenne et le Stream Deck lisent `fouls` dans l'état (`max`, `home`, `away`, ou `null`) et ne connaissent aucun sport. Le compte est gardé par période (`match.home.fouls`), la prolongation continue celui de la dernière : changer de période suffit à repartir de zéro, et revenir en arrière rend l'ancien compte.
+- **Lecture du tableau** : `src/ocr.js` lit une image et ne se souvient de rien ; `src/suivi.js` décide si un nombre lu peut passer à l'antenne. La règle : un nombre faux à l'antenne est pire qu'un nombre en retard, donc au moindre doute rien ne bouge. Une correction à la main reste jusqu'au prochain changement du tableau.
+  - Une salle est une liste de cadres (`zones`), un par nombre : `home`, `away`, `clock`, `period`, `homeFouls`, `awayFouls`. Un compteur de fautes éteint vaut 0, pour les autres nombres c'est « rien de lu ».
+  - Une salle sans cadre de fautes les fait chercher pendant le match (`searchFouls` dans `src/server.js`). L'état porte alors `ocr.fautes`, et l'appli pose sa question. La réponse (`foulsZone`) ajoute les deux cadres à la salle, ou la marque `noFouls`.
 - **Disque** : tout envoi de fichier passe par la même réserve (`RESERVE`, `AD_MAX` dans `src/server.js`).
 - Les clips sont fabriqués par `ffmpeg` : OBS peut enregistrer sans son, les commandes doivent l'accepter.
 - Une commande perdue pendant une coupure de Wi-Fi est renvoyée au retour, avec l'heure du toucher. L'appli n'annonce « enregistré » qu'après la réponse du PC.
@@ -96,7 +101,7 @@ Les fichiers `version.json` et `maj-….gz` doivent rester à la racine de la br
   - Les clips et la carte de fin sont dessinés par `src/formes.js` et `src/clips.js`, sur la même échelle et avec les mêmes couleurs que l'antenne (`teinte` est le même calcul que `paint` dans `overlay.html`).
 - **De l'air, pas de cadres** (depuis la 3.4). `--m` est la marge de page (21, 13 sur un petit téléphone, 34 sur ordinateur), `--g` l'écart entre deux boutons voisins (8). 21 entre deux blocs (13 sur le direct), 55 entre deux sujets.
   - Un seul fond par groupe : pas de carte dans une carte, pas de trait entre deux lignes si un vide suffit, pas de pastille derrière une icône. « Modifier », « Voir » et « Afficher » sont du texte bleu.
-  - Le direct tient sans défiler sur tous les téléphones. Quand une ligne s'ajoute (interview, lecture auto), l'image rétrécit en gardant son format 16:9 : c'est `--hs` dans `app.html`.
+  - Le direct tient sans défiler sur tous les téléphones. Quand quelque chose s'ajoute dessous (interview, scènes OBS, tableau lu, plaques « Fautes »), l'image rétrécit en gardant son format 16:9 : c'est `--hs` dans `app.html`. L'interview prend la place de la ligne du tableau lu ; OBS éteint, son message prend la place de l'image : le score et le chrono ne bougent pas. `test/telephones.js` le vérifie sur les vrais formats d'iPhone, avec l'encoche (`VUES=<dossier>` garde les images) : à relancer dès qu'on touche à cet écran.
   - Les touches de points forment la même rangée partout : −1, puis les points du sport (`STEPS` dans `app.html`), +1 quand il n'y en a pas d'autre.
   - Sur ordinateur, rien ne se déplace sous la souris : « Retour au match » se pose à droite des onglets.
 - **Lisible par tous** : 4,5 de contraste pour un texte, 3 à partir de 21 en gras. Les couleurs de la charte ne changent pas : c'est le texte qui grossit, ou un voile sombre qui se pose dessous. Un bouton sans texte porte un `aria-label`, l'écran s'agrandit avec deux doigts.

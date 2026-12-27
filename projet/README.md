@@ -70,7 +70,11 @@ Sur la page PC, clique **Régler une salle**.
 
 1. **Photo** : choisis la caméra OBS qui filme le tableau (ou charge une photo pour t'entraîner chez toi).
 2. **4 coins** : clique les 4 coins du tableau, dans n'importe quel ordre. Zapp Media Live le redresse, même filmé de biais.
-3. **Vérifier** : Zapp Media Live trouve tout seul les nombres allumés et devine qui est qui (Domicile, Extérieur, Chrono, Période). Corrige d'un clic si besoin, donne un nom à la salle, **Enregistrer**. C'est actif tout de suite pour le direct.
+3. **Vérifier** : Zapp Media Live trouve tout seul les nombres allumés et devine qui est qui (Domicile, Extérieur, Chrono, Période, et au basket ou au futsal les Fautes de chaque équipe). Corrige d'un clic si besoin, donne un nom à la salle, **Enregistrer**. C'est actif tout de suite pour le direct.
+
+**Les fautes d'équipe** (basket et futsal) sont souvent éteintes sur le tableau avant le match. Tu n'as rien à faire : l'appli les cherche pendant le jeu, puis te pose une seule question par salle, même si la salle était déjà réglée : « Fautes au tableau : 1 et 4, c'est bien ça ? »
+- **Oui** : elle les suit toute seule, à chaque match dans cette salle.
+- **Non** : tu les comptes à la main. Pour changer d'avis : appui long sur la plaque **Fautes**, puis **Lire sur le tableau**.
 
 **Mode expert** (bouton « Affiner ») : zones à la main, couleur des LED, sensibilité, fusion des points, et **Apprentissage** pour les tableaux qui ne sont pas à segments (écran vidéo, police spéciale).
 
@@ -169,6 +173,7 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **Elles repartent à 0 toutes seules** à chaque quart-temps ou mi-temps. En prolongation, celles de la dernière période continuent.
 - **La plaque passe en jaune à la limite** : 4 au basket, 5 au futsal. À partir de là, chaque faute en défense donne deux lancers francs au basket, et chaque faute un coup franc sans mur au futsal. C'est la règle du basket à cinq et du futsal adulte : certaines catégories de jeunes ont une autre limite.
 - **Sur le direct**, elles s'affichent sous le nom des équipes dès la première faute, et disparaissent au changement de période. Pour ne pas les montrer : appui long sur la plaque, puis **Montrer sur le direct**.
+- **Le tableau les compte pour toi** si la salle est réglée (partie 2). Ta correction à la main reste jusqu'au prochain changement du tableau.
 - Dans les autres sports, rien ne s'affiche.
 
 **REPLAY et RALENTI : un bouton chacun**
@@ -226,7 +231,7 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **🔒 Verrou** : bloque l'écran contre les fausses manipulations. Maintiens le cadenas pour déverrouiller.
 - L'écran de l'iPhone **ne se met pas en veille** pendant que l'appli est ouverte (sauf iPhone en iOS antérieur à 18.4, en mode appli d'écran d'accueil).
 - **Nouveau match** : bouton **+ Nouveau** en haut de l'écran (un simple **+** pendant le match, pour ne pas le toucher par erreur). Les scores et les fautes repartent à zéro, tes clips sont gardés, et **Annuler** reste proposé quelques secondes.
-- **Lecture auto du tableau** : la ligne « Lu sur le tableau » n'apparaît que si elle est réglée. Une valeur n'est acceptée qu'après 3 lectures identiques. **Pause** si la caméra est bousculée : tu passes en manuel et tes corrections sont gardées.
+- **Lecture auto du tableau** : la ligne du tableau lu n'apparaît que si elle est réglée. Un nombre passe à l'antenne après au moins 3 lectures identiques. S'il surprend (score qui recule, chiffre à moitié caché), l'appli attend d'être sûre. Avec l'écran FIN DU MATCH, le score final reste affiché même si la table remet le tableau à zéro. **Pause** si la caméra est bousculée : tu passes en manuel et tes corrections sont gardées.
 - **Chrono** : lu sur le tableau officiel ou à la main. Touche-le pour le régler : `1234` ou `12,34` valent 12:34, pas besoin des deux-points. Il passe au jaune dans la dernière minute, au rouge dans les 10 dernières secondes.
 - **Animations** : elles montrent ce qui vient de se passer (le point qui tombe, la caméra qui part à l'antenne, le clip qui se fabrique) et ne retardent jamais une commande. Tu n'en vois aucune ? Sur l'iPhone : **Réglages → Accessibilité → Mouvement**, « Réduire les animations » doit être désactivé.
 
@@ -329,6 +334,7 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 5. [ ] Toucher une caméra sur l'iPhone change bien la scène dans OBS, et toucher un score l'affiche à l'antenne.
 6. [ ] Salle réglée en 3 gestes : l'écran « C'est réglé » affiche les bonnes valeurs.
 7. [ ] Un point marqué sur le tableau officiel apparaît dans l'habillage en moins d'une seconde.
+7 bis. [ ] Au basket ou au futsal : réponds **Oui** à la question sur les fautes, puis vérifie qu'une faute de plus au tableau s'ajoute sur la plaque **Fautes**.
 8. [ ] Le chrono de l'overlay suit le tableau, s'arrête et repart avec lui.
 9. [ ] Pause de la lecture auto, +1 manuel, **Annuler**, puis reprise : tout fonctionne.
 10. [ ] ÉCRAN (AVANT-MATCH avec l'heure et le lieu, MI-TEMPS, Masquer le score) et PUB → bandeau partenaire fonctionnent.
@@ -393,7 +399,8 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 ## Pour les développeurs
 
 ```
-src/ocr.js       moteur de lecture (redressement, segments, apprentissage, filtre de stabilité)
+src/ocr.js       moteur de lecture (redressement, segments, apprentissage, recherche des nombres et des fautes)
+src/suivi.js     quand croire ce qui est lu : panier, correction, chiffre caché, remise à zéro, nouveau match
 src/obs.js       client OBS WebSocket v5
 src/acces.js     qui peut piloter : appareils acceptés, demandes, codes
 src/server.js    serveur local : état du match, commandes, boucle OCR, API calibrage
@@ -405,7 +412,7 @@ src/update.js    mises à jour directes (vérification, installation, retour arr
 outils/publier.js prépare une mise à jour à mettre en ligne
 outils/sauvegarder.js copie de secours du projet dans l'espace en ligne
 public/          appli (app.html, téléphone et ordinateur), overlay, page PC, calibrage ; pages.css : style commun des pages du PC
-test/            tests : simulations, tableau en photo, apprentissage, synchro chrono, faux OBS
+test/            tests : simulations, tableau en photo, matchs entiers, apprentissage, synchro chrono, faux OBS
 ```
 
 - Reprendre le projet à zéro : `REPRENDRE.md`.

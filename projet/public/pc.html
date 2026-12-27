@@ -122,7 +122,7 @@
       { done: S.obs.connected && all, t: 'Habillage installé dans OBS', s: !S.obs.connected ? 'Dès qu’OBS est connecté.' : all ? `Score et chrono ajoutés dans tes ${ov.total} scènes.` : 'Un clic ajoute le score dans toutes tes scènes, au premier plan.', btn: S.obs.connected && !all ? ['Installer', 'installOverlay'] : null },
       { done: ph > 0, t: 'iPhone connecté', s: ph > 0 ? `${ph} iPhone relié${ph > 1 ? 's' : ''} : tu pilotes tout depuis ta poche.` : 'Scanne ce code avec l’appareil photo de l’iPhone, sur le même Wi-Fi que ce PC.', more: ph > 0 ? `<details><summary>Ajouter un autre téléphone</summary>${qrBox()}</details>` : qrBox() },
       { done: !!rb.active, t: 'Replays et ralentis', s: rb.active ? 'Prêts : un seul bouton suffit.' : 'Dans OBS : <b>Paramètres</b>, <b>Sortie</b>, <b>Tampon de relecture</b>, puis coche <b>Activer</b>, durée <b>30 s</b>.', btn: S.obs.connected && !rb.active ? ['C’est fait, vérifier', 'replaySetup'] : null },
-      { done: S.config.ocr.enabled && S.ocr.status !== 'erreur', opt: true, t: 'Lecture auto du tableau', s: S.config.ocr.enabled ? 'Le score est lu tout seul sur le tableau de la salle.' : 'Facultatif : une fois par salle, en 3 gestes.', link: ['Régler une salle', '/calibrage'] },
+      { done: S.config.ocr.enabled && S.ocr.status !== 'erreur', opt: true, t: 'Lecture auto du tableau', s: S.config.ocr.enabled ? 'Le tableau de la salle est lu tout seul.' : 'Facultatif : une fois par salle, en 3 gestes.', link: ['Régler une salle', '/calibrage'] },
     ];
   }
   function render() {

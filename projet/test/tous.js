@@ -3,9 +3,9 @@
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const args = process.argv.slice(2), n = Math.max(1, Number(args.find((a) => /^\d+$/.test(a))) || Math.min(4, Math.max(1, os.cpus().length - 1)));
 // les plus longs d'abord
-const liste = [...(args.includes('ui') ? ['ui'] : []), 'ordinateur', 'playback', 'pages', 'direct', 'solidite', 'gestes', 'cameras', 'resilience', 'mi-temps', 'avant-match', 'volet', 'selection', 'ouverture', 'bilans', 'courses', 'photo', 'setup', 'clock-sync', 'maj', 'synthetic', 'learned'];
+const liste = [...(args.includes('ui') ? ['ui'] : []), 'fautes-match', 'score-final', 'telephones', 'fautes-ecrans', 'ordinateur', 'playback', 'pages', 'direct', 'solidite', 'gestes', 'cameras', 'resilience', 'mi-temps', 'avant-match', 'volet', 'selection', 'ouverture', 'bilans', 'courses', 'photo', 'setup', 'clock-sync', 'maj', 'synthetic', 'learned'];
 // un fichier de test oublié dans la liste passe quand même
-for (const f of fs.readdirSync(__dirname)) { const t = f.replace('.js', ''); if (f.endsWith('.js') && !['tous', 'ui', 'mock-obs', 'image-tableau', 'voisin'].includes(t) && !liste.includes(t)) liste.push(t); }
+for (const f of fs.readdirSync(__dirname)) { const t = f.replace('.js', ''); if (f.endsWith('.js') && !['tous', 'ui', 'mock-obs', 'image-tableau', 'voisin', 'gymnase', 'salle'].includes(t) && !liste.includes(t)) liste.push(t); }
 const debut = Date.now(), rates = [], file = [...liste], enCours = new Set();
 const suivant = () => {
   const t = file.shift(); if (!t) { if (!enCours.size) fin(); return; }

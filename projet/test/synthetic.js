@@ -67,12 +67,16 @@ const plateau = (textes) => {
   }
   return { w: W, h: H, data };
 };
+// Sport avec fautes d'équipe : la paire de compteurs, et rien quand il n'y en a pas (foot, hand, un seul chiffre de score...)
+const fautes = { 'Basket, chrono en haut': '4 5', 'Basket, premier panier': '0 1', 'Basket, fautes aussi hautes que les scores': '5 6' };
 let rate = 0;
 for (const [nom, [attendu, ...textes]] of Object.entries(tableaux)) {
   const board = plateau(textes), found = o.autoDetect(board), lu = {};
   for (const f of found) if (f.guess !== 'none') { const r = o.analyzeZone(board, { ...f.zone, kind: f.guess === 'clock' ? 'clock' : 'score' }); lu[f.guess] = f.guess === 'clock' ? (r.value && Math.round(r.value.seconds * 10) / 10) : r.value; }
   const bon = Object.keys({ ...attendu, ...lu }).every((k) => attendu[k] === lu[k]);
   if (!bon) { rate++; console.log('ÉCHEC', nom, 'attendu', JSON.stringify(attendu), 'deviné', JSON.stringify(lu)); }
+  const avec = o.autoDetect(board, { fouls: true }), qui = (l, id) => (l.find((f) => f.guess === id) || {}).text || '', paire = `${qui(avec, 'homeFouls')} ${qui(avec, 'awayFouls')}`.trim();
+  if (paire !== (fautes[nom] || '') || ['home', 'away', 'period', 'clock'].some((id) => qui(avec, id) !== qui(found, id))) { rate++; console.log('ÉCHEC fautes', nom, 'attendu', fautes[nom] || 'aucune', 'trouvé', paire || 'aucune'); }
 }
 console.log(`Détection automatique : ${Object.keys(tableaux).length - rate}/${Object.keys(tableaux).length} tableaux`);
 process.exitCode = ok === tot && !rate ? 0 : 1;

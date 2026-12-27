@@ -1,10 +1,10 @@
 {
-  "build": 20270201,
-  "name": "3.7",
-  "sha256": "c4fce95a65ebe0347065b4d61b40f39d4b9b602101540cf43afa4c366542956c",
+  "build": 20270202,
+  "name": "3.8",
+  "sha256": "ff583be43c9ec25095faf8af8176526e083338b169a1f36c02d1f8977ccda1e2",
   "notes": [
-    "Les fautes d’équipe",
-    "Visibles sur le direct",
-    "Stream Deck et clavier"
+    "Les fautes se comptent seules",
+    "Un score plus sûr",
+    "Le score final reste affiché"
   ]
 }

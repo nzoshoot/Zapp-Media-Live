@@ -19,8 +19,9 @@
   /* la photo s'arrête à la hauteur de la fenêtre : le bouton suivant reste à l'écran, sans défiler */
   .cadre { position: relative; } .wcard canvas { width: auto; max-width: 100%; max-height: max(233px, calc(100vh - 377px - 144px)); margin: 0 auto; } .wcard .cadre.vide canvas { width: 100%; max-height: none; height: 38.2vh; }
   .cadre.vide::after { content: 'Choisis la caméra du tableau, ou charge une photo'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 21px; text-align: center; text-wrap: balance; color: var(--mute); font-size: 21px; pointer-events: none; } .wrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 21px; } .wrow.haut { margin: 0 0 21px; }
-  .found { display: grid; grid-template-columns: repeat(auto-fill, minmax(233px, 1fr)); gap: 13px; margin-top: 21px; } .fd { border-radius: var(--rb); background: var(--s2); padding: 21px; transition: opacity .233s; } .fd .v { font: 800 55px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .fd .q { color: var(--mute); font-size: 13px; margin: 3px 0 13px; } .fd .ch { display: flex; flex-wrap: wrap; gap: 5px; } .fd .ch button { padding: 0 13px; border-radius: var(--ri); font-size: 13px; background: var(--s3); } .fd .ch button.on { background: var(--fc); color: var(--navy); } .fd.ign { opacity: .618; } .fd.ign .v { font-size: 34px; }
-  .live4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); gap: 8px; margin-top: 21px; } .live4 div { border-radius: var(--rb); background: var(--s2); padding: 21px 13px; text-align: center; } .live4 b { display: block; font: 800 89px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .live4 small { color: var(--mute); font-size: 17px; font-weight: 600; }
+  .found { display: grid; grid-template-columns: repeat(auto-fill, minmax(233px, 1fr)); gap: 13px; margin-top: 21px; } .fd { border-radius: var(--rb); background: var(--s2); padding: 21px; transition: opacity .233s; } .fd .v { font: 800 55px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .fd .q { color: var(--mute); font-size: 13px; margin: 3px 0 13px; } .fd .ch { display: flex; flex-wrap: wrap; gap: 5px; } .fd .ch button { padding: 0 13px; border-radius: var(--ri); font-size: 13px; background: var(--s3); } .fd .ch button.on { background: var(--fc); color: var(--navy); } .fd.ign { opacity: .854; } .fd.ign .v { font-size: 34px; }
+  /* rangé comme sur le tableau : les équipes de chaque côté, le temps au milieu */
+  .live4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 21px; } .live4 div { border-radius: var(--rb); background: var(--s2); padding: 21px 13px; text-align: center; } .live4 b { display: block; font: 800 89px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .live4 small { color: var(--mute); font-size: 17px; font-weight: 600; }
   body.wizmode #prof, body.wizmode #pname, body.wizmode #bSave, body.wizmode #bUse, body.wizmode #bDel, body.wizmode #bWiz { display: none; }
   /* Mode expert */
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; padding: 13px 34px 89px; } .panel { background: var(--s1); border-radius: var(--r); padding: 34px; min-width: 0; } .panel h2 { display: flex; align-items: center; gap: 13px; font-size: 21px; margin-bottom: 13px; } .panel h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--ri); background: var(--accent); }
@@ -104,7 +105,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const FIELDS = { home: ['Score domicile', '#FF5A6E'], away: ['Score extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période / QT / Set', '#2BD97C'], none: ['Autre (ignoré)', '#8C9BBE'] };
+const FIELDS = { home: ['Score domicile', '#FF5A6E'], away: ['Score extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période / QT / Set', '#2BD97C'], homeFouls: ['Fautes domicile', '#FFD43B'], awayFouls: ['Fautes extérieur', '#FFD43B'], none: ['Autre (ignoré)', '#8C9BBE'] };
+const FAUTES = ['homeFouls', 'awayFouls'], dit = (z, r) => (r.off ? '0' : r.ok ? fmtVal(z, r) : r.text); // un compteur de fautes éteint, c'est zéro
 const COLORS = [['', 'Toutes couleurs'], ['0', 'Rouge'], ['30', 'Orange'], ['55', 'Jaune'], ['120', 'Vert'], ['210', 'Bleu'], ['white', 'Blanc']];
 let S = null;
 let profile = newProfile();
@@ -135,7 +137,7 @@ function saveProfile(use) {
   msg(use ? 'Salle enregistrée : le score est lu tout seul pendant le direct' : 'Salle enregistrée');
 }
 function stripProfile() {
-  return { id: profile.id, name: profile.name, corners: profile.corners, zones: profile.zones.map((z) => ({ ...z, kind: z.field === 'clock' ? 'clock' : 'score' })) };
+  return { id: profile.id, name: profile.name, noFouls: profile.noFouls, corners: profile.corners, zones: profile.zones.map((z) => ({ ...z, kind: z.field === 'clock' ? 'clock' : 'score' })) };
 }
 $('bSave').onclick = () => saveProfile(false);
 $('bUse').onclick = () => saveProfile(true);
@@ -213,7 +215,7 @@ function drawBoard() {
     ctxB.strokeStyle = col; ctxB.lineWidth = z.id === selected ? 3 : 2; ctxB.setLineDash(z.id === selected ? [] : [6, 4]);
     ctxB.strokeRect(x, y, w, h); ctxB.setLineDash([]);
     const r = lastResults[z.id];
-    const label = `${FIELDS[z.field][0]}${r && r.text ? ' : ' + (r.ok ? fmtVal(z, r) : r.text) : ''}`;
+    const label = FIELDS[z.field][0] + (r && dit(z, r) ? ' : ' + dit(z, r) : '');
     ctxB.font = 'bold 13px Barlow'; const tw = ctxB.measureText(label).width + 10;
     ctxB.fillStyle = col; ctxB.fillRect(x, Math.max(0, y - 18), tw, 18);
     ctxB.fillStyle = '#081226'; ctxB.fillText(label, x + 5, Math.max(13, y - 5));
@@ -244,7 +246,7 @@ cvB.addEventListener('pointerup', () => {
   if (drawing) {
     if (drawing.w > 0.02 && drawing.h > 0.03) {
       const used = profile.zones.map((z) => z.field);
-      const field = ['home', 'away', 'clock', 'period'].find((f) => !used.includes(f)) || 'none';
+      const field = ['home', 'away', 'clock', 'period', ...(S.fouls ? FAUTES : [])].find((f) => !used.includes(f)) || 'none';
       const z = { id: zid(), field, x: drawing.x, y: drawing.y, w: drawing.w, h: drawing.h, mode: 'segments', color: '', sensitivity: 50, join: 0.04, samples: [] };
       profile.zones.push(z); selected = z.id; renderZones();
     }
@@ -261,13 +263,13 @@ addEventListener('keydown', (e) => {
 // ---------- Cartes de zones ----------
 function renderZones() {
   const el = $('zones');
-  if (!profile.zones.length) { el.innerHTML = '<div class="panel hint" style="grid-column:1/-1">Aucune zone. Trace un rectangle sur le tableau redressé autour du score domicile, puis du score extérieur, du chrono et de la période.</div>'; return; }
+  if (!profile.zones.length) { el.innerHTML = '<div class="panel hint" style="grid-column:1/-1">Aucune zone. Trace un rectangle sur le tableau redressé autour du score domicile, puis du score extérieur, du chrono et de la période' + (S && S.fouls ? ', et des fautes d’équipe' : '') + '.</div>'; return; }
   el.innerHTML = profile.zones.map((z) => {
     const r = lastResults[z.id] || {};
     const learnedN = (z.samples || []).length;
     return `<div class="zone ${z.id === selected ? 'sel' : ''}" data-z="${z.id}" style="--zc:${FIELDS[z.field][1]}">
       <div class="head"><select data-k="field">${Object.entries(FIELDS).map(([k, v]) => `<option value="${k}" ${k === z.field ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><button data-act="del">Supprimer</button></div>
-      <div class="read">${r.mask ? `<img src="${r.mask}" alt="">` : '<span class="hint" style="margin:0">en attente…</span>'}<div class="val ${r.ok ? '' : 'bad'}">${esc(r.ok ? fmtVal(z, r) : (r.text || '—'))}<small>${r.ok ? 'lu' : 'illisible'}${r.threshold ? ` · seuil ${r.threshold}` : ''}</small></div></div>
+      <div class="read">${r.mask ? `<img src="${r.mask}" alt="">` : '<span class="hint" style="margin:0">en attente…</span>'}<div class="val ${r.ok || r.off ? '' : 'bad'}">${esc(dit(z, r) || '—')}<small>${r.off ? 'éteint' : r.ok ? 'lu' : 'illisible'}${r.threshold ? ` · seuil ${r.threshold}` : ''}</small></div></div>
       <div class="opts">
         <label>Lecture<select data-k="mode"><option value="segments" ${z.mode !== 'learned' ? 'selected' : ''}>Segments LED (auto)</option><option value="learned" ${z.mode === 'learned' ? 'selected' : ''}>Apprentissage (${learnedN})</option></select></label>
         <label>Couleur des chiffres<select data-k="color">${COLORS.map(([v, n]) => `<option value="${v}" ${String(z.colorUi ?? z.color ?? '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -373,7 +375,7 @@ renderZones(); drawSrc(); drawBoard();
 
 // ================= Assistant en 3 gestes =================
 const W = { step: 1, corners: [], found: [], board: null };
-const ROLE = { home: ['Domicile', '#FF5A6E'], away: ['Extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période', '#2BD97C'], none: ['Ignorer', '#8C9BBE'] };
+const ROLE = { home: ['Domicile', '#FF5A6E'], away: ['Extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période', '#2BD97C'], homeFouls: ['Fautes dom.', '#FFD43B'], awayFouls: ['Fautes ext.', '#FFD43B'], none: ['Ignorer', '#8C9BBE'] };
 function showExpert(on) { document.body.classList.toggle('wizmode', !on); $('expert').classList.toggle('off', !on); $('wiz').classList.toggle('off', on); }
 function wStep(n) {
   W.step = n;
@@ -451,10 +453,10 @@ $('wNext2').onclick = async () => {
 };
 function fmtFound(f) { if (f.role === 'clock' && f.text.length >= 3) return f.text.slice(0, -2) + ':' + f.text.slice(-2); return f.text; }
 function renderFound() {
-  const n = W.found.length;
+  const n = W.found.length, vues = W.found.some((f) => FAUTES.includes(f.guess));
   $('w3t').textContent = n ? `J’ai trouvé ${n} nombre${n > 1 ? 's' : ''}` : 'Je n’ai trouvé aucun nombre';
-  $('w3l').textContent = n ? 'Vérifie juste à quoi correspond chacun : j’ai déjà deviné pour toi.' : 'Vérifie que le tableau est allumé et bien cadré, ou trace les zones à la main en mode expert.';
-  $('found').innerHTML = W.found.map((f, i) => `<div class="fd ${f.role === 'none' ? 'ign' : ''}" style="--fc:${ROLE[f.role][1]}"><div class="v">${esc(fmtFound(f))}</div><div class="q">Nombre ${i + 1} : c’est quoi ?</div><div class="ch">${Object.entries(ROLE).map(([k, v]) => `<button data-i="${i}" data-r="${k}" class="${f.role === k ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>`).join('');
+  $('w3l').textContent = n ? 'Vérifie juste à quoi correspond chacun : j’ai déjà deviné pour toi.' + (S.fouls && !vues ? ' Les fautes d’équipe sont éteintes ? Je les chercherai pendant le match.' : '') : 'Vérifie que le tableau est allumé et bien cadré, ou trace les zones à la main en mode expert.';
+  $('found').innerHTML = W.found.map((f, i) => `<div class="fd ${f.role === 'none' ? 'ign' : ''}" style="--fc:${ROLE[f.role][1]}"><div class="v">${esc(fmtFound(f))}</div><div class="q">Nombre ${i + 1} : c’est quoi ?</div><div class="ch">${Object.entries(ROLE).filter(([k]) => !FAUTES.includes(k) || f.role === k || ((S.fouls || vues) && f.text.length === 1)).map(([k, v]) => `<button data-i="${i}" data-r="${k}" class="${f.role === k ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>`).join('');
   drawW();
 }
 $('found').addEventListener('click', (e) => {
@@ -468,7 +470,7 @@ $('wSave').onclick = () => {
   const name = $('wName').value.trim(); if (!name) { $('wName').focus(); return msg('Donne un nom à la salle', true); }
   const zones = W.found.filter((f) => f.role !== 'none').map((f) => ({ id: zid(), field: f.role, ...f.zone, samples: [] }));
   if (!zones.length) return msg('Choisis au moins un nombre', true);
-  profile = { id: zid() + zid(), name, corners: W.corners, zones };
+  profile = { id: zid() + zid(), name, corners: W.corners, zones, noFouls: W.found.some((f) => FAUTES.includes(f.guess) && f.role === 'none') || undefined }; // fautes ignorées ici : ne pas les redemander pendant le match
   TABLO.cmd('profileSave', { profile: stripProfile() });
   TABLO.cmd('config', { patch: { ocr: { profileId: profile.id, enabled: true } } });
   $('pname').value = name; renderZones(); drawSrc(); wStep(4); liveRead();
@@ -479,7 +481,7 @@ async function liveRead() {
   try {
     const r = await fetch('/api/ocr/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: stripProfile() }) });
     const j = await r.json();
-    $('live4').innerHTML = profile.zones.map((z) => { const res = j.results[z.id] || {}; return `<div style="--fc:${ROLE[z.field][1]}"><b>${esc(res.ok ? fmtVal(z, res) : '…')}</b><small>${ROLE[z.field][0]}</small></div>`; }).join('');
+    $('live4').innerHTML = ['home', 'clock', 'away', 'homeFouls', 'period', 'awayFouls'].flatMap((f, i) => profile.zones.filter((z) => z.field === f).map((z) => [z, i % 3 + 1])).map(([z, col]) => { const res = j.results[z.id] || {}; return `<div style="--fc:${ROLE[z.field][1]};grid-column:${col}"><b>${esc((res.ok || res.off) ? dit(z, res) : '…')}</b><small>${ROLE[z.field][0]}</small></div>`; }).join('');
   } catch (e) { /* on réessaie */ }
   liveT = setTimeout(liveRead, 1500);
 }
