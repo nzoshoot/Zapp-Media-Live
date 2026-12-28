@@ -494,7 +494,7 @@
       <div class="row"><div class="tx">Lire le tableau tout seul<small>Score, chrono, période et fautes d’équipe, vus par la caméra du tableau</small></div><div class="sw" id="ocrOn"></div></div>
       <label class="f" style="margin-top:13px"><span>Salle</span><select id="ocrProfile"></select></label>
       <label class="f" style="margin:0"><span>Caméra qui filme le tableau</span><select id="ocrSource"></select></label>
-      <p class="hint">Nouvelle salle ? Le réglage se fait sur le PC en 3 gestes : bouton « Régler une salle ».</p>
+      <p class="hint">Nouvelle salle ? Règle-la une fois sur le PC, en 3 gestes : bouton « Régler une salle ». Ensuite, elle est reconnue toute seule.</p>
     </div></details>
     </div>
     <h2>Mon image</h2>
@@ -1179,18 +1179,17 @@ function renderLive() {
   $('nextRow').classList.toggle('last', last); $('nextRow').classList.toggle('now', show && hasClock); $('bPer').classList.toggle('late', late && hasClock && !over);
   $('bNewMatch').classList.toggle('min', m.overlay.mode !== 'full' && (m.clock.running || m.home.score + m.away.score > 0)); // en plein match, il se fait discret
   $('bClock').className = 'go ' + (m.clock.running ? 'pause' : 'play'); if (put($('bClock'), m.clock.running ? PAUSE : PLAY)) mv($('bClock').firstElementChild, [{ transform: 'scale(.382) rotate(-55deg)', opacity: 0.2 }, { transform: 'none', opacity: 1 }], { ms: 377, ease: E.pop });
-  $('clockSrc').textContent = m.clock.source === 'ocr' ? 'Lu sur le tableau' : (Number(localStorage.getItem('tablo-taps') || 0) < 3 ? 'Toucher pour régler' : '');
+  const on = S.config.ocr.enabled, o = S.ocr, seen = o.last || {}, auto = on && o.status !== 'erreur' && !m.ocrPaused, perdu = auto && o.status === 'cherche'; // perdu : le tableau n'est plus dans l'image
+  $('clockSrc').textContent = m.clock.source === 'ocr' ? (!perdu ? 'Lu sur le tableau' : m.clock.running ? 'Continue tout seul' : '') : (Number(localStorage.getItem('tablo-taps') || 0) < 3 ? 'Toucher pour régler' : '');
   // lecture auto
-  const on = S.config.ocr.enabled, o = S.ocr, seen = o.last || {};
-  const auto = on && o.status !== 'erreur' && !m.ocrPaused;
-  $('aH').textContent = $('aA').textContent = auto ? 'AUTO' : '';
+  $('aH').textContent = $('aA').textContent = auto && !perdu ? 'AUTO' : '';
   const q = auto && o.fautes; for (const [id, vu] of [['bFNon', q], ['bFOui', q], ['bAuto', !q]]) $(id).style.display = vu ? '' : 'none'; // fautes trouvées sur le tableau : une question par salle
   if (q) put($('autoTx'), `Fautes au tableau : <b>${q.home}</b> et <b>${q.away}</b>, c’est bien ça ?`);
   else if (!on) { put($('autoTx'), 'Lecture auto du tableau : <b>désactivée</b>'); $('bAuto').textContent = S.profiles.length ? 'Activer' : 'Comment ?'; $('bAuto').className = ''; }
   else if (o.status === 'erreur') { put($('autoTx'), `<b style="color:var(--red)">Lecture auto en panne</b><br>${esc(o.error)}`); $('bAuto').textContent = 'Aide'; $('bAuto').className = ''; }
   else {
     const lus = (l) => l.filter((k) => seen[k] !== undefined).map((k) => `<b>${esc(seen[k])}</b>`).join(' · '), f = lus(['homeFouls', 'awayFouls']);
-    put($('autoTx'), m.ocrPaused ? '<b style="color:var(--orange)">Lecture auto en pause</b><br>Tes corrections sont gardées' : `${f ? 'Tableau' : 'Lu sur le tableau'} : ${lus(['home', 'away', 'clock', 'period']) || '…'}${f ? '<br>Fautes : ' + f : ''}`);
+    put($('autoTx'), m.ocrPaused ? '<b style="color:var(--orange)">Lecture auto en pause</b><br>Tes corrections sont gardées' : perdu ? `<b style="color:var(--orange)">${PERDU}</b><br>${esc(o.error)}` : `${f ? 'Tableau' : 'Lu sur le tableau'} : ${lus(['home', 'away', 'clock', 'period']) || '…'}${f ? '<br>Fautes : ' + f : ''}`);
     $('bAuto').textContent = m.ocrPaused ? 'Reprendre' : 'Pause'; $('bAuto').className = m.ocrPaused ? 'paused' : '';
   }
   $('tapHint').style.display = $('nextRow').classList.contains('on') || auto || Number(localStorage.getItem('tablo-taps') || 0) >= 3 ? 'none' : '';
@@ -1413,6 +1412,7 @@ function progTick() {
 }
 // ---------- État de l'installation ----------
 const camsReady = () => S.config.cameras.filter((c) => c.scene && S.obs.scenes.includes(c.scene)).length;
+const PERDU = 'Je ne vois pas le tableau';
 const goLibres = () => (S.direct.disk ? `${S.direct.disk} Go` : 'moins de 1 Go');
 function checks() {
   const rb = (S.playback || {}).replayBuffer || {}, ov = S.obs.overlay || {};
@@ -1423,7 +1423,7 @@ function checks() {
     { ok: rb.active, t: 'Replays et ralentis', short: 'Replays', s: rb.active ? 'Tampon de relecture actif' : (rb.error ? 'À activer dans OBS : Paramètres, puis Sortie' : 'En attente d’OBS'), fix: S.obs.connected && !rb.active ? ['Vérifier', 'replaySetup'] : null },
     { ok: S.obs.connected && camsReady() === 3, warn: true, opt: true, t: 'Caméras', short: !S.obs.connected ? 'Caméras' : camsReady() === 3 ? '3 caméras' : `${camsReady()} caméra${camsReady() > 1 ? 's' : ''} sur 3`, s: !S.obs.connected ? 'En attente d’OBS' : camsReady() === 3 ? 'Les 3 sont prêtes' : `${camsReady()} sur 3 : touche « + Choisir » sur le direct` },
     { ok: S.mic === 'ok' && S.direct.sound !== 'muet', warn: true, opt: S.mic !== 'coupé', t: 'Son', short: S.mic === 'ok' && S.direct.sound === 'muet' ? 'Aucun son' : S.mic === 'coupé' ? 'Son coupé' : S.mic === 'absent' ? 'Pas de micro' : 'Son', s: S.mic === 'ok' ? (S.direct.sound === 'muet' ? 'Micro ouvert, mais aucun son n’arrive : allumé, branché ?' : S.direct.sound ? 'Le son arrive bien dans OBS' : 'Une entrée son est ouverte dans OBS') : S.mic === 'coupé' ? 'Toutes les entrées son sont coupées dans OBS' : S.mic === 'absent' ? 'Aucun micro trouvé dans OBS' : 'En attente d’OBS' },
-    { ok: S.config.ocr.enabled && S.ocr.status !== 'erreur', warn: !S.config.ocr.enabled, opt: true, t: 'Lecture auto du tableau', s: !S.config.ocr.enabled ? (S.profiles.length ? 'Désactivée' : 'Facultatif : à régler sur le PC') : S.ocr.status === 'erreur' ? S.ocr.error : 'Active' },
+    { ok: S.config.ocr.enabled && !['erreur', 'cherche'].includes(S.ocr.status), warn: !S.config.ocr.enabled || S.ocr.status === 'cherche', opt: true, t: 'Lecture auto du tableau', s: !S.config.ocr.enabled ? (S.profiles.length ? 'Désactivée' : 'Facultatif : à régler sur le PC') : S.ocr.status === 'erreur' ? S.ocr.error : S.ocr.status === 'cherche' ? `${PERDU}. ${S.ocr.error}` : 'Active' },
     ...(S.direct.diskLow ? [{ ok: false, warn: true, t: 'Place sur le PC', short: 'Disque presque plein', s: `Il reste ${goLibres()} : supprime de vieilles vidéos` }] : []),
   ];
 }
@@ -1991,7 +1991,7 @@ $('stSwap').onclick = () => {
 };
 $('stP').onclick = () => {
   if (!S.profiles.length) return openSheet(`<h3>Lecture auto du tableau</h3><p class="lead">Une fois par salle, sur le PC : tu prends une photo du tableau, tu touches ses 4 coins et Zapp Media Live trouve tout seul les scores et le chrono.</p><p class="lead">Ouvre la page Zapp Media Live sur le PC puis « Régler une salle ».</p><button class="primary" id="okP">Compris</button>`, (box) => { box.querySelector('#okP').onclick = closeSheet; });
-  openSheet(`<h3>Salle</h3><p class="lead">Zapp Media Live lit le score sur le tableau de cette salle.</p><div class="list">${S.profiles.map((p) => `<button class="item" data-prof="${p.id}" style="text-align:left"><div class="lg">${ICON.cam.replace('<svg', '<svg class="ico"')}</div><div class="tx"><b>${esc(p.name)}</b></div></button>`).join('')}<button class="item" data-prof="" style="text-align:left"><div class="lg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19 4 20Z"/></svg></div><div class="tx"><b>Score à la main</b><small>Sans lecture auto</small></div></button></div>`, (box) => {
+  openSheet(`<h3>Salle</h3><p class="lead">Zapp Media Live lit le score sur son tableau, et reconnaît tout seul tes autres salles.</p><div class="list">${S.profiles.map((p) => `<button class="item" data-prof="${p.id}" style="text-align:left"><div class="lg">${ICON.cam.replace('<svg', '<svg class="ico"')}</div><div class="tx"><b>${esc(p.name)}</b></div></button>`).join('')}<button class="item" data-prof="" style="text-align:left"><div class="lg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19 4 20Z"/></svg></div><div class="tx"><b>Score à la main</b><small>Sans lecture auto</small></div></button></div>`, (box) => {
     box.querySelector('.list').onclick = (e) => { const b = e.target.closest('[data-prof]'); if (!b) return; st.profile = b.dataset.prof; closeSheet(); renderStart(); };
   });
 };
@@ -2143,6 +2143,10 @@ TABLO.onState((s) => {
   if (s.resume && localStorage.getItem('tablo-resume') !== String(s.resume.at)) {
     localStorage.setItem('tablo-resume', String(s.resume.at));
     toast('Zapp Media Live a redémarré tout seul : match repris, rien n’est perdu', { good: true, ms: 6000 });
+  }
+  const hall = s.ocr.reconnue; if (hall && localStorage.getItem('zapp-salle') !== String(hall.at)) { // la caméra filme une autre salle déjà réglée : le PC l'a reconnue
+    localStorage.setItem('zapp-salle', String(hall.at)); if (st.profile) st.profile = s.config.ocr.profileId;
+    if (TABLO.now() - hall.at < 10000) toast(`Salle reconnue : ${hall.name}`, { good: true });
   }
   if ($('start').classList.contains('on') && !first) renderStart(); // ex. équipe tout juste créée
   if (first) {

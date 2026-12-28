@@ -13,7 +13,12 @@ const vus = (l) => l.map(([v]) => v).join(' '), dit = (l) => l.map(([v, s]) => `
 // ---------- Le score ----------
 {
   const neuf = (v = 66) => { const s = new Suivi(delaiScore, 7); film(s, [[v, 30]]); return s; }; // un score bien installé
-  let r = film(new Suivi(delaiScore, 7), [[66, 5]]); check('Premier regard sur le score : trois images', vus(r) === '66' && r[0][1] <= 0.75, dit(r));
+  const appli = (c) => Object.assign(new Suivi(delaiScore, 7), { c }); // premier regard : rien n'a encore été lu, l'appli est à c
+  let r = film(appli(0), [[66, 8]]); check('Premier regard, l\'appli est encore à 0 : le score du tableau passe en 5 secondes', vus(r) === '66' && r[0][1] >= 4.5 && r[0][1] <= 5.5, dit(r));
+  r = film(appli(0), [[6, 4], [26, 8]]); check('… car quelqu\'un est peut-être devant : « 26 » lu « 6 » ne passe pas', vus(r) === '26' && r[0][1] <= 5.5, dit(r)); r = film(appli(2), [[7, 4], [27, 8]]); check('… même si l\'appli est à 2', vus(r) === '27', dit(r));
+  r = film(appli(0), [[2, 3], [7, 3], [27, 8]]); check('… un chiffre caché puis l\'autre : ni 2, ni 7', vus(r) === '27', dit(r));
+  r = film(Object.assign(new Suivi(delaiPeriode, 0), { c: 3 }), [[1, 10], [3, 5]]); check('… la période non plus : « 3 » à moitié caché, lu « 1 », ne nous ramène pas à la première', !r.length, dit(r)); r = film(Object.assign(new Suivi(delaiPeriode, 0), { c: 1 }), [[3, 5]]); check('… mais appli lancée en troisième période : reprise tout de suite', vus(r) === '3' && r[0][1] <= 0.75, dit(r));
+  r = film(appli(27), [[29, 5]]); check('… mais si l\'appli est à 27, un panier de plus passe comme d\'habitude', vus(r) === '29' && r[0][1] <= 0.75, dit(r)); r = film(appli(0), [[0, 5], [2, 2]]); check('… et le premier panier du match aussi', vus(r) === '2' && r[0][1] <= 0.75, dit(r));
   r = film(neuf(), [[68, 3], [71, 3], [72, 3]]); check('Paniers à 2, à 3 et lancer franc : trois images chacun', vus(r) === '68 71 72' && r.every(([, s]) => s <= 0.75), dit(r));
   r = film(neuf(), [[6, 60], [8, 60], [1, 60], [3, 60]]); check('Dizaine cachée quatre minutes pendant que le jeu continue (66, 68, 71, 73) : le score ne tombe jamais', !r.length, dit(r));
   r = film(neuf(), [[6, 30], [66, 5], [68, 2]]); check('… et tout reprend quand elle revient', vus(r) === '68', dit(r));
@@ -31,12 +36,12 @@ const vus = (l) => l.map(([v]) => v).join(' '), dit = (l) => l.map(([v, s]) => `
   r = film(neuf(19), [[32, 6], [24, 2], [26, 6]]); check('… même si le jeu continue pendant la correction', vus(r) === '32 26' && r[1][1] < 4, dit(r));
   r = film(neuf(2), [[12, 6], [14, 5], [4, 6]]); check('… même après un panier de plus, et avec un chiffre de moins', vus(r) === '12 14 4' && r[2][1] < 5, dit(r));
   r = film(neuf(45), [[58, 120], [48, 8], [50, 7], [51, 8]]); check('Correction tardive de la table, le jeu continue : suivie en 20 secondes environ', vus(r) === '58 51' && r[1][1] < 8, dit(r));
-  r = film(new Suivi(delaiScore, 7), [[166, 2], [66, 12]]); check('Premier regard gêné par un reflet : corrigé en une dizaine de secondes', vus(r) === '166 66' && r[1][1] < 11, dit(r));
+  r = film(new Suivi(delaiScore, 7), [[166, 2], [66, 12]]); check('Premier regard gêné par un reflet, « 166 » deux secondes : seul 66 passe', vus(r) === '66' && r[0][1] < 12, dit(r));
   r = film(new Suivi(delaiScore, 7), [[66, 1], [6, 8], [66, 2]]); check('Dizaine cachée juste après le premier regard : le score ne tombe pas à 6', vus(r) === '66', dit(r));
   r = film(new Suivi(delaiScore, 7), [[48, 30], [60, 17], [50, 7], [0, 80], [54, 8]]); check('Dizaine cachée juste après une correction de la table : le score ne tombe pas à 0', vus(r) === '48 60 50 54', dit(r));
   r = film(new Suivi(delaiScore, 7), [[88, 30], [92, 6]]); check('Deux paniers pendant que le score était caché, 88 puis 92 : noté tout de suite', vus(r) === '88 92' && r[1][1] < 1.5, dit(r));
   r = film(new Suivi(delaiScore, 7), [[63, 30], [67, 10], [63, 5]]); check('Un 3 à moitié caché ressemble à un 7 : le score ne monte pas', vus(r) === '63', dit(r));
-  r = film(new Suivi(delaiScore, 7), [[97, 1], [66, 6]]); check('Premier regard mal lu : corrigé en moins de 5 secondes', vus(r) === '97 66' && r[1][1] < 5, dit(r));
+  r = film(new Suivi(delaiScore, 7), [[97, 1], [66, 6]]); check('Premier regard mal lu une seconde : seul le bon score passe', vus(r) === '66' && r[0][1] <= 5.5, dit(r));
   r = film(neuf(), [[0, 120]]); check('Un seul score tombé à 0 : on n\'y croit pas', !r.length, dit(r));
   r = film(neuf(10), [[0, 15, { zero: true }], [10, 3]]); check('10-0, dizaine cachée quinze secondes : ce n\'est pas une remise à zéro', !r.length, dit(r));
   r = film(neuf(1), [[0, 6, { zero: true }]]); check('But refusé, 1-0 devient 0-0 : suivi en moins de 5 secondes', vus(r) === '0' && r[0][1] < 5, dit(r));
@@ -243,6 +248,29 @@ class Salle {
   s = new Salle(); s.montre({ home: 2, away: 1 }, 30); s.m.fini = s.t; r = s.montre({ home: 0, away: 0 }, 5); r.push(...s.montre({ home: 1, away: 0 }, 30), ...s.montre({ home: 3, away: 1 }, 30)); check('Match fini 2-1, tableau remis à zéro puis essayé : le score final reste', !r.length && s.tx.startsWith('2-1'), `${dit(r)}, ${s.tx}`);
   s = new Salle(); s.montre({ home: 0, away: 0 }, 30); s.m.fini = s.t; r = s.montre({}, 20); r.push(...s.montre({ home: 1 }, 5)); check('Match fini 0-0, but validé après coup : noté', s.tx.startsWith('1-0'), `${dit(r)}, ${s.tx}`);
   s = new Salle(); s.montre({ home: 0, away: 0 }, 30); s.m.fini = s.t; s.montre({}, 240); r = s.montre({ home: 1 }, 20); check('… même après un 0-0', s.tx.startsWith('0-0'), `${dit(r)}, ${s.tx}`);
+}
+// ---------- Quelqu'un devant le chrono ----------
+{ // « 4:12 » dont les minutes sont cachées se lit « 12 » : ce n'est pas une nouvelle heure. Le chrono de l'appli continue tout seul en attendant
+  const texte = (v, dix) => (dix && v < 60 ? (Math.ceil(v * 10) / 10).toFixed(1) : `${Math.floor(Math.ceil(v) / 60)}:${String(Math.ceil(v) % 60).padStart(2, '0')}`);
+  const lecture = (x) => { if (x === '?') return { ok: false, value: null }; const [m, q] = x.split(':'), value = x.includes('.') ? { seconds: Number(x), format: 'tenths' } : q === undefined ? { seconds: Number(x), format: 'ss' } : { seconds: m * 60 + Number(q), format: 'mmss' }; return { ok: true, value }; };
+  class Chrono { // vrai : ce que montre le tableau, en secondes ; sens : -1 à rebours, 0 arrêté, 1 comme au foot ; appli(vrai) : l'heure de l'appli, quand rien n'a encore été lu
+    constructor(vrai, sens, dix, appli) { Object.assign(this, { T: new Tableau(), t: T0, vrai, sens, dix, appli }); if (!appli) this.voit(5); }
+    voit(sec, vu = (x) => x) { let faux = 0, vite = null; const t0 = this.t; for (let i = 0; i < sec * 4; i++, this.t += 250) { this.vrai = Math.max(0, this.vrai + this.sens / 4); const x = vu(texte(this.vrai, this.dix)), r = this.T.lu({ home: { ok: true, value: 10 }, away: { ok: true, value: 8 }, clock: lecture(x) }, this.t, { home: 10, away: 8, period: 1, sec: this.appli && this.appli(this.vrai), joue: !!this.sens, fini: 0, pause: false, fautes: () => null }); if (!r.clock) continue; if (Math.abs(r.clock.seconds - this.vrai) > 1.1) faux++; else if (vite === null) vite = (this.t - t0) / 1000; } return { faux, vite }; }
+  }
+  const cache = (n, vrai, sens, vu, sec = 20, dix) => { const c = new Chrono(vrai, sens, dix), a = c.voit(sec, vu), b = c.voit(3); check(n, !a.faux && !b.faux && b.vite !== null && b.vite <= 1, `${a.faux} faux, puis repris en ${b.vite} s`); };
+  cache('Minutes du chrono cachées : « 4:12 » lu « 12 » ne passe pas à l\'antenne', 257, -1, (x) => x.split(':')[1]); cache('… un 8 à moitié caché : « 8:12 » lu « 3:12 » non plus', 497, -1, (x) => x.replace(/^8/, '3'));
+  cache('… ni « 6:47 » lu « 17 », le milieu caché', 412, -1, (x) => '1' + x.slice(-1), 6); cache('… ni « 12:34 » lu « 2:34 », chrono qui monte', 749, 1, (x) => x.slice(1)); cache('… ni « 31.4 » lu « 1.4 », dernière minute', 36.4, -1, (x) => x.slice(1), 5, true); cache('… même chrono arrêté', 252, 0, (x) => x.split(':')[1], 40);
+  const saute = (n, de, sens, a, max, sens2 = sens) => { const c = new Chrono(de, sens); c.vrai = a; c.sens = sens2; const r = c.voit(60); check(n, r.vite !== null && r.vite <= max, r.vite === null ? 'jamais' : `en ${r.vite} s`); };
+  saute('Nouvelle période : 10:00 passe aussitôt', 0, 0, 600, 1); saute('Temps mort décompté : 1:00 aussi', 257, -1, 60, 1.5); saute('La table corrige 4:12 en 4:15 : aussi', 257, -1, 255, 1, 0); saute('Pause de 2:00 après la sirène : aussi', 0, 0, 120, 1, -1); saute('Le tableau a toujours raison, au bout d\'un moment : 10:00 devenu 1:00', 600, 0, 60, 50, 0);
+  { const c = new Chrono(257, -1); c.vrai = 60; const r = c.voit(20, (x) => (x === '1:00' ? '60' : x.split(':')[1])); check('… même quand le tableau écrit « 60 », « 59 », sans « : »', r.vite !== null && r.vite <= 1.5, r.vite === null ? 'jamais' : `en ${r.vite} s`); }
+  { const c = new Chrono(63, -1), r = c.voit(10, (x) => (x[0] === '0' ? x.split(':')[1] : x)); check('… et passer de 1:00 à « 59 » ne le gêne pas', !r.faux && Math.abs(c.T.chrono.sec - c.vrai) <= 1.1, `${r.faux} faux, ${c.T.chrono.sec} au lieu de ${c.vrai}`); }
+  // Tout premier regard (salle tout juste reconnue, appli tout juste lancée) : rien n'a encore été lu, mais l'appli a sa propre heure
+  const regard = (n, vrai, sens, vu, appli) => { const c = new Chrono(vrai, sens, false, appli), a = c.voit(20, vu), b = c.voit(3); check(n, !a.faux && !b.faux && b.vite !== null && b.vite <= 1, `${a.faux} faux, puis repris en ${b.vite} s`); };
+  regard('Premier regard, minutes cachées : « 9:15 » lu « 15 » ne passe pas', 555, -1, (x) => x.split(':')[1], (v) => v + 5); regard('… même si l\'appli en est encore à 10:00', 555, -1, (x) => x.split(':')[1], () => 600);
+  regard('… ni « 10:00 » lu « 0:00 », avant le coup d\'envoi', 600, 0, (x) => x.slice(1), () => 600); regard('… ni « 8:12 » lu « 3:12 »', 497, -1, (x) => x.replace(/^8/, '3'), (v) => v - 8);
+  const pris = (n, vrai, vu, appli, min, max) => { const c = new Chrono(vrai, -1, false, appli), r = c.voit(58, vu); check(n, !r.faux && r.vite !== null && r.vite >= min && r.vite <= max, r.vite === null ? 'jamais' : `en ${r.vite} s`); };
+  pris('Dernière minute écrite « 59 », « 58 », sans « : », appli encore à 10:00 : le chrono est pris en 45 secondes', 59, (x) => x.split(':')[1], () => 600, 40, 47); pris('… tout de suite si l\'appli en est au même point', 59, (x) => x.split(':')[1], (v) => v + 1, 0, 1); pris('Appli lancée en plein match, à 4:12, encore à 10:00 : le chrono est pris tout de suite', 252, (x) => x, () => 600, 0, 1);
+  { const T = new Tableau(); let vu = null; for (let i = 0; i < 8 && !vu; i++) { const r = T.lu({ clock: lecture('0:12') }, T0 + i * 250, { home: 0, away: 0, period: 1, joue: false, fini: 0, pause: false, fautes: () => null }); vu = r.clock; } check('Appli lancée en plein match : le chrono est pris tout de suite', vu && vu.seconds === 12); }
 }
 { // une image par seconde, ou dix : mêmes règles
   for (const fps of [1, 10]) { const m = lance(2, 1, fps), r = m.montre(3, 1, 6), x = m.montre(6, 1, 5); check(`${fps} image${fps > 1 ? 's' : ''} par seconde : une faute notée, un chiffre bizarre ignoré`, m.tx === '3-1' && r.length === 1 && !x.length, dit([...r, ...x])); }

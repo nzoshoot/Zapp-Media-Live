@@ -64,13 +64,30 @@ Zapp Media Live démarre tout seul le tampon et crée dans OBS les scènes **ZAP
 
 ---
 
-## 2. Régler une salle (3 gestes, la première fois)
+## 2. Régler une salle (3 gestes, une seule fois par salle)
+
+Chaque salle a son tableau. Règle chacune une fois : les fois suivantes, l'appli la reconnaît toute seule.
 
 Sur la page PC, clique **Régler une salle**.
 
-1. **Photo** : choisis la caméra OBS qui filme le tableau (ou charge une photo pour t'entraîner chez toi).
+1. **Photo** : choisis la caméra OBS qui filme le tableau. Pas encore sur place ? Charge une photo du tableau.
 2. **4 coins** : clique les 4 coins du tableau, dans n'importe quel ordre. Zapp Media Live le redresse, même filmé de biais.
-3. **Vérifier** : Zapp Media Live trouve tout seul les nombres allumés et devine qui est qui (Domicile, Extérieur, Chrono, Période, et au basket ou au futsal les Fautes de chaque équipe). Corrige d'un clic si besoin, donne un nom à la salle, **Enregistrer**. C'est actif tout de suite pour le direct.
+3. **Vérifier** : Zapp Media Live trouve tout seul les nombres allumés et devine qui est qui (Domicile, Extérieur, Chrono, Période, et au basket ou au futsal les Fautes de chaque équipe). Corrige d'un clic si besoin, donne un nom à la salle, **Enregistrer**. C'est actif tout de suite pour le direct. S'il manque un score ou le chrono, l'appli le dit et te propose de refaire l'image.
+
+**Une autre salle** enchaîne avec la suivante. Pour refaire une salle, redonne-lui le même nom : elle est remplacée.
+
+**Préparer une salle chez toi, avec une photo de ton téléphone** :
+
+- Tout le tableau dans l'image, ses 4 coins compris.
+- Allumé, et personne devant.
+- « Prête pour le jour du match » s'affiche : sur place, tu n'as plus rien à régler.
+
+**Le jour du match, l'appli se débrouille** :
+
+- **Elle reconnaît la salle** et te l'annonce : « Salle reconnue : Gymnase Jean Moulin ».
+- **La caméra a bougé**, ou n'est pas posée comme la dernière fois ? Elle retrouve le tableau.
+- **Quelqu'un passe devant** ? « Je ne vois pas le tableau » s'affiche en orange. Note le score à la main. Le chrono continue tout seul : arrête-le si la table l'arrête. La lecture reprend dès que le tableau revient.
+- **Au moindre doute, elle ne lit rien** plutôt que de se tromper. Ouverte en plein match, elle regarde le tableau quelques secondes avant de prendre le score.
 
 **Les fautes d'équipe** (basket et futsal) sont souvent éteintes sur le tableau avant le match. Tu n'as rien à faire : l'appli les cherche pendant le jeu, puis te pose une seule question par salle, même si la salle était déjà réglée : « Fautes au tableau : 1 et 4, c'est bien ça ? »
 - **Oui** : elle les suit toute seule, à chaque match dans cette salle.
@@ -79,11 +96,11 @@ Sur la page PC, clique **Régler une salle**.
 **Mode expert** (bouton « Affiner ») : zones à la main, couleur des LED, sensibilité, fusion des points, et **Apprentissage** pour les tableaux qui ne sont pas à segments (écran vidéo, police spéciale).
 
 **Conditions pour une lecture fiable :**
-- Caméra du tableau **sur trépied, sans bouger, sans zoom** une fois calibrée.
+- Caméra du tableau **sur trépied**. Un coup dedans n'est pas grave, mais rien n'est lu pendant que l'appli cherche le tableau.
 - Tableau assez grand dans l'image : idéalement au moins 1/3 de la largeur.
 - Mise au point et exposition fixes, sans exposition auto qui « pompe ».
 
-Quand tu reviens dans la même salle, choisis-la dans **Réglages → Lecture auto du tableau → Salle**. Si la caméra n'est pas exactement au même endroit, recale juste les 4 coins.
+**« Vérifie ses 4 coins sur le PC »** s'affiche ? La salle a été réglée avec une ancienne version et la caméra a bougé depuis, ou sa photo était trop difficile. Refais ses 3 gestes sur place, avec le même nom.
 
 ---
 
@@ -231,7 +248,7 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - **🔒 Verrou** : bloque l'écran contre les fausses manipulations. Maintiens le cadenas pour déverrouiller.
 - L'écran de l'iPhone **ne se met pas en veille** pendant que l'appli est ouverte (sauf iPhone en iOS antérieur à 18.4, en mode appli d'écran d'accueil).
 - **Nouveau match** : bouton **+ Nouveau** en haut de l'écran (un simple **+** pendant le match, pour ne pas le toucher par erreur). Les scores et les fautes repartent à zéro, tes clips sont gardés, et **Annuler** reste proposé quelques secondes.
-- **Lecture auto du tableau** : la ligne du tableau lu n'apparaît que si elle est réglée. Un nombre passe à l'antenne après au moins 3 lectures identiques. S'il surprend (score qui recule, chiffre à moitié caché), l'appli attend d'être sûre. Avec l'écran FIN DU MATCH, le score final reste affiché même si la table remet le tableau à zéro. **Pause** si la caméra est bousculée : tu passes en manuel et tes corrections sont gardées.
+- **Lecture auto du tableau** : la ligne du tableau lu n'apparaît que si elle est réglée. Un nombre passe à l'antenne après au moins 3 lectures identiques. S'il surprend (score qui recule, chiffre à moitié caché), l'appli attend d'être sûre. Avec l'écran FIN DU MATCH, le score final reste affiché même si la table remet le tableau à zéro. La caméra est bousculée ? L'appli retrouve le tableau toute seule. **Pause** pour noter à la main : tes corrections sont gardées.
 - **Chrono** : lu sur le tableau officiel ou à la main. Touche-le pour le régler : `1234` ou `12,34` valent 12:34, pas besoin des deux-points. Il passe au jaune dans la dernière minute, au rouge dans les 10 dernières secondes.
 - **Animations** : elles montrent ce qui vient de se passer (le point qui tombe, la caméra qui part à l'antenne, le clip qui se fabrique) et ne retardent jamais une commande. Tu n'en vois aucune ? Sur l'iPhone : **Réglages → Accessibilité → Mouvement**, « Réduire les animations » doit être désactivé.
 
@@ -332,7 +349,7 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 3. [ ] **Installer dans OBS** cliqué : l'habillage apparaît dans toutes tes scènes.
 4. [ ] L'iPhone ouvre l'appli depuis l'écran d'accueil : aucune pastille d'alerte en haut, l'image du direct s'affiche, les 4 barres de la page PC sont vertes.
 5. [ ] Toucher une caméra sur l'iPhone change bien la scène dans OBS, et toucher un score l'affiche à l'antenne.
-6. [ ] Salle réglée en 3 gestes : l'écran « C'est réglé » affiche les bonnes valeurs.
+6. [ ] Salle réglée en 3 gestes : l'écran « C'est réglé » affiche les bonnes valeurs. Pousse un peu la caméra du tableau : la lecture reprend toute seule.
 7. [ ] Un point marqué sur le tableau officiel apparaît dans l'habillage en moins d'une seconde.
 7 bis. [ ] Au basket ou au futsal : réponds **Oui** à la question sur les fautes, puis vérifie qu'une faute de plus au tableau s'ajoute sur la plaque **Fautes**.
 8. [ ] Le chrono de l'overlay suit le tableau, s'arrête et repart avec lui.
@@ -383,6 +400,8 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 | Les textes sont trop petits | Écarte deux doigts sur l'écran pour agrandir. |
 | « Mot de passe OBS incorrect » | Réglages de l'iPhone → Avancé → réactive « Connexion OBS automatique ». |
 | OBS injoignable | OBS est-il ouvert ? Serveur WebSocket coché ? Port 4455 ? |
+| « Je ne vois pas le tableau » | Quelqu'un est devant, le tableau est éteint, ou la caméra ne le filme plus en entier. Tout revient seul dès qu'il est visible. |
+| « Vérifie ses 4 coins sur le PC » | Page PC → **Régler une salle** : refais les 3 gestes avec le même nom. |
 | Un chiffre est mal lu | Choisis la couleur des chiffres, ajuste la sensibilité, agrandis légèrement la zone. Sinon, utilise le mode Apprentissage. |
 | Le 1 est mal lu | Laisse de la marge à gauche dans la zone : le 1 est souvent décalé à droite de sa case. |
 | « Active le tampon de relecture » | OBS → Paramètres → Sortie → Tampon de relecture → Activer, 30 s. |
@@ -400,6 +419,8 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 
 ```
 src/ocr.js       moteur de lecture (redressement, segments, apprentissage, recherche des nombres et des fautes)
+src/reperage.js  retrouver le tableau dans l'image de la caméra, d'après la photo de son réglage
+src/salles.js    les salles : suivre le tableau, reconnaître une autre salle, ne rien lire tant qu'on n'est pas sûr
 src/suivi.js     quand croire ce qui est lu : panier, correction, chiffre caché, remise à zéro, nouveau match
 src/obs.js       client OBS WebSocket v5
 src/acces.js     qui peut piloter : appareils acceptés, demandes, codes

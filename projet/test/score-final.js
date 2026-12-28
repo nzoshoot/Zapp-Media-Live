@@ -5,7 +5,7 @@ const results = [], check = (n, ok, d = '') => { results.push(!!ok); console.log
   const s = await salle(8903, 4543), { cmd, montre, attend, tient, score } = s, suite = (t) => (t ? `en ${t.toFixed(1)} s` : 'jamais');
   await s.regle('a'); montre({ home: '66', away: '73', period: '4', clock: '0:40' }); await cmd('newMatch', { sport: 'basket', profileId: 'a' });
   await cmd('config', { patch: { ocr: { source: 'Cam Tableau', enabled: true, fps: 4 } } });
-  let t = await attend(() => score() === '66-73' && s.S.match.period === 4, 6000); check('Appli lancée en plein match : score et période repris', t, `${suite(t)}, ${score()}`);
+  let t = await attend(() => score() === '66-73' && s.S.match.period === 4, 12000); check('Appli lancée en plein match : elle regarde le tableau cinq secondes, puis reprend score et période', t >= 4.5, `${suite(t)}, ${score()}`);
   montre({ home: '6' }); check('Une dizaine cachée quelques secondes : le score ne bouge pas', await tient(() => score() === '66-73', 5000), score()); montre({ home: '66', clock: '0:00' }); await sleep(800);
   await cmd('score', { side: 'home', value: 67 }); await cmd('overlay', { mode: 'hidden' }); await cmd('undo'); await sleep(300); check('Score corrigé à la main, puis « Annuler » sur autre chose : la correction tient', await tient(() => score() === '67-73', 3000), score()); await cmd('undo'); await sleep(300);
 

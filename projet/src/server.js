@@ -11,6 +11,7 @@ const { ensureCerts } = require('./certs');
 const QRCode = require('qrcode');
 const OBS = require('./obs');
 const ocr = require('./ocr');
+const { Salles } = require('./salles');
 const { Tableau } = require('./suivi');
 const { SPORTS, periodLabel, periodName } = require('./sports');
 const { sendZip } = require('./zip');
@@ -261,6 +262,7 @@ const ocrState = { status: 'arrêté', last: {}, lastAt: 0, ms: 0, error: '' };
 const foulAt = (p = match.period) => Math.min(p, (SPORTS[match.sport] || SPORTS.basket).periods) - 1, foulsOf = (side, p) => (match[side].fouls || [])[foulAt(p)] || 0;
 // auto : elles sont lues sur le tableau, sauf si tu as dit non pour cette salle
 const hall = () => profiles.find((p) => p.id === config.ocr.profileId);
+const salles = new Salles({ dossier: path.join(DATA, 'photos-salles'), liste: () => profiles, choisie: hall, garde: () => changed('profiles'), choisit: (p) => { config.ocr.profileId = p.id; ocrState.reconnue = { name: p.name, at: Date.now() }; resetStabilizers(); changed('config'); } });
 function publicFouls() { const max = (SPORTS[match.sport] || {}).fouls; return max ? { max, home: foulsOf('home'), away: foulsOf('away'), auto: config.foulsAuto && !(hall() || {}).noFouls } : null; }
 const setFouls = (side, n) => { const l = [...(match[side].fouls || [])]; l[foulAt()] = n; match[side].fouls = l; };
 const foulAsked = (cmd) => (publicFouls() ? Math.max(0, Math.min(99, Math.round(cmd.value !== undefined ? Number(cmd.value) : foulsOf(cmd.side) + Number(cmd.delta || 0)))) : NaN);
@@ -273,7 +275,7 @@ function publicState() {
     interview: interviews.live, people: interviews.people,
     match, fouls: publicFouls(),
     teams, palette: PALETTE, sponsors,
-    profiles: profiles.map((p) => ({ id: p.id, name: p.name })),
+    profiles: profiles.map((p) => ({ id: p.id, name: p.name, ...(p.repere && { photo: { at: p.repere.at, chargee: !!p.repere.chargee, aveugle: !!p.repere.aveugle } }) })), // photo : celle de son réglage
     config: { ...rest, replay: effectiveReplay(), replayCustom: !!config.replayBySport[match.sport], obs: { host: o.host, port: o.port, hasPassword: !!o.password, manual: !!o.manual, auto: obsAuto } },
     devices: { phones: [...clients].filter((c) => c.role === 'app').length }, acces: acces.etat(new Set([...clients].map((c) => c.appareil))),
     canUndo: undoStack.length > 0,
@@ -625,13 +627,16 @@ async function handle(cmd) {
     case 'profileSave': {
       const p = cmd.profile; if (!p) return;
       p.id = p.id || uid(); p.name = String(p.name || 'Nouvelle salle').slice(0, 50);
-      const i = profiles.findIndex((x) => x.id === p.id);
+      const i = profiles.findIndex((x) => x.id === p.id), avant = profiles[i];
       if (i >= 0) profiles[i] = p; else profiles.push(p);
       if (!config.ocr.profileId) config.ocr.profileId = p.id;
-      resetStabilizers(); changed('config');
+      resetStabilizers(); changed('config'); photoSalle(p, avant);
       return changed('profiles');
     }
-    case 'profileDelete': profiles = profiles.filter((x) => x.id !== cmd.id); return changed('profiles');
+    case 'profileDelete':
+      profiles = profiles.filter((x) => x.id !== cmd.id); salles.supprime(cmd.id);
+      if (config.ocr.profileId === cmd.id) { config.ocr.profileId = ''; resetStabilizers(); changed('config'); }
+      return changed('profiles');
     case 'refreshObs': return refreshObs();
     case 'continueMatch': match.resumedAt = Date.now(); if (!match.startedAt) match.startedAt = match.resumedAt; return changed('match'); // match de plus de 4 h repris : on ne repropose pas « Nouveau match »
     case 'replay': return playback.replay(!!cmd.slow);
@@ -898,12 +903,22 @@ const tableau = new Tableau(); // quand une lecture mérite-t-elle de passer à 
 let lastClockRead = null; // { seconds, at, changedAt }
 let foulSeen = null, foulSearch = 0; // fautes trouvées sur le tableau { pair : leurs cadres, n : trouvées n fois, vu : dernière lecture, fois : lue autant de fois } ; dernière recherche
 let ocrTimer = null, ocrBusy = false;
-function resetStabilizers() { tableau.oublie(); lastClockRead = null; foulSeen = ocrState.fautes = null; }
+function resetStabilizers() { tableau.oublie(); lastClockRead = null; foulSeen = ocrState.fautes = null; salles.oublie(); }
 // Nouveau match dans la même salle : le tableau montre peut-être encore l'ancien
 function newOnBoard() { tableau.nouveauMatch(Date.now()); lastClockRead = null; }
 
-async function grabImage() {
-  if (config.ocr.useTestImage) {
+// Une salle vient d'être réglée : garder l'image sur laquelle ses coins ont été posés. Pas d'image (OBS fermé) : la photo se fera toute seule, pendant le match.
+let imageReglage = null; // la dernière image montrée dans l'assistant { buf, coins, chargee : une photo, pas la caméra }
+async function photoSalle(p, avant) {
+  try {
+    const i = salles.gardee(p, avant) || (imageReglage && JSON.stringify(imageReglage.coins) === JSON.stringify(p.corners) ? imageReglage : { chargee: config.ocr.useTestImage, buf: await grabImage() });
+    if (profiles.includes(p)) { salles.regle(p, i); changed('profiles'); }
+  } catch (e) { delete p.repere; }
+}
+
+// camera : l'image du direct, même si l'assistant travaille sur une photo chargée
+async function grabImage(camera) {
+  if (config.ocr.useTestImage && !camera) {
     const f = path.join(DATA, 'image-test.jpg');
     if (!fs.existsSync(f)) throw new Error('Aucune image de test chargée');
     return fs.readFileSync(f);
@@ -962,18 +977,18 @@ async function ocrTick() {
   if (ocrBusy) return; ocrBusy = true;
   const t0 = Date.now();
   try {
-    const profile = hall();
-    if (!profile) throw new Error('Aucune salle calibrée sélectionnée');
-    const buf = await grabImage();
-    const img = ocr.decodeJpeg(buf);
+    if (!hall() && !profiles.some((p) => p.repere)) throw new Error('Aucune salle calibrée sélectionnée');
+    const buf = await grabImage(true), img = ocr.decodeJpeg(buf), profile = await salles.regarde(buf, img, Date.now());
+    const etat = () => { const dit = salles.dit(Date.now(), (match.clock.running || match.home.score + match.away.score > 0) && `Score${(SPORTS[match.sport] || {}).direction === 'none' ? '' : ' et chrono'} à la main`); ocrState.status = match.ocrPaused ? 'en pause' : dit ? 'cherche' : 'actif'; ocrState.error = dit; };
+    if (!profile) { ocrState.last = {}; etat(); return broadcastSoon(); } // le tableau n'est plus là : ne rien lire à côté, le chrono continue tout seul
     const foulsOn = !!publicFouls() && config.foulsAuto, zones = profile.zones.filter((z) => foulsOn || !ocr.isFoul(z));
-    const { board, results } = ocr.readBoard(img, { ...profile, zones });
+    const { board, results } = ocr.readBoard(img, { ...profile, zones }); if (!salles.lit(profile, buf, img, board, results, Date.now())) { ocrState.last = {}; etat(); return broadcastSoon(); }
     const now = Date.now(), before = scores(), ran = match.clock.running, last = {}, lu = {}; let dirty = false;
     for (const z of zones) {
       const r = results[z.id]; if (!r) continue; lu[z.field] = r;
       last[z.field] = r.off ? '0' : r.ok ? (z.field === 'clock' && r.value ? fmtClock(r.value) : r.text) : (r.text || '—');
     }
-    const live = !match.ocrPaused, neuf = tableau.lu(lu, now, { home: before.home, away: before.away, period: match.period, joue: ran, fini: match.fini, pause: !live, fautes: (p) => foulsOn && { slot: foulAt(p), home: foulsOf('home', p), away: foulsOf('away', p) } });
+    const live = !match.ocrPaused, neuf = tableau.lu(lu, now, { home: before.home, away: before.away, period: match.period, sec: clockNow(), joue: ran, fini: match.fini, pause: !live, fautes: (p) => foulsOn && { slot: foulAt(p), home: foulsOf('home', p), away: foulsOf('away', p) } });
     if (live) {
       if (neuf.clock && applyClock(neuf.clock.seconds, neuf.clock.format)) dirty = true;
       for (const f of ['home', 'away', 'period']) {
@@ -990,7 +1005,7 @@ async function ocrTick() {
     if (z && match.home.score >= z.home && match.away.score >= z.away) match.avantZero = null; // la table a retapé le score
     if (match.fini && match.clock.running && !ran && !finalScreen()) match.fini = 0; // le chrono du tableau repart : un autre match
     ocrState.last = last; ocrState.lastAt = Date.now(); ocrState.ms = Date.now() - t0;
-    ocrState.status = match.ocrPaused ? 'en pause' : 'actif'; ocrState.error = '';
+    etat();
     if (match.home.score > before.home || match.away.score > before.away) moments.point(before);
     if (dirty) changed('match'); else broadcastSoon();
   } catch (e) {
@@ -1136,9 +1151,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && p === '/api/ocr/analyze') {
       const body = await readBody(req);
-      const profile = body.profile;
-      const img = ocr.decodeJpeg(await grabImage());
-      const { board, results } = ocr.readBoard(img, profile);
+      const profile = body.profile, buf = await grabImage(), img = ocr.decodeJpeg(buf); imageReglage = { buf, coins: profile.corners, chargee: config.ocr.useTestImage }; const salle = profiles.find((p) => p.id === profile.id);
+      const { board, results } = ocr.readBoard(img, { ...profile, zones: Salles.connues(profile.zones, Salles.meme(profile, salle) && salle) }); // un coin déplacé : la place de ses chiffres a changé
       const out = {};
       for (const [id, r] of Object.entries(results)) {
         if (r.error) { out[id] = { error: r.error }; continue; }
@@ -1153,7 +1167,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && p === '/api/ocr/autodetect') {
       const body = await readBody(req);
-      const img = ocr.decodeJpeg(await grabImage());
+      const buf = await grabImage(), img = ocr.decodeJpeg(buf); imageReglage = { buf, coins: body.corners, chargee: config.ocr.useTestImage };
       const board = ocr.warp(img, body.corners);
       return json(res, 200, { found: ocr.autoDetect(board, { fouls: !!publicFouls() }), board: 'data:image/jpeg;base64,' + Buffer.from(ocr.encodeJpeg(board, 85)).toString('base64') });
     }

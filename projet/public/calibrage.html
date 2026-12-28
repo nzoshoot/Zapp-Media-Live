@@ -21,7 +21,7 @@
   .cadre.vide::after { content: 'Choisis la caméra du tableau, ou charge une photo'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 21px; text-align: center; text-wrap: balance; color: var(--mute); font-size: 21px; pointer-events: none; } .wrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 21px; } .wrow.haut { margin: 0 0 21px; }
   .found { display: grid; grid-template-columns: repeat(auto-fill, minmax(233px, 1fr)); gap: 13px; margin-top: 21px; } .fd { border-radius: var(--rb); background: var(--s2); padding: 21px; transition: opacity .233s; } .fd .v { font: 800 55px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .fd .q { color: var(--mute); font-size: 13px; margin: 3px 0 13px; } .fd .ch { display: flex; flex-wrap: wrap; gap: 5px; } .fd .ch button { padding: 0 13px; border-radius: var(--ri); font-size: 13px; background: var(--s3); } .fd .ch button.on { background: var(--fc); color: var(--navy); } .fd.ign { opacity: .854; } .fd.ign .v { font-size: 34px; }
   /* rangé comme sur le tableau : les équipes de chaque côté, le temps au milieu */
-  .live4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 21px; } .live4 div { border-radius: var(--rb); background: var(--s2); padding: 21px 13px; text-align: center; } .live4 b { display: block; font: 800 89px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .live4 small { color: var(--mute); font-size: 17px; font-weight: 600; }
+  .live4 .trou { background: none; box-shadow: inset 0 0 0 2px var(--yellow); --fc: var(--yellow); } .live4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 21px; } .live4 div { border-radius: var(--rb); background: var(--s2); padding: 21px 13px; text-align: center; } .live4 b { display: block; font: 800 89px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .live4 small { color: var(--mute); font-size: 17px; font-weight: 600; }
   body.wizmode #prof, body.wizmode #pname, body.wizmode #bSave, body.wizmode #bUse, body.wizmode #bDel, body.wizmode #bWiz { display: none; }
   /* Mode expert */
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; padding: 13px 34px 89px; } .panel { background: var(--s1); border-radius: var(--r); padding: 34px; min-width: 0; } .panel h2 { display: flex; align-items: center; gap: 13px; font-size: 21px; margin-bottom: 13px; } .panel h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--ri); background: var(--accent); }
@@ -51,7 +51,7 @@
   <div class="wsteps"><div id="ws1"><span>1 · Photo du tableau</span></div><div id="ws2"><span>2 · Ses 4 coins</span></div><div id="ws3"><span>3 · Vérifier</span></div></div>
   <div class="wcard" id="w1">
     <h2>Montre-moi le tableau</h2>
-    <p class="lead">Choisis la caméra qui filme le tableau officiel dans OBS. Pas encore sur place ? Charge une photo du tableau pour t’entraîner.</p>
+    <p class="lead">Choisis la caméra qui filme le tableau officiel dans OBS. Pas encore sur place ? Charge une photo du tableau : la salle sera déjà prête.</p>
     <div class="wrow haut"><select id="wSrc" style="flex:1;min-width:233px;max-width:377px" aria-label="Caméra du tableau"></select><label class="btn">Charger une photo<input type="file" id="wPhoto" accept="image/*"></label><button id="wGrab">Actualiser</button></div>
     <div class="cadre vide"><canvas id="cvW1" width="1050" height="590"></canvas></div>
     <div class="wrow"><button class="link2" id="wExpert">Mode expert (zones à la main)</button><span class="sp"></span><button class="go" id="wNext1">Le tableau est visible</button></div>
@@ -67,13 +67,13 @@
     <p class="lead" id="w3l">Vérifie juste à quoi correspond chacun. J’ai déjà deviné pour toi.</p>
     <canvas id="cvW3" width="1050" height="590"></canvas>
     <div class="found" id="found"></div>
-    <div class="wrow"><input type="text" id="wName" placeholder="Nom de la salle (ex. Gymnase Jean Moulin)" style="flex:1;min-width:233px;height:55px"><button id="wBack3" style="height:55px">Refaire les coins</button><button class="go" id="wSave">Enregistrer la salle</button></div>
+    <div class="wrow"><datalist id="salles"></datalist><input type="text" id="wName" list="salles" placeholder="Nom de la salle (ex. Gymnase Jean Moulin)" style="flex:1;min-width:233px;height:55px"><button id="wBack3" style="height:55px">Refaire les coins</button><button class="go" id="wSave">Enregistrer la salle</button></div>
   </div>
   <div class="wcard" id="w4" style="display:none">
-    <h2>C’est réglé</h2>
-    <p class="lead">Zapp Media Live lit maintenant le tableau tout seul. Voici ce qu’il voit en ce moment :</p>
+    <h2 id="w4t">C’est réglé</h2>
+    <p class="lead" id="w4l"></p>
     <div class="live4" id="live4"></div>
-    <div class="wrow"><button id="wFine">Affiner (mode expert)</button><span class="sp"></span><button class="go" id="wDone">Terminé</button></div>
+    <div class="wrow"><button id="wFine">Affiner (mode expert)</button><span class="sp"></span><button id="wAutre">Une autre salle</button><button class="go" id="wDone">Terminé</button></div>
   </div>
 </div>
 <main class="off" id="expert">
@@ -81,10 +81,10 @@
     <h2><span class="n">1</span>Image du tableau</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px">
       <select id="src" style="flex:1;min-width:144px"></select>
-      <label class="btn">Photo de test<input type="file" id="photo" accept="image/*"></label>
+      <label class="btn">Charger une photo<input type="file" id="photo" accept="image/*"></label>
       <button id="bGrab">Capturer</button>
     </div>
-    <p class="hint">Choisis la caméra qui filme le tableau (source OBS). Sans OBS, charge une photo pour t’entraîner. Ensuite <b>fais glisser les 4 points bleus sur les 4 coins du tableau</b>.</p>
+    <p class="hint">Choisis la caméra qui filme le tableau (source OBS), ou charge une photo. Ensuite <b>fais glisser les 4 points bleus sur les 4 coins du tableau</b>.</p>
     <div class="cadre vide"><canvas id="cvSrc" width="960" height="540"></canvas></div>
   </div>
   <div class="panel">
@@ -110,7 +110,7 @@ const FAUTES = ['homeFouls', 'awayFouls'], dit = (z, r) => (r.off ? '0' : r.ok ?
 const COLORS = [['', 'Toutes couleurs'], ['0', 'Rouge'], ['30', 'Orange'], ['55', 'Jaune'], ['120', 'Vert'], ['210', 'Bleu'], ['white', 'Blanc']];
 let S = null;
 let profile = newProfile();
-let selected = null, srcImg = null, boardImg = null, lastResults = {};
+let selected = null, srcImg = null, boardImg = null, lastResults = {}, touches = false; // touches : ses coins ont bougé depuis l'enregistrement
 
 function newProfile() { return { id: '', name: '', corners: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]], zones: [] }; }
 function msg(t, err) { const m = $('msg'); m.textContent = t; m.classList.toggle('err', !!err); m.classList.add('on'); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove('on'), err ? 5000 : 2800); }
@@ -126,18 +126,19 @@ $('prof').onchange = async (e) => {
   if (!e.silent) showExpert(true);
   if (!e.target.value) { profile = newProfile(); }
   else { const r = await fetch('/api/profile?id=' + e.target.value); profile = await r.json(); }
-  $('pname').value = profile.name; selected = null; lastResults = {}; renderZones(); drawSrc(); if (!$('expert').classList.contains('off')) analyze();
+  touches = false; $('pname').value = profile.name; selected = null; lastResults = {}; renderZones(); drawSrc(); if (!$('expert').classList.contains('off')) analyze();
 };
 $('pname').oninput = (e) => { profile.name = e.target.value; };
 function saveProfile(use) {
   if (!profile.name.trim()) { $('pname').focus(); return msg('Donne un nom à la salle', true); }
   if (!profile.id) profile.id = zid() + zid();
-  TABLO.cmd('profileSave', { profile: stripProfile() });
+  TABLO.cmd('profileSave', { profile: stripProfile() }); touches = false;
   if (use) TABLO.cmd('config', { patch: { ocr: { profileId: profile.id, enabled: true } } });
   msg(use ? 'Salle enregistrée : le score est lu tout seul pendant le direct' : 'Salle enregistrée');
 }
-function stripProfile() {
-  return { id: profile.id, name: profile.name, noFouls: profile.noFouls, corners: profile.corners, zones: profile.zones.map((z) => ({ ...z, kind: z.field === 'clock' ? 'clock' : 'score' })) };
+const photo = () => (S.profiles.find((p) => p.id === profile.id) || {}).photo; // celle de son réglage, gardée par le serveur
+function stripProfile() { // mêmes coins : la salle garde sa photo, même si on change son nom
+  return { id: profile.id, name: profile.name, noFouls: profile.noFouls, repere: touches ? undefined : photo(), corners: profile.corners, zones: profile.zones.map((z) => ({ ...z, kind: z.field === 'clock' ? 'clock' : 'score' })) };
 }
 $('bSave').onclick = () => saveProfile(false);
 $('bUse').onclick = () => saveProfile(true);
@@ -147,7 +148,7 @@ $('bDel').onclick = () => { if (profile.id && confirm('Supprimer cette salle ?')
 function renderSources() {
   const list = S.obs.sources || [];
   const cur = S.config.ocr.useTestImage ? '__photo' : S.config.ocr.source;
-  const opts = (S.obs.connected ? '' : '<option value="">OBS non connecté</option>') + '<option value="__photo">Photo de test</option>' + list.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  const opts = (S.obs.connected ? '' : '<option value="">OBS non connecté</option>') + '<option value="__photo">Photo chargée</option>' + list.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   if ($('src').dataset.k !== opts) { $('src').innerHTML = opts; $('src').dataset.k = opts; }
   $('src').value = cur || '';
 }
@@ -168,7 +169,7 @@ $('photo').onchange = async () => {
 async function grab(quiet) {
   if (quiet && !S.config.ocr.source && !S.config.ocr.useTestImage) return;
   const img = new Image();
-  img.onload = () => { srcImg = img; const c = $('cvSrc'); c.height = Math.round(c.width * img.height / img.width); drawSrc(); if (typeof drawW === 'function') drawW(); if (!$('expert').classList.contains('off')) analyze(); };
+  img.onload = () => { srcImg = img; W.vide = false; const c = $('cvSrc'); c.height = Math.round(c.width * img.height / img.width); drawSrc(); if (typeof drawW === 'function') drawW(); if (!$('expert').classList.contains('off')) analyze(); };
   img.onerror = async () => { if (quiet) return; const r = await fetch('/api/ocr/source.jpg'); let t = 'Image indisponible'; try { t = (await r.json()).error; } catch (e) { /* rien */ } msg(t, true); };
   img.src = '/api/ocr/source.jpg?t=' + Date.now();
 }
@@ -199,7 +200,7 @@ cvS.addEventListener('pointerdown', (e) => {
     // clic loin d'un point : on déplace le coin le plus proche
     let md = 9; profile.corners.forEach(([cx, cy], i) => { const d = Math.hypot(cx - x, cy - y); if (d < md) { md = d; best = i; } });
   }
-  dragCorner = best; profile.corners[best] = [x, y]; drawSrc(); cvS.setPointerCapture(e.pointerId);
+  dragCorner = best; touches = true; profile.corners[best] = [x, y]; drawSrc(); cvS.setPointerCapture(e.pointerId);
 });
 cvS.addEventListener('pointermove', (e) => { if (dragCorner < 0) return; const [x, y] = evPos(cvS, e); profile.corners[dragCorner] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; drawSrc(); });
 cvS.addEventListener('pointerup', () => { if (dragCorner >= 0) { dragCorner = -1; analyze(); } });
@@ -368,13 +369,14 @@ TABLO.onState((s) => {
   if (first) {
     const cur = s.profiles.find((p) => p.id === s.config.ocr.profileId);
     if (cur) { $('prof').value = cur.id; $('prof').onchange({ target: { value: cur.id }, silent: true }); }
-    grab(true);
+    const camera = s.config.ocr.useTestImage && s.obs.connected && s.config.ocr.source; if (camera) TABLO.cmd('config', { patch: { ocr: { useTestImage: false } } }); // sur place : la photo chargée chez soi a fait son travail
+    setTimeout(() => grab(true), camera ? 300 : 0);
   }
 });
 renderZones(); drawSrc(); drawBoard();
 
 // ================= Assistant en 3 gestes =================
-const W = { step: 1, corners: [], found: [], board: null };
+const W = { step: 1, corners: [], found: [], board: null }; // vide : en attente d'une nouvelle photo ; refaire : la salle dont on reprend la photo ; avant : sa photo d'avant
 const ROLE = { home: ['Domicile', '#FF5A6E'], away: ['Extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période', '#2BD97C'], homeFouls: ['Fautes dom.', '#FFD43B'], awayFouls: ['Fautes ext.', '#FFD43B'], none: ['Ignorer', '#8C9BBE'] };
 function showExpert(on) { document.body.classList.toggle('wizmode', !on); $('expert').classList.toggle('off', !on); $('wiz').classList.toggle('off', on); }
 function wStep(n) {
@@ -430,7 +432,7 @@ $('cvW2').addEventListener('pointerup', () => { if (wDrag >= 0) { wDrag = -1; W.
 
 function wSources() {
   const list = (S.obs.sources || []).filter((n) => !/^(ZAPP LIVE · |TABLO )/.test(n));
-  const cur = S.config.ocr.useTestImage ? '__photo' : S.config.ocr.source;
+  const cur = W.vide ? '' : S.config.ocr.useTestImage ? '__photo' : S.config.ocr.source;
   const opts = (S.obs.connected ? '<option value="">— Choisir la caméra du tableau —</option>' : '<option value="">OBS pas connecté</option>') + list.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + '<option value="__photo">Photo chargée</option>';
   if ($('wSrc').dataset.k !== opts) { $('wSrc').innerHTML = opts; $('wSrc').dataset.k = opts; }
   if (document.activeElement !== $('wSrc')) $('wSrc').value = cur || '';
@@ -451,13 +453,17 @@ $('wNext2').onclick = async () => {
   } catch (e) { msg(e.message, true); }
   $('wNext2').textContent = 'Trouver les nombres';
 };
+// Ce qu'il faut pour suivre un match : les deux scores, et le chrono si ce sport en a un
+const attendus = () => ['home', 'away', ...((S.sports[S.match.sport] || {}).direction === 'none' ? [] : ['clock'])], manque = (vus) => attendus().filter((f) => !vus.includes(f)).map((f) => ROLE[f][0]);
+const suite = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' : '') + l[l.length - 1];
 function fmtFound(f) { if (f.role === 'clock' && f.text.length >= 3) return f.text.slice(0, -2) + ':' + f.text.slice(-2); return f.text; }
 function renderFound() {
-  const n = W.found.length, vues = W.found.some((f) => FAUTES.includes(f.guess));
+  const n = W.found.length, vues = W.found.some((f) => FAUTES.includes(f.guess)), il = manque(W.found.map((f) => f.role));
   $('w3t').textContent = n ? `J’ai trouvé ${n} nombre${n > 1 ? 's' : ''}` : 'Je n’ai trouvé aucun nombre';
-  $('w3l').textContent = n ? 'Vérifie juste à quoi correspond chacun : j’ai déjà deviné pour toi.' + (S.fouls && !vues ? ' Les fautes d’équipe sont éteintes ? Je les chercherai pendant le match.' : '') : 'Vérifie que le tableau est allumé et bien cadré, ou trace les zones à la main en mode expert.';
+  if (n && il.length) $('w3l').innerHTML = `<b>Il me manque : ${suite(il)}.</b> Regarde dans la liste. Rien ? Refais l’image : tableau bien éclairé, personne devant.`;
+  else $('w3l').textContent = n ? 'Vérifie juste à quoi correspond chacun : j’ai déjà deviné pour toi.' + (S.fouls && !vues ? ' Les fautes d’équipe sont éteintes ? Je les chercherai pendant le match.' : '') : 'Vérifie que le tableau est allumé et bien cadré, ou trace les zones à la main en mode expert.';
   $('found').innerHTML = W.found.map((f, i) => `<div class="fd ${f.role === 'none' ? 'ign' : ''}" style="--fc:${ROLE[f.role][1]}"><div class="v">${esc(fmtFound(f))}</div><div class="q">Nombre ${i + 1} : c’est quoi ?</div><div class="ch">${Object.entries(ROLE).filter(([k]) => !FAUTES.includes(k) || f.role === k || ((S.fouls || vues) && f.text.length === 1)).map(([k, v]) => `<button data-i="${i}" data-r="${k}" class="${f.role === k ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>`).join('');
-  drawW();
+  $('salles').innerHTML = S.profiles.map((p) => `<option value="${esc(p.name)}">`).join(''); $('wName').oninput(); drawW();
 }
 $('found').addEventListener('click', (e) => {
   const b = e.target.closest('[data-r]'); if (!b) return;
@@ -466,15 +472,31 @@ $('found').addEventListener('click', (e) => {
   f.role = r; renderFound();
 });
 $('wBack3').onclick = () => wStep(2);
+// Le nom d'une salle déjà réglée : c'est elle qu'on refait, pas une de plus
+const deja = () => { const n = $('wName').value.trim().toLowerCase(); return S.profiles.find((p) => p.name.trim().toLowerCase() === n); };
+$('wName').oninput = () => { const d = deja(); $('wSave').textContent = d && d.id !== W.refaire ? 'Remplacer la salle' : 'Enregistrer la salle'; };
 $('wSave').onclick = () => {
-  const name = $('wName').value.trim(); if (!name) { $('wName').focus(); return msg('Donne un nom à la salle', true); }
+  const d = deja(), name = d ? d.name : $('wName').value.trim(); if (!name) { $('wName').focus(); return msg('Donne un nom à la salle', true); }
   const zones = W.found.filter((f) => f.role !== 'none').map((f) => ({ id: zid(), field: f.role, ...f.zone, samples: [] }));
   if (!zones.length) return msg('Choisis au moins un nombre', true);
-  profile = { id: zid() + zid(), name, corners: W.corners, zones, noFouls: W.found.some((f) => FAUTES.includes(f.guess) && f.role === 'none') || undefined }; // fautes ignorées ici : ne pas les redemander pendant le match
-  TABLO.cmd('profileSave', { profile: stripProfile() });
+  profile = { id: d ? d.id : W.refaire || zid() + zid(), name, corners: W.corners, zones, noFouls: W.found.some((f) => FAUTES.includes(f.guess) && f.role === 'none') || undefined }; // fautes ignorées ici : ne pas les redemander pendant le match
+  W.avant = (photo() || {}).at; W.fin = Date.now() + 10000; W.lus = null; W.refaire = null; touches = true; TABLO.cmd('profileSave', { profile: stripProfile() }); touches = false;
   TABLO.cmd('config', { patch: { ocr: { profileId: profile.id, enabled: true } } });
-  $('pname').value = name; renderZones(); drawSrc(); wStep(4); liveRead();
+  $('pname').value = name; $('live4').innerHTML = ''; renderZones(); drawSrc(); wStep(4); bilan(); liveRead();
 };
+// Ce que vaut la salle, dès que le serveur a gardé sa photo : prise par la caméra ou chargée chez soi, tout y est-il lu, et saura-t-on y reconnaître son tableau ?
+function bilan() {
+  const p = photo(), sue = p && p.at !== W.avant, maison = sue ? p.chargee : S.config.ocr.useTestImage, attend = maison && !(sue && W.lus) && Date.now() < W.fin, aveugle = sue ? p.aveugle : maison;
+  const il = manque(maison ? W.lus || [] : profile.zones.map((z) => z.field)), trou = il.length > 1 ? `Il manque ${il.length} nombres` : 'Il manque un nombre';
+  const [titre, texte, refaire] = attend ? ['Je garde cette photo…', 'Je regarde si je saurai reconnaître ce tableau.']
+    : maison && aveugle ? ['Photo difficile', 'Avec la caméra, je ne reconnaîtrais pas ce tableau. Reprends-le en photo d’un peu plus loin, bien éclairé ; ou bien, sur place, remets ses 4 coins.', 'Une autre photo']
+    : maison && il.length ? [trou, `Sur ta photo, je ne lis pas : ${suite(il)}. Reprends le tableau en photo, bien éclairé et sans personne devant.`, 'Une autre photo']
+    : maison ? ['Prête pour le jour du match', 'Sur place, la caméra retrouvera ce tableau toute seule. Voici ce que je lis sur ta photo :']
+    : il.length ? [trou, `Je ne pourrai pas suivre : ${suite(il)}. Refais l’image quand tout le tableau est visible. Voici ce que je vois en ce moment :`, 'Refaire l’image']
+    : ['C’est réglé', `Zapp Media Live lit maintenant le tableau tout seul. ${aveugle ? 'Garde la caméra bien fixe : si elle bouge, il ne saura pas retrouver ce tableau. ' : ''}Voici ce qu’il voit en ce moment :`];
+  $('w4t').textContent = titre; $('w4l').textContent = texte; $('wAutre').textContent = refaire || 'Une autre salle'; W.dur = !!refaire;
+  $('wAutre').className = refaire ? 'go' : ''; $('wDone').className = refaire ? '' : 'go'; $('wAutre').style.order = refaire ? 1 : 0; // à refaire : c'est ce bouton-là qui passe devant
+}
 let liveT = null;
 async function liveRead() {
   clearTimeout(liveT); if (W.step !== 4) return;
@@ -482,15 +504,18 @@ async function liveRead() {
     const r = await fetch('/api/ocr/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: stripProfile() }) });
     const j = await r.json();
     $('live4').innerHTML = ['home', 'clock', 'away', 'homeFouls', 'period', 'awayFouls'].flatMap((f, i) => profile.zones.filter((z) => z.field === f).map((z) => [z, i % 3 + 1])).map(([z, col]) => { const res = j.results[z.id] || {}; return `<div style="--fc:${ROLE[z.field][1]};grid-column:${col}"><b>${esc((res.ok || res.off) ? dit(z, res) : '…')}</b><small>${ROLE[z.field][0]}</small></div>`; }).join('');
+    for (const [f, col] of [['home', 1], ['clock', 2], ['away', 3]]) if (attendus().includes(f) && !profile.zones.some((z) => z.field === f)) $('live4').insertAdjacentHTML('beforeend', `<div class="trou" style="grid-area:1/${col}"><b>?</b><small>${ROLE[f][0]}</small></div>`);
+    W.lus = profile.zones.filter((z) => (j.results[z.id] || {}).ok).map((z) => z.field);
   } catch (e) { /* on réessaie */ }
-  liveT = setTimeout(liveRead, 1500);
+  bilan(); liveT = setTimeout(liveRead, 1500);
 }
 $('wFine').onclick = () => { clearTimeout(liveT); showExpert(true); renderProfiles(); analyze(); };
 $('wDone').onclick = () => { clearTimeout(liveT); location.href = '/pc'; };
 $('wExpert').onclick = () => { showExpert(true); analyze(true); };
-$('bWiz').onclick = () => { profile = newProfile(); $('pname').value = ''; showExpert(false); wStep(1); grab(true); };
+$('bWiz').onclick = () => { profile = newProfile(); touches = false; W.refaire = null; $('pname').value = $('wName').value = ''; showExpert(false); W.vide = S.config.ocr.useTestImage; if (W.vide) srcImg = null; wSources(); wStep(1); if (!W.vide) grab(true); }; // une salle après l'autre : on attend sa photo à elle
+$('wAutre').onclick = () => { clearTimeout(liveT); const { id, name } = profile, meme = W.dur; $('bWiz').onclick(); if (meme) { W.refaire = id; $('wName').value = name; } };
 setInterval(() => { if (!$('wiz').classList.contains('off') && W.step <= 2) drawW(); }, 700);
-TABLO.onState(() => wSources());
+TABLO.onState(() => { wSources(); if (W.step === 4) bilan(); });
 showExpert(false); wStep(1);
 </script>
 </body>

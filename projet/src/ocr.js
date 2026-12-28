@@ -127,16 +127,32 @@ function litMask(img, zone, fixe) {
   for (let i = 0, p = 0; i < n; i++, p += 4) v[i] = Math.max(d[p], d[p + 1], d[p + 2]);
   const sens = zone.sensitivity === undefined ? 50 : Number(zone.sensitivity);
   // sens 50 -> seuil Otsu ; 100 -> seuil * 0.55 ; 0 -> seuil * 1.45
-  const thr = fixe || Math.max(otsu(v) * (1 + (50 - sens) / 110), zone.minBrightness !== undefined ? zone.minBrightness : 70);
+  const jour = zone.lumiere || 1, thr = fixe || Math.max(otsu(v) * (1 + (50 - sens) / 110), zone.minBrightness !== undefined ? zone.minBrightness * jour : 70);
+  let pale = false; const vif = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     if (v[i] < thr) continue; // la teinte ne se calcule que pour les points assez clairs
     if (hue === null) { mask[i] = 1; continue; }
     const c = rgbToHue(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
     let dh = Math.abs(c.h - hue); if (dh > 180) dh = 360 - dh;
     // Les LED très lumineuses saturent vers le blanc : on tolère une faible saturation si très brillant.
-    if ((dh < 45 && c.s > 0.25) || (c.v > 235 && c.s > 0.08 && dh < 70)) mask[i] = 1;
+    if (dh < 45 && c.s > 0.25) mask[i] = vif[i] = 1; else if (c.v > 235 * Math.min(1, jour) && c.s > 0.08 && dh < 70) { mask[i] = 1; pale = true; }
   }
+  if (pale) sansPeinture(mask, vif, img.w, img.h);
   return { mask, thr, threshold: Math.round(thr) };
+}
+
+// Une LED éblouissante est blanche au centre, mais colorée autour. Un morceau clair sans aucune couleur, c'est du lettrage peint
+// (VISITEURS, juste au-dessus du chrono) : collé à un chiffre, il en ferait un autre.
+function sansPeinture(mask, vif, w, h) {
+  const vu = new Uint8Array(w * h), pile = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!mask[i] || vu[i]) continue; const bout = [i]; let couleur = 0; vu[i] = 1; pile.push(i);
+    while (pile.length) {
+      const p = pile.pop(), x = p % w; couleur += vif[p];
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < w * h && mask[q] && !vu[q]) { vu[q] = 1; bout.push(q); pile.push(q); }
+    }
+    if (couleur < 0.04 * bout.length) for (const q of bout) mask[q] = 0;
+  }
 }
 
 // Dilatation carrée séparable (fusionne les points LED d'un même segment)
@@ -289,7 +305,7 @@ function upright(m, w, h, zone) {
 
 // Trouve les chiffres dans un masque binaire (W x H)
 function extractDigits(m, W, H, zone) {
-  let comps = components(m, W, H).filter((c) => c.area > W * H * 0.0015);
+  let comps = components(m, W, H).filter((c) => c.area > W * H * 0.0015 && !(zone.bas && c.y1 >= zone.bas[1] && c.y0 > zone.bas[0] - 0.1 * H)); // le bout d'un câble n'est pas une virgule
   const maxArea = comps.reduce((a, c) => Math.max(a, c.area), 0);
   // Écarte les parasites : petits morceaux collés au bord de la zone (câble, reflet, logo voisin)
   const touches = (c) => c.x0 === 0 || c.y0 === 0 || c.x1 === W - 1 || c.y1 === H - 1;
@@ -326,6 +342,7 @@ function extractDigits(m, W, H, zone) {
       if (b.x0 <= a.x1) { a.x1 = Math.max(a.x1, b.x1); a.y0 = Math.min(a.y0, b.y0); a.y1 = Math.max(a.y1, b.y1); a.area += b.area; groups.splice(i + 1, 1); merged = true; break; }
     }
   }
+  if (zone.bas) for (const g of groups) if (g.y1 >= zone.bas[1]) g.y1 = Math.min(g.y1, zone.bas[0]); // un câble passe derrière ce chiffre et continue dessous
   const maxH = groups.reduce((m2, g) => Math.max(m2, g.y1 - g.y0 + 1), 0);
   const digits = [], seps = [];
   const tall = groups.filter((g) => g.y1 - g.y0 + 1 >= 0.55 * maxH);
@@ -395,32 +412,75 @@ function segment(raw, m, w, h, sh, zone) {
     return ex;
   }, ex = look(S.m);
   if (!ex.digits.some((d) => d.wide)) return { S, ...ex };
-  const R = shearMask(raw, w, h, sh), T = { ...S, m: Uint8Array.from(S.m) }; let cuts = 0;
-  for (const { box: b } of ex.digits.filter((d) => d.wide)) {
+  const R = shearMask(raw, w, h, sh), T = { ...S, m: Uint8Array.from(S.m) }; let net = null;
+  for (const { box: b } of ex.digits.filter((d) => d.wide)) { // chacun pour soi : un voisin illisible n'empêche pas de séparer deux chiffres nets
     const bh = b.y1 - b.y0 + 1, holes = []; let n = 0;
     for (let x = b.x0 + 2; x < b.x1; x++) { let on = 0; for (let y = b.y0; y <= b.y1; y++) on += R.m[y * S.w + x]; if (on <= 0.01 * bh) n++; else { if (n) holes.push({ n, x: x - 1 - (n >> 1) }); n = 0; } }
     holes.sort((p, q) => q.n - p.n); const [big, other] = holes; if (!big || big.n < Math.max(3, 0.035 * bh) || (other && big.n < 1.8 * other.n)) continue;
-    for (let y = b.y0; y <= b.y1; y++) for (let x = big.x - 1; x <= big.x + 1; x++) T.m[y * S.w + x] = 0; cuts++;
+    const M = Uint8Array.from(T.m); for (let y = b.y0; y <= b.y1; y++) for (let x = big.x - 1; x <= big.x + 1; x++) M[y * S.w + x] = 0;
+    const cut = look(M), bouts = cut.digits.filter((d) => d.box.x0 >= b.x0 && d.box.x1 <= b.x1); if (bouts.length === 2 && bouts.every((d) => d.conf === 1 && !d.wide)) { T.m = M; net = cut; }
   }
-  if (cuts) { const cut = look(T.m); if (cut.digits.length === ex.digits.length + cuts && cut.digits.every((d) => d.conf === 1 && !d.wide)) return { S: T, ...cut }; }
   // pas de vide net : un chiffre un peu large mais bien formé reste possible, deux chiffres collés non
-  for (const d of ex.digits) if (d.stuck || (d.wide && d.conf < 1)) { d.digit = null; d.conf = 0; }
-  return { S, ...ex };
+  const fin = net || ex; for (const d of fin.digits) if (d.stuck || (d.wide && d.conf < 1)) { d.digit = null; d.conf = 0; }
+  return { S: net ? T : S, ...fin };
+}
+
+// ---------- Où tombent les chiffres ----------
+// Dans un nombre, tous les chiffres ont le même haut et le même bas. L'appli retient ces deux lignes sur une lecture nette (zone.lignes, de 0 à 1 sur
+// la hauteur du tableau, voir « apprend »). Ensuite, ce qui est peint au-dessus ou au-dessous ne compte plus, et des chiffres qui ne sont plus à leur
+// place ne se lisent pas : la caméra a bougé, ou ce n'est pas ce tableau.
+const AUTOUR = 0.035, ECART = 0.07; // en part de la hauteur des chiffres : ce qu'on garde au-delà des lignes, et l'écart toléré
+const hautDe = (zone, board) => Math.max(0, Math.round(zone.y * board.h)), lignesDe = (zone, board) => zone.lignes && zone.lignes.map((v) => v * board.h - hautDe(zone, board));
+function surLignes(zone) { // le cadre va des lignes à 12 % au-delà, comme celui de l'assistant
+  if (!zone.lignes) return zone; const [a, b] = zone.lignes, m = 0.12 * (b - a), y = Math.max(0, a - m); return { ...zone, y, h: Math.min(1, b + m) - y };
+}
+function horsLignes(mask, w, h, zone, board) { // efface, dans le masque d'un cadre, ce qui dépasse des chiffres ; sous le chrono on laisse la place de la virgule
+  const l = lignesDe(zone, board); if (!l) return mask;
+  const e = AUTOUR * (l[1] - l[0]), y0 = Math.round(l[0] - e), y1 = Math.round(l[1] + (zone.kind === 'clock' ? 0.12 * (l[1] - l[0]) : e));
+  if (y0 > 0) mask.fill(0, 0, Math.min(h, y0) * w); if (y1 < h) mask.fill(0, Math.max(0, y1) * w); return mask;
+}
+// Sous le chrono : [la ligne du bas, la limite de ce qu'on garde]. Une virgule s'arrête avant la limite, un câble qui pend devant le tableau la touche.
+const sousLigne = (zone, board) => { const l = zone.kind === 'clock' && lignesDe(zone, board); return l ? { ...zone, bas: [Math.round(l[1]), Math.round(l[1] + 0.12 * (l[1] - l[0])) - 3] } : zone; };
+// 1, 4 et parfois 6 n'ont pas de barre en haut ; 1, 4, 7 et parfois 9 pas de barre en bas : ils s'arrêtent un peu avant la ligne
+const barre = (d, s) => (d.segs ? d.segs.includes(s) : !(s === 'a' ? [1, 4, 6] : [1, 4, 7, 9]).includes(d.digit));
+const aligne = (D, [a, b], e) => { const h = b - a, bon = (v, bar) => v > -e * h && v < (bar ? e : e + 0.1) * h; return D.every((d) => bon(d.box.y0 - a, barre(d, 'a')) && bon(b - d.box.y1 - 1, barre(d, 'd'))); };
+const bord = (d, H) => (d.box.y0 <= 0 ? -1 : 0) || (d.box.y1 >= H - 1 ? 1 : 0); // touche le haut ou le bas du cadre
+function enPlace(res, zone, board) {
+  const l = lignesDe(zone, board), D = res.digits, H = res.size.h; if (l) return aligne(D, l, ECART);
+  if (zone.minBrightness === undefined || !D.length) return true; // cadre dessiné à la main, au plus près des chiffres
+  // Lignes pas encore connues : un chiffre qui touche le bord du cadre s'arrête juste après, sinon il est soudé à autre chose ; et tous ont le même haut et le même bas
+  const suite = (d, dir) => { const h = 0.1 * H / board.h, y = dir < 0 ? zone.y - 2 * h : zone.y + zone.h + h, c = crop(board, { x: (d.box.x0 + res.dx) / board.w, w: (d.box.x1 - d.box.x0 + 1) / board.w, y, h }); return y > 0 && y + h < 1 && litMask(c, zone, res.thr).mask.some(Boolean); };
+  const libre = D.filter((d) => !bord(d, H)); if (D.some((d) => bord(d, H) && suite(d, bord(d, H)))) return false;
+  return !libre.length || aligne(libre, [Math.min(...libre.map((d) => d.box.y0)), Math.max(...libre.map((d) => d.box.y1)) + 1], 0.12);
+}
+// Ce que l'appli retient de chaque cadre sur une lecture nette : { id : { clarte, lignes : [haut, bas] } }. Au moindre doute, le nombre est laissé de côté : on réessaiera.
+function apprend(board, tous) {
+  const out = {}, moy = (v) => v.reduce((a, b) => a + b, 0) / v.length, jour = lumiere(board, tous), zones = tous.map((z) => ({ ...z, lumiere: jour })); if (jour < 0.85) return out; // trop sombre pour apprendre
+  for (const { lignes, ...z } of zones) {
+    const lit = (cadre) => (isFoul(z) ? readFoul : nombre)(board, cadre, zones); if (temoin(z) && lit(z).ok) out[z.id] = { clarte: clarte(board, z) / jour };
+    for (const plus of [0.12, 0]) { // un peu plus haut et plus bas d'abord : réglé sur un 1, un 4 ou un 7, le cadre est trop court
+      const y = Math.max(0, z.y - plus * z.h), cadre = { ...z, y, h: Math.min(1, z.y + (1 + plus) * z.h) - y }, r = lit(cadre), top = hautDe(cadre, board); if (!r.digits.length || r.digits.some((d) => d.digit === null)) continue;
+      const net = r.digits.filter((d) => !bord(d, r.size.h)), A = net.filter((d) => barre(d, 'a')).map((d) => d.box.y0), B = net.filter((d) => barre(d, 'd')).map((d) => d.box.y1 + 1); if (!A.length || !B.length || net.some((d) => d.conf < 1)) continue;
+      const l = [moy(A), moy(B)], h = l[1] - l[0]; if (!aligne(net, l, 0.04) || !r.digits.every(({ box }) => box.y0 < l[0] + 0.17 * h && box.y1 > l[1] - 0.17 * h)) continue;
+      (out[z.id] ??= {}).lignes = l.map((v) => (top + v) / board.h); break;
+    }
+  }
+  return out;
 }
 
 function analyzeZone(board, zone) {
-  const img = crop(board, zone), { mask, thr, threshold } = litMask(img, zone), w = img.w, h = img.h, left = Math.max(0, Math.round(zone.x * board.w)), m0 = joinDots(mask, w, h, zone);
+  const img = crop(board, zone), { mask, thr, threshold } = litMask(img, zone), w = img.w, h = img.h, left = Math.max(0, Math.round(zone.x * board.w)), m0 = joinDots(horsLignes(mask, w, h, zone, board), w, h, zone);
   // à largeur presque égale, on garde la lecture la plus cohérente
   let best = null;
   for (const sh of upright(m0, w, h, zone)) {
-    const r = segment(mask, m0, w, h, sh, zone), cost = r.digits.reduce((c, d) => c + (d.digit === null ? 3 : (1 - d.conf) * 2), 0) + Math.abs(sh) * 1.2 + (r.digits.length ? 0 : 99);
+    const r = segment(mask, m0, w, h, sh, sousLigne(zone, board)), cost = r.digits.reduce((c, d) => c + (d.digit === null ? 3 : (1 - d.conf) * 2), 0) + Math.abs(sh) * 1.2 + (r.digits.length ? 0 : 99);
     if (!best || cost < best.cost) best = { cost, sh, ...r };
   }
   let cut = false; for (let y = 0; y < h && !cut; y++) cut = !!(m0[y * w] || m0[y * w + w - 1]); // une lumière traverse le bord gauche ou droit
   const { digits, seps, S } = best, ok = digits.length > 0 && digits.every((d) => d.digit !== null);
   const text = digits.map((d) => (d.digit === null ? '?' : d.digit)).join('');
   // dx : décalage des boîtes vers le tableau
-  return { text, ok, digits, seps, threshold, thr, shear: best.sh, size: { w: S.w, h }, mask: S.m, cut, dx: left - (S.w - w) / 2, value: ok ? parseValue(zone.kind, digits, seps) : null, conf: digits.length ? Math.min(...digits.map((d) => d.conf)) : 0 };
+  return { text, ok, digits, seps, threshold, thr, cadre: zone, shear: best.sh, size: { w: S.w, h }, mask: S.m, cut, dx: left - (S.w - w) / 2, value: ok ? parseValue(zone.kind, digits, seps) : null, conf: digits.length ? Math.min(...digits.map((d) => d.conf)) : 0 };
 }
 
 function parseValue(kind, digits, seps) {
@@ -455,13 +515,13 @@ function atEdge(on, y0, y1) { const ys = []; for (let y = y0; y <= y1; y++) if (
 function around(board, zone, base) {
   const px = zone.h * board.h / board.w, a = Math.max(0, zone.x - 2.2 * px), b = Math.min(1, zone.x + zone.w + 2.2 * px), X = Math.round(a * board.w);
   const top = Math.max(0, Math.round(zone.y * board.h)), H = base.size.h, haut = Math.min(top, Math.round(0.2 * H)), tall = crop(board, { x: a, y: (top - haut) / board.h, w: b - a, h: (haut + 1.2 * H) / board.h });
-  const lit = litMask(tall, zone, base.thr).mask, w = tall.w, on = (x, y) => x >= 0 && x < w && lit[(y + haut) * w + x], raw = lit.slice(haut * w, (haut + H) * w); let m = null;
+  const lit = litMask(tall, zone, base.thr).mask, w = tall.w, on = (x, y) => x >= 0 && x < w && lit[(y + haut) * w + x], raw = horsLignes(lit.slice(haut * w, (haut + H) * w), w, H, zone, board); let m = null;
   return {
     dark(x0, x1) { // rien d'allumé sur la ligne entre ces deux abscisses
-      let n = 0; for (let y = 0; y < H; y++) for (let x = Math.max(0, Math.round(x0) - X); x < Math.min(w, Math.round(x1) - X); x++) n += lit[(y + haut) * w + x]; return n < 0.0015 * H * H;
+      let n = 0; for (let y = 0; y < H; y++) for (let x = Math.max(0, Math.round(x0) - X); x < Math.min(w, Math.round(x1) - X); x++) n += raw[y * w + x]; return n < 0.0015 * H * H;
     },
     view(sh) { // les chiffres de la ligne, en pixels du tableau redressé (hauteurs : celles du cadre)
-      m = m || joinDots(raw, w, H, zone); const { S, digits, seps } = segment(raw, m, w, H, sh, zone), pad = (S.w - w) / 2, dx = X - pad, tilt = Math.abs(sh) * H / 2;
+      m = m || joinDots(raw, w, H, zone); const { S, digits, seps } = segment(raw, m, w, H, sh, sousLigne(zone, board)), pad = (S.w - w) / 2, dx = X - pad, tilt = Math.abs(sh) * H / 2;
       // Un « 1 » s'arrête en haut et en bas ; un câble ou un montant continue des deux côtés, aussi fin
       const goes = (d, y0, y1) => { const e = Math.round(0.1 * H); let n = 0; for (let y = y0; y < y1; y++) { if (y + haut < 0 || y + haut >= tall.h) { n++; continue; } const k = Math.round(sh * (y - H / 2)) + pad, X0 = d.x0 - k, X1 = d.x1 - k; if (on(X0 - e, y) || on(X1 + e, y)) continue; for (let x = X0 - 1; x <= X1 + 1; x++) if (on(x, y)) { n++; break; } } return n > (y1 - y0) / 2; };
       const line = (d) => { const h = d.y1 - d.y0, e = Math.round(0.05 * h), f = Math.round(0.15 * h); return d.x1 - d.x0 < 0.4 * h && goes(d, d.y0 - f, d.y0 - e) && goes(d, d.y1 + e, d.y1 + f); };
@@ -471,7 +531,30 @@ function around(board, zone, base) {
   };
 }
 
-function readNumber(board, zone, others) {
+function readNumber(board, cadre, others) {
+  const zone = surLignes(cadre), r = nombre(board, zone, others); return r.ok && !(enPlace(r, zone, board) && confirme(r, board)) ? { ...r, ok: false, value: null } : r;
+}
+// Deuxième lecture, sans seuil. La première en a un : un trait trop pâle ce jour-là passe pour éteint, et « 4 » devient « 1 ». Ici, chaque trait est comparé au creux
+// d'à côté (le vide au milieu du haut ou du bas du chiffre) : allumé, il en ressort ; éteint, non, que l'image soit sombre, claire, ou que les LED bavent.
+// Un trait entre les deux peut être l'un ou l'autre. Un nombre n'est gardé que si chaque chiffre lu est le seul possible.
+const CREUX = [[0.36, 0.64, 0.22, 0.36], [0.36, 0.64, 0.64, 0.78]], RESSORT = 0.38, PLAT = 0.3;
+function confirme(r, board) {
+  if (r.cadre.minBrightness === undefined) return true; // cadre dessiné à la main : son seuil suit déjà la lumière
+  const D = r.digits, top = hautDe(r.cadre, board), px = board.data, cell = Math.max(...D.map((d) => d.box.x1 - d.box.x0 + 1), 0.56 * Math.max(...D.map((d) => d.box.y1 - d.box.y0 + 1)));
+  const clair = (b, [ax, bx, ay, by]) => { // clarté moyenne d'une partie du chiffre
+    const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1; let somme = 0, n = 0;
+    for (let y = Math.round(b.y0 + ay * h); y < b.y0 + by * h; y++) for (let x = Math.round(b.x0 + ax * w); x < b.x0 + bx * w; x++) { const X = Math.round(x + r.dx - r.shear * (y - r.size.h / 2)), Y = y + top, i = (Y * board.w + X) * 4; n++; if (X >= 0 && Y >= 0 && X < board.w && Y < board.h) somme += Math.max(px[i], px[i + 1], px[i + 2]); }
+    return n ? somme / n : 0;
+  };
+  return D.every(({ box, digit, segs }) => {
+    if (!segs) return true; // police apprise : pas de traits
+    const un = segs === 'bc', b = un ? { ...box, x0: box.x1 + 1 - cell } : box, [haut, bas] = CREUX.map((c) => clair(b, c)), c = {}; // un « 1 » n'allume que le côté droit de sa case
+    for (const s of SEG_KEYS) c[s] = clair(b, SEGS[s]) - (s === 'g' ? Math.max(haut, bas) : 'abf'.includes(s) ? haut : bas);
+    const lus = [...segs].map((s) => c[s]).sort((p, q) => p - q), mi = lus[lus.length >> 1], flou = (s) => (un && 'ef'.includes(s)) || (c[s] > PLAT * mi && c[s] < RESSORT * mi); // à gauche d'un « 1 », le chiffre voisin peut être tout proche
+    return mi > 0 && PATTERNS.some(([p, d]) => d === digit && [...SEG_KEYS].every((s) => flou(s) || p.includes(s) === c[s] > PLAT * mi)) && !PATTERNS.some(([p, d]) => d !== digit && [...SEG_KEYS].every((s) => flou(s) || p.includes(s) === c[s] > PLAT * mi));
+  });
+}
+function nombre(board, zone, others) {
   const base = analyzeZone(board, zone), clock = zone.kind === 'clock', rien = (r) => ({ ...r, ok: false, value: null });
   if (zone.field === 'none' || !base.digits.length) return base;
   const W = board.w, X0 = zone.x * W, X1 = (zone.x + zone.w) * W, mid = (d) => (d.x0 + d.x1) / 2, reach = zone.field === 'period' ? 0 : clock ? 0.95 : 0.75, sure = base.ok && !base.cut;
@@ -495,7 +578,7 @@ function readNumber(board, zone, others) {
   const row = digits.filter((d) => own.includes(d) || (!d.line && !d.wall && like(d))).sort((a, b) => a.x0 - b.x0);
   // Un « 1 » n'allume que le côté droit de sa case : l'écart se mesure de case à case
   const full = own.filter((d) => d.w >= 0.45 * h), cell = full.length ? Math.max(...full.map((d) => d.w)) : 0.62 * h, one = (d) => d.w < 0.4 * h, left = (d) => (one(d) ? Math.min(d.x0, d.x1 - cell) : d.x0);
-  const next = others.filter((o) => o !== zone && Math.min(o.y + o.h, zone.y + zone.h) - Math.max(o.y, zone.y) > 0.3 * Math.min(o.h, zone.h));
+  const next = others.filter((o) => o.id !== zone.id && Math.min(o.y + o.h, zone.y + zone.h) - Math.max(o.y, zone.y) > 0.3 * Math.min(o.h, zone.h));
   const taken = (d) => next.some((o) => mid(d) > o.x * W && mid(d) < (o.x + o.w) * W);
   // Les chiffres qui se suivent d'un côté. Si on arrive au nombre d'à côté, la coupure est au plus grand écart (à égalité, au nombre de droite : ils sont calés à droite)
   const follow = (dir, limit) => {
@@ -545,25 +628,43 @@ function finish(res, zone, board) {
 // Un seul chiffre, toujours dans la même case : rien à chercher autour. Case éteinte : off. Si d'autres chiffres sont allumés juste à côté
 // (le numéro du joueur sanctionné) : near, car sur certains tableaux la case montre alors ses fautes à lui, pas celles de l'équipe.
 const isFoul = (zone) => zone.field === 'homeFouls' || zone.field === 'awayFouls';
-function readFoul(board, zone) {
-  const z = { ...zone, kind: 'score', minBrightness: Math.max(120, Number(zone.minBrightness) || 0) }, res = analyzeZone(board, z), H = res.size.h; // des LED éteintes se devinent : jamais sous 120
+function readFoul(board, cadre) {
+  const zone = surLignes(cadre), z = { ...zone, kind: 'score', minBrightness: Math.max(120, Number(zone.minBrightness) || 0) }, res = analyzeZone(board, z), H = res.size.h; // des LED éteintes se devinent : jamais sous 120
   const count = (img, skip = () => false) => { const { mask } = litMask(img, z, res.thr); let n = 0; for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (mask[y * img.w + x] && !skip(x)) n++; return n; };
   const px = 2 * zone.h * board.h / board.w, a = Math.max(0, zone.x - px), b = Math.min(1, zone.x + zone.w + px), X = Math.round(a * board.w), cell = crop(board, z), left = Math.round(zone.x * board.w) - X;
   const near = count(crop(board, { ...z, x: a, w: b - a }), (x) => x > left - 3 && x < left + cell.w + 3) > 0.02 * H * H, base = { ...res, near, off: false, ok: false, value: null };
   if (count(cell) < 0.004 * cell.w * cell.h) return { ...base, text: '', off: true };
-  if (!res.ok || res.digits.length !== 1) return base;
+  if (!res.ok || res.digits.length !== 1 || !enPlace(res, zone, board) || !confirme(res, board)) return base;
   const { box, digit } = res.digits[0], mid = (box.x0 + box.x1) / 2 - (res.size.w - cell.w) / 2;
   // trop petit : un reflet ; de haut en bas du cadre : un câble ; un « 1 » n'allume que le côté droit de sa case
   if (box.y1 - box.y0 + 1 < 0.55 * H || (box.y0 === 0 && box.y1 === H - 1) || (digit === 1 && mid < 0.5 * cell.w)) return base;
   return { ...base, ok: true, value: digit };
 }
 
+// ---------- La lumière du jour ----------
+// D'un match à l'autre, la caméra peut être réglée plus sombre ou plus claire. Le seuil d'un cadre vaut pour la lumière du réglage : il suit celle des LED,
+// sinon un « 66 » dont la moitié des traits passe sous le seuil devient « 1 ».
+const SOMBRE = 0.6; // en dessous, on ne distingue plus une LED allumée d'une LED éteinte : rien n'est lu
+function clarte(board, zone) { // celle des points les plus clairs, de la bonne couleur
+  const im = crop(board, zone), d = im.data, n = im.w * im.h, hist = new Uint32Array(256), hue = Number(zone.color);
+  for (let i = 0; i < n; i++) { const c = rgbToHue(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]), dh = hueGap(c.h, hue); if ((dh < 45 && c.s > 0.25) || (c.v > 235 && c.s > 0.08 && dh < 70)) hist[c.v]++; }
+  let v = 255, somme = hist[255]; while (v > 0 && somme < 0.02 * n) somme += hist[--v]; return v;
+}
+const temoin = (z) => ['home', 'away', 'clock'].includes(z.field) && z.color !== '' && z.color !== null && z.color !== undefined; // toujours allumés pendant le match
+function lumiere(board, zones) { // par rapport au réglage : 1, la même
+  const l = zones.filter((z) => temoin(z) && z.clarte).map((z) => clarte(board, z) / z.clarte).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : 1;
+}
+
 // ---------- Profil complet ----------
 function readZones(board, zones) {
-  const results = {};
-  for (const z of zones) {
-    try { results[z.id] = isFoul(z) ? readFoul(board, z) : readNumber(board, z, zones); } catch (e) { results[z.id] = { ok: false, error: e.message }; }
+  const results = {}, jour = lumiere(board, zones), vus = zones.map((z) => ({ ...z, lumiere: jour }));
+  for (const z of vus) {
+    try { results[z.id] = isFoul(z) ? readFoul(board, z) : readNumber(board, z, vus); } catch (e) { results[z.id] = { ok: false, error: e.message }; }
   }
+  // Que des 8 partout : l'essai des voyants à l'allumage, ou un tableau éteint dont les LED se devinent. Ce n'est pas un score.
+  const lus = zones.map((z) => results[z.id]).filter((r) => r.digits && r.digits.length && !r.off), n = lus.reduce((s, r) => s + r.digits.length, 0);
+  const voyants = n >= 4 && lus.every((r) => r.digits.every((d, i) => d.digit === 8 || (i === 0 && d.digit === 1 && r.digits.length === 3)));
+  if (jour < SOMBRE || voyants) for (const r of Object.values(results)) Object.assign(r, { ok: false, value: null, off: false, ...(jour < SOMBRE && { sombre: true }) });
   return results;
 }
 
@@ -593,8 +694,9 @@ function findNumbers(board, opts = {}) {
   const hue = new Float32Array(n), sat = new Float32Array(n), mask = new Uint8Array(n);
   const vals = new Uint8Array(n);
   for (let i = 0; i < n; i++) { const c = rgbToHue(board.data[i * 4], board.data[i * 4 + 1], board.data[i * 4 + 2]); hue[i] = c.h; vals[i] = c.v; sat[i] = c.s; }
-  const thr = Math.max(150, otsu(vals) * 1.25); // assez haut pour ignorer les reflets
-  const white = !!opts.white;
+  const white = !!opts.white, clairs = new Uint32Array(256); for (let i = 0; i < n; i++) if (white || sat[i] > 0.35) clairs[vals[i]]++;
+  let led = 255, somme = clairs[255]; while (led > 0 && somme < 0.005 * n) somme += clairs[--led]; // clarté des LED sur cette image
+  const thr = Math.max(Math.min(150, 0.6 * led), otsu(vals) * 1.25); // assez haut pour ignorer les reflets, sans couper des chiffres en deux sur une image sombre
   for (let i = 0; i < n; i++) mask[i] = vals[i] >= thr && (white || sat[i] > 0.35) ? 1 : 0;
   const r = Math.max(1, Math.round(H * 0.012));
   let m = dilate(mask, W, H, r); m = erode(m, W, H, Math.max(0, Math.round(r * 0.6)));
@@ -604,20 +706,52 @@ function findNumbers(board, opts = {}) {
     return ((Math.atan2(sy, sx) * 180 / Math.PI) + 360) % 360;
   };
   const wall = (c) => c.x1 - c.x0 < 0.4 * (c.y1 - c.y0) && ((c.x0 <= 1 && atEdge((y) => mask[y * W], c.y0, c.y1)) || (c.x1 >= W - 2 && atEdge((y) => mask[y * W + W - 1], c.y0, c.y1)));
-  const comps = components(m, W, H).map((c) => ({ ...c, w: c.x1 - c.x0 + 1, h: c.y1 - c.y0 + 1 }))
-    .filter((c) => c.h > H * 0.07 && c.h < H * 0.65 && c.w < c.h * 1.3 && c.area > c.w * c.h * 0.12 && !wall(c))
-    .map((c) => ({ ...c, hue: meanHue(c) }));
+  const tout = components(m, W, H).map((c) => ({ ...c, w: c.x1 - c.x0 + 1, h: c.y1 - c.y0 + 1 })), comps = empile(tout.filter((c) => c.area > 30 && c.h < H * 0.65).map((c) => ({ ...c, hue: meanHue(c) })))
+    .filter((c) => c.h > H * 0.07 && c.h < H * 0.65 && c.w < c.h * 2.9 && c.area > c.w * c.h * 0.12 && !wall(c)); // jusqu'à trois chiffres serrés qui se touchent : la lecture les séparera
+  // Grands chiffres : le haut et le bas d'un « 1 » (ou d'un « 0 ») ne se touchent pas toujours. Deux morceaux l'un sur l'autre, presque collés, sont un seul chiffre
+  function empile(l) {
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+      const a = l[i], b = l[j], x0 = Math.min(a.x0, b.x0), x1 = Math.max(a.x1, b.x1), y0 = Math.min(a.y0, b.y0), y1 = Math.max(a.y1, b.y1), h = y1 - y0 + 1, vide = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1) - 1;
+      if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + 1 < 0.5 * Math.min(a.w, b.w) || vide > Math.min(0.12 * h, 0.03 * H) || h > 0.65 * H || !(white || hueGap(a.hue, b.hue) < 25)) continue;
+      l[i] = { ...(a.area > b.area ? a : b), x0, x1, y0, y1, w: x1 - x0 + 1, h, area: a.area + b.area }; l.splice(j, 1); i = -1; break;
+    }
+    return l;
+  }
   comps.sort((a, b) => a.x0 - b.x0);
+  // D'un chiffre au suivant, l'écart se mesure de case à case : dans un nombre il reste sous la moitié de la hauteur, un peu plus s'il y a « : » au milieu.
+  // Au-delà commence un autre nombre : sur certains tableaux ils se touchent presque. 1, 3 et 7 n'allument pas le côté gauche de leur case : on prend la
+  // largeur du chiffre le plus large de cette taille, sur tout le tableau.
+  // Chiffres penchés : on prend l'angle qui aligne le mieux les bords droits (tout chiffre allume son côté droit, en haut ou en bas), et tout se mesure redressé.
+  for (const c of comps) { c.g = []; c.d = []; for (let y = c.y0; y <= c.y1; y++) { let u = c.x0, v = c.x1; while (u <= v && !m[y * W + u]) u++; while (v >= u && !m[y * W + v]) v--; if (u <= v) { c.g.push([u, y - H / 2]); c.d.push([v, y - H / 2]); } } }
+  let sh = 0, top = -1; for (let k = -5; k <= 30; k++) { let bon = 0; for (const c of comps) { const v = c.d.map(([x, y]) => x + k / 100 * y), mx = Math.max(...v); for (const x of v) if (x > mx - 0.005 * H) bon++; } if (bon > top) { top = bon; sh = k / 100; } }
+  for (const c of comps) { c.a = Math.min(...c.g.map(([x, y]) => x + sh * y)); c.b = Math.max(...c.d.map(([x, y]) => x + sh * y)); c.l = c.b - c.a + 1; }
+  const memeNombre = (g, c) => {
+    const plein = (d, h) => d.l >= 0.35 * h && d.l < h, h0 = Math.max(...g.l.map((d) => d.h), c.h), h = [...g.l, c].some((d) => plein(d, d.h)) ? h0 : 1.12 * h0; // un « 1 » est un peu moins haut
+    const cell = Math.max(0, ...comps.filter((d) => plein(d, h) && Math.abs(d.h - h) < 0.15 * h).map((d) => d.l)) || 0.56 * h, der = g.l[g.l.length - 1];
+    const dans = (p, d) => p.x0 >= d.x0 && p.x1 <= d.x1 && p.y0 >= d.y0 && p.y1 <= d.y1; // la moitié d'un « 1 » n'est pas un point
+    const points = tout.some((p) => !dans(p, c) && !dans(p, der) && p.x0 > der.x1 - 0.1 * h && p.x1 < c.x0 + 0.1 * h && p.y0 > der.y0 + 0.15 * h && p.y1 <= der.y1 + 0.2 * h && p.w < 0.3 * h && p.h < 0.6 * h && p.h > 0.04 * h);
+    return (Math.min(c.a, c.b + 1 - cell) - der.b - 1) / h < (points ? 0.9 : 0.44);
+  };
   const groups = [];
   for (const c of comps) {
     const g = groups.find((g) => {
       // on compare à la bande de hauteur du premier chiffre (évite d'avaler les reflets)
       const ov = Math.min(g.ry1, c.y1) - Math.max(g.ry0, c.y0);
       const rh = g.ry1 - g.ry0 + 1, hh = Math.min(rh, c.h);
-      return ov > hh * 0.6 && Math.max(rh, c.h) / hh < 1.6 && c.x0 - g.x1 < Math.max(rh, c.h) * 1.4 && (white || hueGap(g.hue, c.hue) < 25);
+      return ov > hh * 0.6 && Math.max(rh, c.h) / hh < 1.6 && (white || hueGap(g.hue, c.hue) < 25) && memeNombre(g, c);
     });
-    if (g) { g.x0 = Math.min(g.x0, c.x0); g.x1 = Math.max(g.x1, c.x1); g.y0 = Math.min(g.y0, c.y0); g.y1 = Math.max(g.y1, c.y1); g.h = g.y1 - g.y0 + 1; g.n++; }
-    else groups.push({ x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, ry0: c.y0, ry1: c.y1, h: c.h, n: 1, hue: c.hue });
+    if (g) { g.l.push(c); g.x0 = Math.min(g.x0, c.x0); g.x1 = Math.max(g.x1, c.x1); g.y0 = Math.min(g.y0, c.y0); g.y1 = Math.max(g.y1, c.y1); g.h = g.y1 - g.y0 + 1; g.n++; }
+    else groups.push({ x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, ry0: c.y0, ry1: c.y1, h: c.h, n: 1, hue: c.hue, l: [c] });
+  }
+  // Un « 1 » seul dont une moitié est trop pâle : on la cherche juste au-dessus et juste au-dessous, sinon le cadre n'aurait que la moitié de la hauteur
+  for (const g of groups) for (const c of g.l.some((d) => d.l >= 0.35 * d.h) ? [] : [...g.l]) for (const bas of [false, true]) {
+    const [x0, y] = c.g[bas ? c.g.length - 1 : 0], x1 = c.d[bas ? c.d.length - 1 : 0][0], de = Math.round(y + H / 2); let vus = 0, bout = de;
+    for (let k = 1; k <= 1.1 * c.h && k - Math.abs(bout - de) < 0.2 * c.h; k++) {
+      const Y = bas ? de + k : de - k, dx = Math.round(sh * (de - Y)); if (Y < 0 || Y >= H) break; let n = 0;
+      for (let x = Math.max(0, x0 + dx); x <= Math.min(W - 1, x1 + dx); x++) { const i = Y * W + x; if (vals[i] >= 0.4 * led && (white || (sat[i] > 0.35 && hueGap(hue[i], g.hue) < 25))) n++; }
+      if (n > 0.25 * (x1 - x0 + 1)) { vus++; bout = Y; } // des points de LED : pas toutes les lignes
+    }
+    if (vus >= 0.4 * c.h) { g.y0 = Math.min(g.y0, bout); g.y1 = Math.max(g.y1, bout); g.h = g.y1 - g.y0 + 1; }
   }
   const found = [];
   for (const g of groups) {
@@ -629,7 +763,7 @@ function findNumbers(board, opts = {}) {
     const res = analyzeZone(board, { ...zone, kind: 'clock' });
     if (!res.ok || res.digits.length > 4) continue;
     const edge = g.x0 <= W * 0.01 || g.x1 >= W * 0.99 || g.y0 <= H * 0.005 && g.x1 - g.x0 < g.h * 0.4;
-    found.push({ zone, text: res.text, digits: res.digits.length, seps: res.seps.length, h: g.h, cx: (x0 + x1) / 2 / W, edge, conf: res.conf, hue: g.hue, box: g });
+    found.push({ zone, text: res.text, dixiemes: !!res.value && res.value.format === 'tenths', digits: res.digits.length, seps: res.seps.length, h: g.h, cx: (x0 + x1) / 2 / W, edge, conf: res.conf, hue: g.hue, box: g });
   }
   return found;
 }
@@ -666,15 +800,19 @@ function autoDetect(board, opts = {}) {
   if (clock) clock.guess = 'clock';
   // Scores : on choisit la paire. Grands, de même taille, sur la même ligne, chacun de son côté : un compteur de fautes
   // aussi haut que les scores n'y ressemble pas, et un score qui touche le bord (coins posés trop serrés) reste un score.
-  const rest = found.filter((f) => !f.guess && f.digits <= 3), my = (f) => (f.zone.y + f.zone.h / 2) * H;
+  // Un score caché ou éteint : sa place reste vide, ni la période ni une faute ne la prennent. Chrono au milieu : le tableau est en miroir, un nombre au milieu n'est pas un score.
+  const miroir = clock && Math.abs(clock.cx - 0.5) < 0.15, my = (f) => (f.zone.y + f.zone.h / 2) * H, rest = found.filter((f) => !f.guess && f.digits <= 3 && !(miroir && Math.abs(f.cx - 0.5) < 0.1));
+  const taille = (f) => (/^1+$/.test(f.text) ? 1.12 : 1) * f.h, petit = (h) => rest.some((f) => !f.edge && f.text !== '1' && h < 0.9 * f.h && h > 0.6 * f.h); // à côté d'un nombre un peu plus grand, ce n'est pas un score. Bien plus grand : deux nombres qui se touchent ; un « 1 » seul : peut-être un reflet
   let pair = null, best = -Infinity;
   for (const a of rest) for (const b of rest) {
-    if (a === b || a.cx > b.cx) continue;
-    const v = Math.min(a.h, b.h) - Math.abs(a.h - b.h) - Math.abs(my(a) - my(b)) * 0.5 - (a.cx > 0.5 || b.cx < 0.5 ? 60 : 0)
-      + 25 * (Math.min(2, a.digits) + Math.min(2, b.digits)) - 20 * ((a.edge ? 1 : 0) + (b.edge ? 1 : 0)) - (my(a) + my(b)) * 0.05;
+    const h = Math.max(taille(a), taille(b));
+    if (a === b || a.cx > b.cx || (miroir && (a.cx > 0.5 || b.cx < 0.5)) || Math.abs(my(a) - my(b)) > 0.5 * h || Math.min(taille(a), taille(b)) < 0.7 * h || petit(h)) continue;
+    const v = Math.min(a.h, b.h) - Math.max(0, Math.abs(a.h - b.h) - 0.12 * Math.max(a.h, b.h)) - Math.abs(my(a) - my(b)) * 0.5 - (a.cx > 0.5 || b.cx < 0.5 ? 60 : 0)
+      + 25 * (Math.min(2, a.digits) + Math.min(2, b.digits)) - 20 * ((a.edge ? 1 : 0) + (b.edge ? 1 : 0)) - (my(a) + my(b)) * 0.05 - 80 * Math.abs(a.cx + b.cx - 1) + 60 * (b.cx - a.cx); // en miroir et loin l'un de l'autre : sur certains tableaux la période est aussi grande, entre les deux
     if (v > best) { best = v; pair = [a, b]; }
   }
   if (pair) { pair[0].guess = 'home'; pair[1].guess = 'away'; }
+  else { const seul = rest.filter((f) => !f.edge && Math.abs(f.cx - 0.5) >= 0.1 && !petit(taille(f))).sort((a, b) => b.digits - a.digits || a.h - b.h)[0]; if (seul) seul.guess = seul.cx < 0.5 ? 'home' : 'away'; }
   if (opts.fouls && !white) foulPair(found, board); // avant la période : une faute ne doit pas être prise pour elle
   // période : chiffre seul hors du chrono, au centre avant tout (souvent plus petit que les fautes), jamais un reflet collé au bord
   const inClock = (f) => clock && f.cx > clock.zone.x && f.cx < clock.zone.x + clock.zone.w && f.zone.y + f.zone.h / 2 > clock.zone.y && f.zone.y + f.zone.h / 2 < clock.zone.y + clock.zone.h;
@@ -682,7 +820,30 @@ function autoDetect(board, opts = {}) {
   if (per) per.guess = 'period';
   for (const f of found) if (!f.guess) f.guess = 'none';
   if (!found.length && !white) return autoDetect(board, { ...opts, white: true }); // tableau à LED blanches
-  return found.map(({ zone, text, guess }) => ({ zone, text, guess }));
+  return found.filter((f) => f.guess !== 'none' || !inClock(f)).map(({ zone, text, guess }) => ({ zone, text, guess })); // les deux points du chrono ne sont pas un nombre
 }
 
-module.exports = { autoDetect, findFouls, isFoul, decodeJpeg, encodeJpeg, warp, boardSize, analyzeZone, readZones, readBoard, maskToJpeg, glyphFeatures, parseValue };
+// ---------- La preuve par les nombres ----------
+// On cherche les nombres du tableau sans rien savoir de la salle : tombent-ils pile sur les cadres du score, de la même couleur, avec les mêmes chiffres ? C'est bien ce tableau, bien placé.
+// → ce que cette image apprend de chaque nombre : { id: { color, minBrightness, clarte, lignes } }, ou null.
+// place : on sait déjà où est le tableau, le score suffit, et le chrono a le droit d'être caché. Sinon il faut les trois, au bon endroit : des cadres décalés d'un chiffre liraient « 2 » au lieu de « 27 », coupé au bord du tableau.
+// Les témoins : la période et le chrono finissent toujours au même endroit (sauf le chrono qui montre des dixièmes, un chiffre plus à gauche sur bien des tableaux). Un score aussi, ou bien il commence au même endroit.
+// Cadres dessinés à la main : on ne sait pas les retrouver, ils doivent au moins se lire.
+function preuve(board, zones, { vus = findNumbers(board), place: sure } = {}) {
+  const les = (...f) => zones.filter((z) => f.includes(z.field)), score = les('home', 'away'), surs = !sure || score.length < 2 ? les('home', 'away', 'clock') : score, colore = (z) => z.color !== '' && z.color !== null && z.color !== undefined; if (!surs.length) return null;
+  const entier = (z, t) => z.field !== 'clock' || t.length > 2; // « 4:12 » dont on ne voit que le « 2 » n'est pas un chrono
+  if (!surs.every(colore)) { const l = readZones(board, zones); return surs.every((z) => l[z.id].ok && entier(z, l[z.id].text)) ? {} : null; }
+  const commun = (z, f, x, w) => Math.min(z[x] + z[w], f[x] + f[w]) - Math.max(z[x], f[x]), neuf = {}, vu = {}, cale = {}; // cale : quel bord de ce nombre est à sa place
+  const place = ({ zone: f, text }) => { const case1 = text[0] === '1' ? 0.45 * f.h * board.h / board.w : 0; return { ...f, x: f.x - case1, w: f.w + case1 }; }; // un « 1 » n'allume que le côté droit de sa case
+  for (const z of zones.filter(colore)) {
+    const f = vus.find((v) => { const f = place(v), haut = commun(z, f, 'y', 'h'); return commun(z, f, 'x', 'w') > 0.5 * Math.min(z.w, f.w) && (haut > 0.75 * Math.max(z.h, f.h) || (haut > 0.9 * f.h && f.h > 0.5 * z.h)) && hueGap(Number(z.color), Number(f.color)) <= 30; });
+    if (f) { neuf[z.id] = { color: f.zone.color, minBrightness: f.zone.minBrightness, clarte: undefined, lignes: undefined }; vu[z.id] = f; const pas = 0.62 * f.zone.h * board.h / board.w, la = (a, b) => Math.abs(a - b) < 0.3 * pas; cale[z.id] = la(f.zone.x + f.zone.w, z.x + z.w) ? 'droite' : la(f.zone.x, z.x) || la(place(f).x, z.x) ? 'gauche' : ''; } else if (surs.includes(z)) return null;
+  }
+  const droite = (z) => cale[z.id] === 'droite', fixes = [...les('clock').filter((z) => !z.dixiemes), ...les('period')], temoins = fixes.filter((z) => vu[z.id] && !(z.field === 'clock' && vu[z.id].dixiemes));
+  if (!sure && !(temoins.every(droite) && (temoins.length ? score.every((z) => cale[z.id]) : !fixes.length && score.every(droite)))) return null;
+  const essai = (l) => l.map((z) => ({ ...z, ...neuf[z.id] })), appris = apprend(board, essai(zones)); for (const id of Object.keys(neuf)) Object.assign(neuf[id], appris[id]);
+  const lu = readZones(board, essai(zones)), bon = (z) => lu[z.id].ok && lu[z.id].text === vu[z.id].text; if (!surs.every((z) => bon(z) && entier(z, vu[z.id].text))) return null;
+  for (const z of zones) if (neuf[z.id] && !bon(z)) delete neuf[z.id]; return neuf;
+}
+
+module.exports = { homography, apprend, preuve, nombres: findNumbers, autoDetect, findFouls, isFoul, decodeJpeg, encodeJpeg, warp, boardSize, analyzeZone, readZones, readBoard, maskToJpeg, glyphFeatures, parseValue };

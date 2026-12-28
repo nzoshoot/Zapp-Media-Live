@@ -1,10 +1,10 @@
 {
-  "build": 20270202,
-  "name": "3.8",
-  "sha256": "ff583be43c9ec25095faf8af8176526e083338b169a1f36c02d1f8977ccda1e2",
+  "build": 20270203,
+  "name": "3.9",
+  "sha256": "258ec3718757c224fcc9a91aa980a7f2909e94d078346a401023e7b665522487",
   "notes": [
-    "Les fautes se comptent seules",
-    "Un score plus sûr",
-    "Le score final reste affiché"
+    "Chaque salle est reconnue",
+    "La caméra peut bouger",
+    "Prépare une salle chez toi"
   ]
 }
