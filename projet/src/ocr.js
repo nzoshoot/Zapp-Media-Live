@@ -944,4 +944,4 @@ function prouve(board, zones, { vus = findNumbers(board), place: sure } = {}) {
   for (const z of zones) if (neuf[z.id] && !bon(z)) delete neuf[z.id]; return neuf;
 }
 
-module.exports = { homography, apprend, retient: traits.apprend, preuve, nombres: findNumbers, autoDetect, detecte, cadre, cale, relit, doucement: traits.doucement, parTraits, findFouls, isFoul, decodeJpeg, encodeJpeg, warp, boardSize, analyzeZone, readZones, readBoard, maskToJpeg, glyphFeatures, parseValue };
+module.exports = { homography, apprend, retient: traits.apprend, preuve, nombres: findNumbers, autoDetect, detecte, cadre, cale, relit, doucement: traits.doucement, parTraits, findFouls, isFoul, decodeJpeg, encodeJpeg, crop, warp, boardSize, analyzeZone, readZones, readBoard, maskToJpeg, glyphFeatures, parseValue };

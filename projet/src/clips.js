@@ -7,7 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const { frDate } = require('./fr');
 const { Toile, teinte, largeur, ajuste, lignes, hexa, NAVY, JAUNE, BLANC } = require('./formes');
-const os = require('os');
+const { FORMATS, calque, taille } = require('./carte');
+const os = require('os'), crypto = require('crypto');
 const { spawn, spawnSync } = require('child_process');
 
 const ASSETS = path.join(__dirname, '..', 'assets');
@@ -41,6 +42,7 @@ function findFfmpeg() {
 
 const clean = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'X';
 const pad = (n) => String(n).padStart(2, '0');
+const score = ({ home, away }) => `${home.short} ${home.score} – ${away.score} ${away.short}`;
 
 class Clips {
   constructor({ dataDir, onChange, hold }) {
@@ -53,10 +55,11 @@ class Clips {
     try { this.list = JSON.parse(fs.readFileSync(this.listFile, 'utf8')); } catch (e) { this.list = []; }
     // un clip resté « en cours » vient d'un arrêt brutal : on le marque en erreur
     for (const c of this.list) if (c.status === 'en cours') { c.status = 'erreur'; c.error = 'L’appli a été arrêtée pendant la fabrication'; }
-    this.queue = []; this.busy = false;
+    this.queue = []; this.busy = false; this.children = new Set();
+    this.cartes = new Map(); // les dernières images « score final » préparées pour une photo, par clé
     this.ffmpeg = findFfmpeg();
     this.ensureWork();
-    process.on('exit', () => { if (this.child) try { this.child.kill(); } catch (e) { /* déjà fini */ } }); // appli fermée : ffmpeg ne reste pas derrière
+    process.on('exit', () => { for (const p of this.children) try { p.kill(); } catch (e) { /* déjà fini */ } }); // appli fermée : ffmpeg ne reste pas derrière
   }
 
   // dossier de travail + polices (en vrai fichier pour ffmpeg, pas dans l'exe) ; recréés s'ils ont été effacés
@@ -75,7 +78,7 @@ class Clips {
   unique(base) { let b = base; for (let n = 2; this.list.some((c) => c.file.startsWith(b + '.')); n++) b = `${base}-${n}`; return b; }
   get available() { return !!this.ffmpeg; }
   // les moments forts ne poussent jamais tes propres clips hors de la liste
-  publicList(n = 60) { let own = 0, auto = 0; return this.list.filter((c) => (c.auto ? auto++ < 40 : own++ < n)).map(({ src, ...c }) => c); }
+  publicList(n = 60) { let own = 0, auto = 0; return this.list.filter((c) => (c.auto ? auto++ < 40 : own++ < n)).map(({ src, job, ...c }) => (job ? { ...c, photo: true } : c)); } // photo : on sait encore de quel match il s'agit, une photo peut s'y mettre
   // « Garder » : le moment fort rejoint tes clips
   keep(ids) {
     const want = new Set([].concat(ids).map(String)); let n = 0;
@@ -88,7 +91,7 @@ class Clips {
     const d = new Date();
     const label = job.label ? job.label : job.slow ? 'RALENTI' : job.manual ? 'ACTION' : 'REPLAY';
     const base = this.unique(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}h${pad(d.getMinutes())}-${pad(d.getSeconds())}_${clean(job.home.short)}-${job.home.score}-${job.away.score}-${clean(job.away.short)}_${clean(label).toLowerCase()}`);
-    const clip = { id: Math.random().toString(16).slice(2, 10), file: base + '.mp4', thumb: base + '.jpg', label, score: `${job.home.short} ${job.home.score} – ${job.away.score} ${job.away.short}`, meta: job.meta || '', at: Date.now(), status: 'en cours', error: '', seconds: Math.round(job.durSec * (job.speed ? 100 / job.speed : 1)) };
+    const clip = { id: Math.random().toString(16).slice(2, 10), file: base + '.mp4', thumb: base + '.jpg', label, score: score(job), meta: job.meta || '', at: Date.now(), status: 'en cours', error: '', seconds: Math.round(job.durSec * (job.speed ? 100 / job.speed : 1)) };
     if (job.auto) clip.auto = true;
     // la vidéo d'OBS, et le passage : c'est elle qui repasse en plein écran à la mi-temps (le clip, lui, est vertical)
     clip.src = { file: job.src, dur: job.durSec, speed: job.speed || 100, slow: !!job.slow, ...(job.fromEnd !== undefined ? { fromEnd: job.fromEnd } : { start: job.startSec }) };
@@ -113,7 +116,7 @@ class Clips {
   montage(ids) {
     const want = new Set((ids || []).map(String));
     const all = this.list.filter((c) => want.has(c.id) && c.status === 'prêt').sort((a, b) => a.at - b.at);
-    const picked = all.filter((c) => c.type !== 'image' && !ASSEMBLED.includes(c.label)), card = all.filter((c) => c.type === 'image').pop();
+    const picked = all.filter((c) => c.type !== 'image' && !ASSEMBLED.includes(c.label)), card = all.filter((c) => c.type === 'image' && c.format !== 'post').pop();
     if (picked.length < 2) throw new Error('Choisis au moins 2 clips vidéo (les résumés et montages ne comptent pas)');
     if (picked.length > 12) throw new Error('12 clips maximum par montage');
     return this.assemble('MONTAGE', picked, card, picked[picked.length - 1].score, picked[picked.length - 1].file.replace(/^[^_]*_[^_]*_|_[^_]*$/g, ''));
@@ -147,7 +150,7 @@ class Clips {
       if (picked.length >= 8 || total + sec > 50) break;
       picked.unshift(c); total += sec;
     }
-    return this.assemble('RÉSUMÉ', picked, card, `${job.home.short} ${job.home.score} – ${job.away.score} ${job.away.short}`, `${clean(job.home.short)}-${job.home.score}-${job.away.score}-${clean(job.away.short)}`);
+    return this.assemble('RÉSUMÉ', picked, card, score(job), `${clean(job.home.short)}-${job.home.score}-${job.away.score}-${clean(job.away.short)}`);
   }
 
   assemble(label, picked, card, score, match) {
@@ -210,15 +213,15 @@ class Clips {
 
   run(args, timeoutMs = 180000) {
     return new Promise((resolve, reject) => {
-      const p = this.child = spawn(this.ffmpeg, args, { cwd: this.work, windowsHide: true });
+      const p = spawn(this.ffmpeg, args, { cwd: this.work, windowsHide: true }); this.children.add(p);
       // le direct passe avant : ffmpeg tourne en priorité basse
       // (« en dessous de la normale » plutôt que « basse » : sous Windows, « basse » peut être étouffée par OBS)
       try { os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) { /* non autorisé */ }
       let err = '';
       p.stderr.on('data', (d) => { err = (err + d).slice(-3000); });
       const t = setTimeout(() => { p.kill(); reject(new Error('Fabrication trop longue')); }, timeoutMs);
-      p.on('error', (e) => { clearTimeout(t); reject(e); });
-      p.on('close', (code) => { clearTimeout(t); code === 0 ? resolve() : reject(new Error((err.trim().split('\n').pop() || 'ffmpeg a échoué'))); });
+      p.on('error', (e) => { clearTimeout(t); this.children.delete(p); reject(e); });
+      p.on('close', (code) => { clearTimeout(t); this.children.delete(p); code === 0 ? resolve() : reject(new Error((err.trim().split('\n').pop() || 'ffmpeg a échoué'))); });
     });
   }
 
@@ -236,8 +239,9 @@ class Clips {
   //  - la carte de fin : une ligne par équipe (logo, nom entier, score), la case du vainqueur en jaune
   //    (si son maillot est déjà jaune : sa case reste blanche, et c'est celle du perdant qui s'éteint).
   // Retourne { inputs: [...args -i], chain: 'filtres', out, bottom } pour l'entrée [base].
-  tableau(job, y, titre, infos, entree, { txt, D, base, forme }) {
-    const { home, away } = job, eq = [home, away], P0 = path.join(ASSETS, FONTS[0]), H = 233, S = 55, y1 = y + 89 + 5;
+  tableau(job, y, titre, infos, entree, { txt, D, base, forme, net }) {
+    const { home, away } = job, pose = `overlay=${net ? 'format=rgb:' : ''}`, // net : une image, pas une vidéo : aucune couleur n'est arrondie
+      eq = [home, away], P0 = path.join(ASSETS, FONTS[0]), H = 233, S = 55, y1 = y + 89 + 5;
     const t = new Toile(LARGE, 89 + 5 + H + (job.final ? 5 + H : 0)), draws = [], logos = [];
     const tons = [teinte(home.color), teinte(away.color, '#FFD43B')], cent = Math.max(...eq.map((e) => String(e.score).length)) > 2;
     const mot = (nom, texte, max, tailles, couleur, cx, by) => { const a = ajuste(P0, texte, max, tailles); draws.push(D(0, txt(nom, a.texte), a.taille, couleur, `${X0 + Math.round(cx)}-text_w/2`, base(by(a.taille)))); };
@@ -273,10 +277,10 @@ class Clips {
       });
     }
     const inputs = ['-i', forme('tableau', t)];
-    let chain = `[${entree}:v]format=rgba[fm];[base][fm]overlay=x=${X0}:y=${y}:eof_action=repeat,${draws.join(',')}[c0]`;
+    let chain = `[${entree}:v]format=rgba[fm];[base][fm]${pose}x=${X0}:y=${y}:eof_action=repeat,${draws.join(',')}[c0]`;
     logos.forEach((g, i) => {
       inputs.push('-i', g.file);
-      chain += `;[${entree + 1 + i}:v]scale=${g.d}:${g.d}:force_original_aspect_ratio=decrease,format=rgba[lg${i}];[c${i}][lg${i}]overlay=x=${g.cx}-w/2:y=${g.cy}-h/2:eof_action=repeat[c${i + 1}]`;
+      chain += `;[${entree + 1 + i}:v]scale=${g.d}:${g.d}:force_original_aspect_ratio=decrease,format=rgba[lg${i}];[c${i}][lg${i}]${pose}x=${g.cx}-w/2:y=${g.cy}-h/2:eof_action=repeat[c${i + 1}]`;
     });
     return { inputs, chain, out: `c${logos.length}`, bottom: y + t.h };
   }
@@ -323,27 +327,49 @@ class Clips {
 
   // Carte « score final » : une image verticale à poster en story après le match
   finalCard(job) {
-    const d = new Date();
-    const base = this.unique(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}h${pad(d.getMinutes())}-${pad(d.getSeconds())}_${clean(job.home.short)}-${job.home.score}-${job.away.score}-${clean(job.away.short)}_score-final`);
-    const clip = { id: Math.random().toString(16).slice(2, 10), type: 'image', file: base + '.png', thumb: base + '.jpg', label: 'SCORE FINAL', score: `${job.home.short} ${job.home.score} – ${job.away.score} ${job.away.short}`, meta: job.meta || '', at: Date.now(), status: 'en cours', error: '', seconds: 0 };
+    const clip = this.image(job, 'score-final', '.png');
     if (!this.ffmpeg) { clip.status = 'erreur'; clip.error = 'ffmpeg.exe introuvable : il doit être à côté de ZappMediaLive.exe'; }
     this.list.unshift(clip); this.save(); this.onChange();
     // fabriquée à la suite des clips (jamais deux ffmpeg en même temps pendant le direct)
-    if (this.ffmpeg) { this.queue.push({ clip, run: () => this.cardRender(clip, job, d) }); this.next(); }
+    if (this.ffmpeg) { this.queue.push({ clip, run: () => this.cardRender(clip, job) }); this.next(); }
     return clip;
   }
 
-  async cardRender(clip, job, d) {
+  // une image « score final » de plus : son nom, et de quoi la refaire plus tard avec une photo, même quand un autre match a commencé
+  image(job, nom, ext, plus) {
+    const d = new Date(), base = this.unique(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}h${pad(d.getMinutes())}-${pad(d.getSeconds())}_${clean(job.home.short)}-${job.home.score}-${job.away.score}-${clean(job.away.short)}_${nom}`);
+    const cote = ({ logoFile, ...e }) => e, { sponsorFile, signature, home, away, ...reste } = job;
+    return { id: Math.random().toString(16).slice(2, 10), type: 'image', file: base + ext, thumb: base + (ext === '.jpg' ? '-mini.jpg' : '.jpg'), label: 'SCORE FINAL', score: score(job), meta: job.meta || '', at: Date.now(), status: 'en cours', error: '', seconds: 0, ...plus, job: { ...reste, home: cote(home), away: cote(away) } };
+  }
+
+  // Avec ta photo, 1 : ce que le téléphone pose dessus, en story et en publication. Tant que rien ne change, la même image revient aussitôt.
+  async carte(job) {
+    if (!this.ffmpeg) throw new Error('ffmpeg.exe introuvable : il doit être à côté de ZappMediaLive.exe');
+    const { home, away, sport, date, signature, sponsorFile } = job, cle = crypto.createHash('sha1').update(JSON.stringify([home, away, sport, new Date(date).toDateString(), signature, sponsorFile])).digest('hex').slice(0, 16), sur = { assets: ASSETS, police: FONTS[0], logo: BRAND_FULL };
+    const c = this.cartes.get(cle) || { job, vues: (async () => ({ story: await calque(this, job, 'story', sur), post: await calque(this, job, 'post', sur) }))() }; this.cartes.delete(cle); this.cartes.set(cle, c); if (this.cartes.size > 8) this.cartes.delete(this.cartes.keys().next().value);
+    try { return { cle, score: score(job), ...(await c.vues) }; } catch (e) { this.cartes.delete(cle); throw e; }
+  }
+  // 2 : l'image finie, telle qu'il l'a montrée, rangée avec tes clips. remplace : la même, avant de reprendre le cadrage
+  async photo(cle, format, buf, remplace) {
+    const c = this.cartes.get(cle), f = FORMATS[format], non = (code, m) => Object.assign(new Error(m), { code });
+    if (!f || taille(buf) !== `${f.w}x${f.h}`) throw non(400, 'Cette image n’est pas au bon format'); if (!c) throw non(409, 'L’appli a redémarré sur le PC : recommence');
+    const clip = this.image(c.job, `score-final-${format === 'post' ? 'publication' : 'story'}`, '.jpg', { format, status: 'prêt', size: buf.length }), ici = (x) => path.join(this.dir, x);
+    fs.writeFileSync(ici(clip.file), buf); await this.run(['-hide_banner', '-y', '-i', ici(clip.file), '-vf', 'scale=377:-2', ici(clip.thumb)]).catch(() => { clip.thumb = clip.file; });
+    this.list.unshift(clip); if (this.list.some((x) => x.id === remplace && x.format === format)) try { this.remove(remplace); } catch (e) { /* elle sert au résumé en cours : elle reste */ }
+    this.save(); this.onChange(); return { clip, job: c.job };
+  }
+
+  async cardRender(clip, job) {
     const id = clip.id, files = [];
-    try { await this.cardRenderIn(clip, job, d, id, files); } finally {
+    try { await this.cardRenderIn(clip, job, id, files); } finally {
       for (const f of files) { try { fs.unlinkSync(path.join(this.work, f)); } catch (e) { /* rien */ } }
     }
   }
 
-  async cardRenderIn(clip, job, d, id, files) {
+  async cardRenderIn(clip, job, id, files) {
     // Même tableau que les clips. Avec un partenaire, l'ensemble commence à 233 px ; sans, à 377 : le regard tombe au nombre d'or de l'image.
-    const e = this.encre(id, files), { txt, D } = e, P0 = path.join(ASSETS, FONTS[0]), haut = job.sponsorFile ? 233 : 377;
-    const tab = this.tableau({ ...job, final: true }, haut + 176 + 55, 'SCORE FINAL', `${job.sport || ''} · ${frDate(d)}`.replace(/^ · /, ''), 0, e);
+    const e = { ...this.encre(id, files), net: true }, { txt, D } = e, P0 = path.join(ASSETS, FONTS[0]), haut = job.sponsorFile ? 233 : 377;
+    const tab = this.tableau({ ...job, final: true }, haut + 176 + 55, 'SCORE FINAL', `${job.sport || ''} · ${frDate(new Date(job.date || Date.now()))}`.replace(/^ · /, ''), 0, e);
     const after = ['null'], inputs = [...tab.inputs], n = inputs.length / 2, sig = String(job.signature || '').trim();
     let y = tab.bottom;
     if (sig) {
@@ -355,10 +381,10 @@ class Clips {
     if (job.sponsorFile) {
       after.push(D(0, txt('part', 'PARTENAIRE DU MATCH'), 34, 'white', '(w-text_w)/2', e.base(y + 79)));
       inputs.push('-i', e.forme('plaque', new Toile(610, 233).case(0, 0, 610, 233, BLANC, { g: 55, d: 55 })), '-i', job.sponsorFile);
-      fin = `;[${n}:v]format=rgba[pl];[t0][pl]overlay=x=235:y=${y + 100}[t1];[${n + 1}:v]scale=474:165:force_original_aspect_ratio=decrease,format=rgba[sp];[t1][sp]overlay=x=(W-w)/2:y=${y + 100 + 116}-h/2[t2]`;
+      fin = `;[${n}:v]format=rgba[pl];[t0][pl]overlay=format=rgb:x=235:y=${y + 100}[t1];[${n + 1}:v]scale=474:165:force_original_aspect_ratio=decrease,format=rgba[sp];[t1][sp]overlay=format=rgb:x=(W-w)/2:y=${y + 100 + 116}-h/2[t2]`;
     }
     const nBg = inputs.length / 2; inputs.push('-i', BRAND_BG, '-i', BRAND_FULL);
-    const fc = `[${nBg}:v]scale=1080:1920,format=rgb24[base];${tab.chain};[${tab.out}]${after.join(',')}[t0]${fin};[${nBg + 1}:v]format=rgba[zb];[${fin ? 't2' : 't0'}][zb]overlay=x=(W-w)/2:y=${haut}[v]`;
+    const fc = `[${nBg}:v]scale=1080:1920,format=rgb24[base];${tab.chain};[${tab.out}]${after.join(',')}[t0]${fin};[${nBg + 1}:v]format=rgba[zb];[${fin ? 't2' : 't0'}][zb]overlay=format=rgb:x=(W-w)/2:y=${haut}[v]`;
     await this.run(['-hide_banner', '-y', ...inputs, '-filter_complex', fc, '-map', '[v]', '-frames:v', '1', path.join(this.dir, clip.file)], 60000);
     await this.run(['-hide_banner', '-y', '-i', path.join(this.dir, clip.file), '-vf', 'scale=377:-2', path.join(this.dir, clip.thumb)]).catch(() => {});
   }

@@ -110,6 +110,12 @@ Les fautes sont éteintes ? Laisse leurs cases vides, ou place leurs cadres quan
 
 **Mode expert** (en bas de la première étape) : couleur des LED, sensibilité, fusion des points, et **Apprentissage** pour les tableaux qui ne sont pas à segments (écran vidéo, police spéciale).
 
+**Un score mal lu ? Corrige-le, l'appli garde l'image** du tableau à cet instant, avec ce qu'elle a lu et ce que tu as mis.
+- Rien ne s'affiche pendant le match. Après **FIN DU MATCH**, touche **erreurs de lecture** ; plus tard, **Réglages → Lecture auto du tableau**.
+- **Envoyer** réunit tout en une seule image. Mets-la dans ta conversation avec Claude : la lecture sera corrigée sur ton vrai tableau. Le petit carré noir et blanc contient le réglage de la salle, ne le coupe pas.
+- Seul le tableau est gardé : l'image s'arrête à ses bords. Cinq au plus, les dernières. Rien ne part tout seul, et **Tout effacer** vide la liste.
+- La table était simplement en retard, et le tableau affiche ensuite ton score ? L'image s'efface toute seule : ce n'était pas une erreur.
+
 **Conditions pour une lecture fiable :**
 - Caméra du tableau **sur trépied**. Un coup dedans n'est pas grave, mais rien n'est lu pendant que l'appli cherche le tableau.
 - Tableau assez grand dans l'image : idéalement au moins 1/3 de la largeur.
@@ -178,7 +184,7 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - Pour arrêter : touche **DIRECT**, puis **maintiens** le bouton. Un simple toucher n'arrête rien.
 - **La jauge** sur l'image montre le son que le public entend.
 - **Place sur le PC** : s'il en reste trop peu pour enregistrer le match, la fenêtre du direct le dit avant que tu lances.
-- **Alertes** en haut de l'écran : connexion faible ou coupée, direct arrêté, aucun son, son saturé, PC à la peine, disque presque plein. L'iPhone ne vibre pas (Safari ne le permet pas) : garde l'appli à l'écran.
+- **Alertes** en haut de l'écran : caméra figée ou noire, connexion faible ou coupée, direct arrêté, aucun son, son saturé, PC à la peine, disque presque plein. L'iPhone ne vibre pas (Safari ne le permet pas) : garde l'appli à l'écran.
 
 **Régler tes 3 caméras (une fois, OBS ouvert)**
 - Touche un bouton **CAM** vide, choisis la caméra dans la liste, **Enregistrer**. Le nom se remplit tout seul ; tu peux en taper un autre.
@@ -186,6 +192,13 @@ Les touches sont en pause quand tu écris dans un champ ou qu'une fenêtre est o
 - Sans OBS ouvert, les 3 boutons restent visibles mais grisés : ouvre OBS et ils s'activent.
 - Pour changer plus tard : **appui long** sur le bouton, ou **Réglages → Mes 3 caméras**.
 - Les équipes changent de côté à la mi-temps ? **Réglages → Mes 3 caméras → Inverser CAM 2 et CAM 3**.
+
+**Une caméra lâche ? Tu le sais tout de suite**
+- L'appli surveille tes 3 caméras et celle du tableau, **même hors antenne**. Pendant le direct, une alerte te dit laquelle et quoi faire : « CAM 2 est figée ».
+- **Figée** : le plus souvent un câble débranché ou un boîtier USB qui a lâché. **Noire** : une batterie vide, un cache ou une caméra éteinte.
+- Son bouton passe en gris avec le mot en orange : tu ne la mets pas à l'antenne par erreur. Elle revient ? L'appli te le dit aussi.
+- La caméra du tableau est figée ? L'appli arrête de lire le score, plutôt que de garder un vieux nombre. Note-le à la main.
+- Une photo, un écran d'ordinateur ou un logo ne déclenchent rien : ils ont le droit de ne pas bouger.
 
 **Nouveau quart-temps, nouvelle mi-temps, nouvelle période, nouveau set**
 - À la fin du temps, chrono arrêté, un bouton **Passer à : 3e quart-temps** apparaît sous le chrono, avec le bon mot selon le sport. À tout autre moment, touche la **pastille de période** à côté du chrono. Il passe à la période suivante, prépare le chrono (à l'arrêt) et l'annonce 6 secondes sur le direct.
@@ -279,6 +292,10 @@ Tu n'as rien à faire pendant le match. Le clip se fabrique en quelques secondes
 
 - **Le rendu** : en haut, le **score en très grand**, une moitié par équipe, à ses couleurs et avec son logo ; au milieu, l'action en entier (rien n'est coupé sur les côtés) ; en bas, **ton @** et « Tous les matchs en direct ». Tout est placé hors des zones cachées par les boutons de TikTok et Instagram.
 - **Carte « score final »** : une image verticale (une ligne par équipe avec logo, nom entier et score, la case du vainqueur en jaune, la date, ton @, ton partenaire principal) pour ta story. Proposée après FIN DU MATCH, ou bouton **Score final** dans l'onglet Clips. Pour l'enregistrer : appui long sur l'image → Ajouter à Photos.
+- **Score final avec ta photo** : ta plus belle photo du match derrière le score, avec les logos, ton @ et ton partenaire principal. Après FIN DU MATCH, touche **Score final avec ta photo**, ou **Score final** dans l'onglet Clips. Pour un match plus ancien, ouvre sa carte dans l'onglet Clips, puis **Mettre ma photo derrière**.
+  - Glisse pour cadrer, écarte deux doigts pour agrandir. Le texte ne bouge pas : tu vois exactement ce qui sera publié.
+  - Deux images sortent d'un coup : une **story** (9:16) et une **publication** (4:5), chacune avec son cadrage.
+  - Ta photo reste sur ton téléphone : seules les deux images arrivent dans tes clips. **Sans photo** fait la carte habituelle.
 - **CLIP** (à côté de RALENTI) : garde la dernière action en clip **sans la repasser à l'antenne**. Juste après un replay ou une pub, il attend 4 secondes de direct pour ne garder que du jeu.
 - **Onglet Clips** sur l'iPhone : regarde, enregistre ou supprime chaque clip. Le clip arrive dans Fichiers → Téléchargements ; de là, Partager → **Enregistrer la vidéo** pour l'avoir dans Photos.
 - **Sur le PC** : tous les clips sont dans `donnees\clips` (bouton **Ouvrir le dossier** sur la page PC). Les noms sont lisibles : `2026-12-23_21h04-12_ASM-66-73-VBC_ralenti.mp4`.
@@ -364,6 +381,7 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 3. [ ] **Installer dans OBS** cliqué : l'habillage apparaît dans toutes tes scènes.
 4. [ ] L'iPhone ouvre l'appli depuis l'écran d'accueil : aucune pastille d'alerte en haut, l'image du direct s'affiche, les 4 barres de la page PC sont vertes.
 5. [ ] Toucher une caméra sur l'iPhone change bien la scène dans OBS, et toucher un score l'affiche à l'antenne.
+5 bis. [ ] Enregistrement lancé, débranche une caméra 15 secondes : l'appli dit laquelle est figée ou noire, puis qu'elle est revenue.
 6. [ ] Salle réglée en 3 gestes : l'écran « C'est réglé » affiche les bonnes valeurs. Pousse un peu la caméra du tableau : la lecture reprend toute seule.
 7. [ ] Un point marqué sur le tableau officiel apparaît dans l'habillage en moins d'une seconde.
 7 bis. [ ] Au basket ou au futsal : réponds **Oui** à la question sur les fautes, puis vérifie qu'une faute de plus au tableau s'ajoute sur la plaque **Fautes**.
@@ -376,6 +394,7 @@ Ta signature (ton @) se change dans **Réglages → Ton @ sur les réseaux**. Me
 13. [ ] Une pub vidéo et une pub image passent à l'antenne puis reviennent au direct. Le bouton STOP coupe tout de suite.
 13 bis. [ ] Lance un enregistrement OBS de 2 minutes avec un partenaire actif : son bilan apparaît dans la page des pubs.
 14. [ ] Après un REPLAY, un clip vertical apparaît dans l'onglet Clips en quelques secondes, avec le score et ton @.
+14 bis. [ ] Clips → **Score final** : choisis une photo dans ton téléphone, cadre-la, touche **Créer les deux images**. La story et la publication arrivent dans tes clips.
 15. [ ] (Facultatif) Pendant un essai, débranche le Wi-Fi 10 secondes en notant 2 points : le bandeau rouge apparaît, puis les points arrivent au retour.
 
 ## 10. La marque Zapp Media Live (kit livré)

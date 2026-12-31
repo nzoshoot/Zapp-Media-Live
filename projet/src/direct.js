@@ -10,8 +10,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const db = (mul) => (mul > 0.00001 ? 20 * Math.log10(mul) : -100);
 
 class Direct {
-  constructor({ obs, onChange, onLevel, inPlayback, place }) {
-    this.obs = obs; this.onChange = onChange; this.place = place; this.onLevel = onLevel || (() => {}); this.inPlayback = inPlayback || (() => false);
+  constructor({ obs, onChange, onLevel, inPlayback, place, cameras }) {
+    this.cameras = cameras || (() => []); this.obs = obs; this.onChange = onChange; this.place = place; this.onLevel = onLevel || (() => {}); this.inPlayback = inPlayback || (() => false);
     this.state = { stream: false, record: false, busy: '', service: '', net: '', pc: '', disk: 0, diskLow: false, kbps: 0, lost: 0, sound: '', stopped: 0 };
     this.samples = []; this.bad = {}; this.asked = 0; this.reset();
     obs.on('event', (type, d) => {
@@ -163,19 +163,21 @@ class Direct {
     this.set({ sound: now - this.heardAt > SILENCE_MS ? 'muet' : this.hot.length >= 12 ? 'sature' : 'ok' });
   }
 
-  // La chose la plus grave d'abord
-  alert() {
-    const s = this.state, live = s.stream || s.record;
-    if (s.stream && s.net === 'coupé') return { key: 'coupe', level: 'ko', text: 'Connexion coupée', help: 'OBS essaie de se reconnecter tout seul. Vérifie le Wi-Fi ou le partage de connexion du PC.' };
-    if (s.stopped) return { key: 'arret', level: 'ko', text: 'Le direct s’est arrêté', help: 'Personne ne l’a arrêté depuis l’appli. Vérifie internet sur le PC, puis relance-le.' };
-    if (live && s.sound === 'muet') return { key: 'muet', level: 'ko', text: 'Aucun son dans le direct', help: 'Vérifie que le micro est branché, allumé, et qu’il n’est pas coupé dans OBS.' };
-    if (s.stream && s.net === 'faible') return { key: 'faible', level: 'warn', text: 'Connexion trop faible', help: 'Des images se perdent : rapproche le PC de la box ou passe en câble.' };
-    if (live && s.pc === 'lent') return { key: 'pc', level: 'warn', text: 'Le PC n’arrive plus à suivre', help: 'L’image saccade. Ferme les autres logiciels ouverts sur le PC.' };
-    if (live && s.diskLow) return { key: 'disque', level: 'warn', text: 'Disque presque plein', help: `Il reste ${s.disk ? s.disk + ' Go' : 'moins de 1 Go'} sur le PC pour l’enregistrement et les replays.` };
-    if (live && s.sound === 'sature') return { key: 'sature', level: 'warn', text: 'Le son sature', help: 'Baisse un peu le volume du micro dans OBS.' };
-    return null;
+  // Tout ce qui ne va pas, la chose la plus grave d'abord : fermer une alerte ne cache pas les suivantes
+  alerts() {
+    const s = this.state, live = s.stream || s.record, l = [], cams = live ? this.cameras() : [], voir = (niveau) => l.push(...cams.filter((a) => a.level === niveau));
+    if (s.stream && s.net === 'coupé') l.push({ key: 'coupe', level: 'ko', text: 'Connexion coupée', help: 'OBS essaie de se reconnecter tout seul. Vérifie le Wi-Fi ou le partage de connexion du PC.' });
+    if (s.stopped) l.push({ key: 'arret', level: 'ko', text: 'Le direct s’est arrêté', help: 'Personne ne l’a arrêté depuis l’appli. Vérifie internet sur le PC, puis relance-le.' });
+    voir('ko');
+    if (live && s.sound === 'muet') l.push({ key: 'muet', level: 'ko', text: 'Aucun son dans le direct', help: 'Vérifie que le micro est branché, allumé, et qu’il n’est pas coupé dans OBS.' });
+    if (s.stream && s.net === 'faible') l.push({ key: 'faible', level: 'warn', text: 'Connexion trop faible', help: 'Des images se perdent : rapproche le PC de la box ou passe en câble.' });
+    voir('warn');
+    if (live && s.pc === 'lent') l.push({ key: 'pc', level: 'warn', text: 'Le PC n’arrive plus à suivre', help: 'L’image saccade. Ferme les autres logiciels ouverts sur le PC.' });
+    if (live && s.diskLow) l.push({ key: 'disque', level: 'warn', text: 'Disque presque plein', help: `Il reste ${s.disk ? s.disk + ' Go' : 'moins de 1 Go'} sur le PC pour l’enregistrement et les replays.` });
+    if (live && s.sound === 'sature') l.push({ key: 'sature', level: 'warn', text: 'Le son sature', help: 'Baisse un peu le volume du micro dans OBS.' });
+    return l;
   }
-  publicState() { return { ...this.state, alert: this.alert() }; }
+  publicState() { const alerts = this.alerts(); return { ...this.state, alerts, alert: alerts[0] || null }; }
 }
 
 module.exports = { Direct, db };

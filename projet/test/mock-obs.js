@@ -143,7 +143,8 @@ function createMock({ port = 4455, password = 'secret123', image, replayBuffer =
           return setTimeout(() => { st.outputs.push(kind); emit(ev, { outputActive: true, outputState: 'OBS_WEBSOCKET_OUTPUT_STARTED' }); }, 300);
         }
         case 'StopStream': case 'StopRecord': reply(); return setTimeout(() => stopOutput(d.requestType === 'StopStream'), 200);
-        case 'GetSourceScreenshot': if (st.onShot) return st.onShot(q, (b) => reply({ imageData: 'data:image/jpeg;base64,' + b.toString('base64') })); return reply({ imageData: 'data:image/jpeg;base64,' + IMAGE });
+        // onShot peut ne rien rendre, comme le vrai OBS : 702 quand la source n'a pas d'image, 600 quand elle n'existe plus
+        case 'GetSourceScreenshot': if (st.onShot) return st.onShot(q, (b, code) => (b ? reply({ imageData: `data:image/${q.imageFormat || 'jpg'};base64,` + b.toString('base64') }) : reply({}, false, 'Failed to render screenshot.', code || 702))); return reply({ imageData: 'data:image/jpeg;base64,' + IMAGE });
         default: return reply({}, false, 'Non simulé : ' + d.requestType);
       }
     });

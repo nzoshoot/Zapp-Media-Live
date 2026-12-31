@@ -1,11 +1,10 @@
 {
-  "build": 20270204,
-  "name": "4.0",
-  "sha256": "10d0c031521f011046e720019ed1435e86246020f2cdb443dfc9d64b49c7a098",
+  "build": 20270205,
+  "name": "4.1",
+  "sha256": "7cdaa9ade3e294abfb076a3f79aa034d6e5f1d48e00b19eb144d39a8a9115fb0",
   "notes": [
-    "Place les cadres toi-même",
-    "Les vieux tableaux se lisent",
-    "Dis ce que tu vois",
-    "Corrige une salle"
+    "Ta photo sur le score final",
+    "Une caméra lâche ?",
+    "Un score mal lu ?"
   ]
 }

@@ -23,5 +23,11 @@ class Vue {
     if (this.cache.size > 12) for (const [k, v] of this.cache) if (!v.wait && Date.now() - v.at > 60000) this.cache.delete(k);
     return wait;
   }
+
+  // La veille des caméras (src/veille.js) attend son tour dans la même file : une petite image sans perte, jamais gardée
+  sonde(source, width) {
+    const p = this.queue.then(async () => { const t = Date.now(), buf = await this.obs.screenshot(source, width, 80, 'png'); return { buf, ms: Date.now() - t }; });
+    this.queue = p.catch(() => {}); return p;
+  }
 }
 module.exports = { Vue };

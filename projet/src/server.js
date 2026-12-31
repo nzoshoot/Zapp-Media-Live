@@ -13,12 +13,14 @@ const OBS = require('./obs');
 const ocr = require('./ocr');
 const { Salles } = require('./salles');
 const { Tableau } = require('./suivi');
+const { Lectures, planche, dessineCode } = require('./lectures');
 const { SPORTS, periodLabel, periodName } = require('./sports');
 const { sendZip } = require('./zip');
 const { Updater } = require('./update');
 const VERSION = require('./version');
 const { Cameras } = require('./cameras');
 const { Vue } = require('./vue');
+const { Veille } = require('./veille');
 const { Playback, IN_OVERLAY, SOUND_IN, CUT_GAP_MS, isInternalName, migrateNames } = require('./playback');
 const { ASSEMBLED, Clips } = require('./clips');
 const { Direct } = require('./direct');
@@ -199,10 +201,14 @@ const vue = new Vue({ obs });
 const cameras = new Cameras({ obs, config, save: () => changed('config'), putOverlay: (sc) => putOverlay(sc) });
 const playback = new Playback({ obs, config, port: config.port, onChange: () => broadcast(), getReplay: () => effectiveReplay(), overlayName: () => onAir.overlay || OVERLAY_INPUT, save: () => changed('config') });
 // Place libre sur un disque, en octets ; impossible à mesurer : on n'empêche rien
-const RESERVE = 2e9, AD_MAX = 1.5e9, PLEIN = 'Le disque du PC est presque plein : libère de la place, puis recommence';
+const RESERVE = 2e9, AD_MAX = 1.5e9, CARTE_MAX = 12e6, PLEIN = 'Le disque du PC est presque plein : libère de la place, puis recommence';
 const libre = (dir) => fs.promises.statfs(dir).then((s) => s.bavail * s.bsize, () => Infinity);
+const veille = new Veille({
+  obs, vue, config, onChange: () => broadcast(), antenne: () => obsState.current, tableau: () => (config.ocr.enabled && !config.ocr.useTestImage && !match.ocrPaused ? config.ocr.source : ''),
+  active: () => direct.state.stream || direct.state.record || [...clients].some((c) => c.role === 'app'),
+});
 const direct = new Direct({
-  obs, place: () => libre(DATA), onChange: () => broadcast(), inPlayback: () => !!playback.state.kind,
+  obs, place: () => libre(DATA), cameras: () => veille.alertes(), onChange: () => broadcast(), inPlayback: () => !!playback.state.kind,
   onLevel: (v) => { const msg = JSON.stringify({ type: 'level', v }); for (const c of clients) if (c.role === 'app' && c.readyState === 1 && c.bufferedAmount < 20000) c.send(msg); },
 });
 const clips = new Clips({ dataDir: DATA, onChange: () => broadcast(), hold: () => direct.state.pc === 'lent' });
@@ -214,12 +220,15 @@ function imageFile(url) {
   const f = path.join(UPLOADS, m[1]);
   return fs.existsSync(f) ? f : '';
 }
-function clipSide(t) { return { short: t.short || t.name, name: t.name, score: t.score, color: t.color, logoFile: imageFile(t.logo) }; }
-function makeFinalCard() {
-  const main = sponsors.find((x) => x.main && x.active !== false && imageFile(x.logo));
-  if (main) bilans.addCard(match.startedAt, { key: main.id, name: main.name, logo: main.logo });
-  return clips.finalCard(clipJob({ sponsorFile: main ? imageFile(main.logo) : '' }));
+function clipSide(t) { return { short: t.short || t.name, name: t.name, score: t.score, color: t.color, logo: t.logo || '', logoFile: imageFile(t.logo) }; }
+// La carte de fin : le jour du match (même finie après minuit), son partenaire principal, et de quoi la refaire plus tard avec une photo
+function finalJob() {
+  const main = sponsors.find((x) => x.main && x.active !== false && imageFile(x.logo)), debut = match.startedAt || 0;
+  return clipJob({ match: debut, date: Date.now() - debut < 12 * 3600e3 ? debut : Date.now(), part: main ? { key: main.id, name: main.name, logo: main.logo } : null, sponsorFile: main ? imageFile(main.logo) : '' });
 }
+const refaire = (job) => ({ ...job, home: { ...job.home, logoFile: imageFile(job.home.logo) }, away: { ...job.away, logoFile: imageFile(job.away.logo) }, signature: config.signature, sponsorFile: job.part ? imageFile(job.part.logo) : '' });
+const compte = (job) => { if (job.part) bilans.addCard(job.match, job.part); }; // le partenaire a sa carte : son bilan le dit
+function makeFinalCard() { const job = finalJob(); compte(job); return clips.finalCard(job); }
 function clipJob(extra) {
   const sp = SPORTS[match.sport] || SPORTS.basket;
   const clock = sp.direction === 'none' ? '' : ` · ${clipClock(clockNow(), sp.direction)}`;
@@ -264,6 +273,12 @@ const foulAt = (p = match.period) => Math.min(p, (SPORTS[match.sport] || SPORTS.
 const hall = () => profiles.find((p) => p.id === config.ocr.profileId);
 const salles = new Salles({ dossier: path.join(DATA, 'photos-salles'), liste: () => profiles, choisie: hall, garde: () => changed('profiles'), choisit: (p) => { config.ocr.profileId = p.id; ocrState.reconnue = { name: p.name, at: Date.now() }; resetStabilizers(); changed('config'); } });
 function publicFouls() { const max = (SPORTS[match.sport] || {}).fouls; return max ? { max, home: foulsOf('home'), away: foulsOf('away'), auto: config.foulsAuto && !(hall() || {}).noFouls } : null; }
+// Un nombre lu de travers, que tu corriges à la main : l'image du tableau est gardée (src/lectures.js)
+const nombres = () => ({ home: match.home.score, away: match.away.score, period: match.period, homeFouls: foulsOf('home'), awayFouls: foulsOf('away') });
+const lectures = new Lectures({ dossier: path.join(DATA, 'lectures'), liste: load('lectures', []), place: async () => await libre(DATA) > RESERVE, garde: () => { save('lectures', lectures.liste); broadcast(); }, infos: (c) => {
+  const e = c.startsWith('home') ? match.home : match.away, sp = SPORTS[match.sport] || SPORTS.basket;
+  return { nom: c === 'period' ? 'Période' : `${/Fouls/.test(c) ? 'Fautes' : 'Score'} ${e.short || e.name}`, quand: periodLabel(match.sport, match.period) + (sp.direction === 'none' ? '' : ` · ${clipClock(clockNow(), sp.direction)}`), match: match.startedAt || 0, version: VERSION.name };
+} });
 const setFouls = (side, n) => { const l = [...(match[side].fouls || [])]; l[foulAt()] = n; match[side].fouls = l; };
 const foulAsked = (cmd) => (publicFouls() ? Math.max(0, Math.min(99, Math.round(cmd.value !== undefined ? Number(cmd.value) : foulsOf(cmd.side) + Number(cmd.delta || 0)))) : NaN);
 
@@ -283,9 +298,9 @@ function publicState() {
     clips: clips.publicList(), clipsTotal: clips.list.length,
     clipsReady: clips.available,
     bilans: bilans.publicList(),
-    bilanLive: onAir.live, liveSince: onAir.since, mic: onAir.mic, direct: direct.publicState(),
+    bilanLive: onAir.live, liveSince: onAir.since, mic: onAir.mic, direct: direct.publicState(), veille: veille.publicState(),
     obs: obsState,
-    ocr: ocrState,
+    ocr: ocrState, lectures: lectures.publicState(),
     playback: playback ? { ...playback.state, replayBuffer: playback.replayBuffer } : {}, best: bestInfo(),
     ads,
     sports: SPORTS,
@@ -400,6 +415,10 @@ const undoStack = [];
 const UNDO_KEYS = { period: ['period'], overlay: ['overlay', 'pause', 'fini'], clockSet: ['clock'], clockReset: ['clock'], sport: ['sport', 'clock'], nextPeriod: ['period', 'clock', 'overlay', 'pause', 'fini'], newMatch: ['sport', 'startedAt', 'home', 'away', 'period', 'clock', 'overlay', 'pre', 'pause', 'fini', 'avantZero'] };
 let stoppedAt = 0; // dernier appui sur Stop
 async function handle(cmd) {
+  const a = cmd && (cmd.cmd === 'undo' ? undoStack[undoStack.length - 1] : cmd), c = a && (a.c || a.cmd), champ = match.fini ? '' : c === 'score' ? a.side : c === 'foul' ? a.side + 'Fouls' : c === 'period' ? c : '', avant = nombres()[champ];
+  const r = await agis(cmd); if (champ) lectures.corrige(champ, avant, nombres()[champ]); return r;
+}
+async function agis(cmd) {
   if (!cmd || typeof cmd !== 'object') return;
   const c = cmd.cmd;
   if (['score', 'foul', 'setTeam'].includes(c) && !['home', 'away'].includes(cmd.side)) return;
@@ -468,7 +487,7 @@ async function handle(cmd) {
       for (const k of ['name', 'short', 'color']) if (cmd[k] !== undefined) s[k] = String(cmd[k]).slice(0, 40);
       return changed('match');
     }
-    case 'swapTeams': moments.cancel(); swapTeams(undoStack[undoStack.length - 1].board = config.ocr.enabled && ocrState.status !== 'erreur'); return changed('match');
+    case 'swapTeams': moments.cancel(); lectures.oublie(); swapTeams(undoStack[undoStack.length - 1].board = config.ocr.enabled && ocrState.status !== 'erreur'); return changed('match');
     case 'newMatch': { moments.cancel();
       match.home.score = 0; match.away.score = 0; match.period = 1;
       const s = SPORTS[match.sport]; clockSet(s.direction === 'down' ? s.length : 0, false, 'manuel');
@@ -528,6 +547,7 @@ async function handle(cmd) {
       tableau.fautes.oublie(); return changed('profiles');
     }
     case 'ocrPause': match.ocrPaused = !!cmd.paused; return changed('match');
+    case 'lectures': if (cmd.envoyees) lectures.envoyees(); else if (cmd.efface) await lectures.efface(cmd.efface); return;
     case 'scene':
       await obs.setScene(cmd.name);
       obsState.current = cmd.name; return broadcast();
@@ -677,7 +697,7 @@ async function handle(cmd) {
       if (!sources.length) throw new Error('Pas encore de replay dans ce match : le résumé assemble tes replays et ralentis.');
       // carte « score final » : celle du match si elle existe et donne le bon score, sinon on la fabrique d'abord
       const sc = `${match.home.short || match.home.name} ${match.home.score} – ${match.away.score} ${match.away.short || match.away.name}`;
-      let card = mine.find((c) => c.type === 'image' && c.status !== 'erreur' && c.score === sc);
+      let card = mine.find((c) => c.type === 'image' && c.format !== 'post' && c.status !== 'erreur' && c.score === sc);
       if (!card) card = makeFinalCard();
       clips.recap(clipJob(), sources, card);
       return;
@@ -903,9 +923,9 @@ const tableau = new Tableau(); // quand une lecture mérite-t-elle de passer à 
 let lastClockRead = null; // { seconds, at, changedAt }
 let foulSeen = null, foulSearch = 0; // fautes trouvées sur le tableau { pair : leurs cadres, n : trouvées n fois, vu : dernière lecture, fois : lue autant de fois } ; dernière recherche
 let ocrTimer = null, ocrBusy = false;
-function resetStabilizers() { tableau.oublie(); lastClockRead = null; foulSeen = ocrState.fautes = null; salles.oublie(); }
+function resetStabilizers() { tableau.oublie(); lectures.oublie(); lastClockRead = null; foulSeen = ocrState.fautes = null; salles.oublie(); }
 // Nouveau match dans la même salle : le tableau montre peut-être encore l'ancien
-function newOnBoard() { tableau.nouveauMatch(Date.now()); lastClockRead = null; }
+function newOnBoard() { tableau.nouveauMatch(Date.now()); lectures.oublie(); lastClockRead = null; }
 
 // Une salle vient d'être réglée : garder l'image sur laquelle ses coins ont été posés. Pas d'image (OBS fermé) : la photo se fera toute seule, pendant le match.
 let imageReglage = null, enReglage = 0; // la dernière image montrée dans l'assistant { id, buf, coins, chargee : une photo, pas la caméra, board : le tableau redressé } ; salles en train d'être réglées
@@ -991,6 +1011,7 @@ async function ocrTick() {
   const t0 = Date.now();
   try {
     if (!hall() && !profiles.some((p) => p.repere)) throw new Error('Aucune salle calibrée sélectionnée');
+    if (veille.figee(config.ocr.source)) throw new Error('L’image du tableau est figée : vérifie sa caméra'); // un vieux score ne doit pas effacer ce qui est noté à la main
     const buf = await grabImage(true), img = ocr.decodeJpeg(buf), profile = await salles.regarde(buf, img, Date.now());
     const etat = () => { const dit = salles.dit(Date.now(), (match.clock.running || match.home.score + match.away.score > 0) && `Score${(SPORTS[match.sport] || {}).direction === 'none' ? '' : ' et chrono'} à la main`); ocrState.status = match.ocrPaused ? 'en pause' : dit ? 'cherche' : 'actif'; ocrState.error = dit; };
     if (!profile) { ocrState.last = {}; etat(); return broadcastSoon(); } // le tableau n'est plus là : ne rien lire à côté, le chrono continue tout seul
@@ -1015,6 +1036,7 @@ async function ocrTick() {
       salles.retient(profile, board, results, { home: match.home.score, away: match.away.score, period: match.period, clock: clockNow(), homeFouls: foulsOf('home'), awayFouls: foulsOf('away') }, now);
       salles.fouille({ zones }, board, now).catch(() => {});
     }
+    lectures.vu({ buf, coins: profile.corners, zones, salle: profile.name }, lu, nombres(), now, live ? Object.fromEntries([...['home', 'away', 'period'].map((f) => [f, neuf[f]]), ...['home', 'away'].map((k) => [k + 'Fouls', neuf.fautes[k]])].filter(([, v]) => v !== undefined)) : {});
     const z = match.avantZero;
     if (z && ran) z.jeu = (z.jeu || 0) + Math.min(1000, now - ocrState.lastAt);
     if (z && match.home.score >= z.home && match.away.score >= z.away) match.avantZero = null; // la table a retapé le score
@@ -1078,6 +1100,8 @@ function readBody(req, limit = 25e6) {
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}')); } catch (e) { reject(e); } });
   });
 }
+// un fichier reçu tel quel ; rien s'il est coupé en route ou s'il dépasse
+const lisTout = (req, max) => new Promise((ok) => { const l = []; let n = 0; req.on('data', (c) => { n += c.length; if (n > max) { ok(null); req.destroy(); } else l.push(c); }); req.on('end', () => ok(Buffer.concat(l))); req.on('close', () => ok(null)); req.on('error', () => ok(null)); });
 function dataUrlToBuffer(d) {
   const m = /^data:image\/(png|jpe?g|webp|svg\+xml);base64,(.+)$/.exec(d || '');
   if (!m) throw new Error('Image non reconnue');
@@ -1159,6 +1183,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/api/qr') {
       return json(res, 200, { qr: await QRCode.toDataURL(url.searchParams.get('u') || '', { margin: 1, width: 320 }) });
     }
+    // Les erreurs de lecture : les images du tableau, et de quoi en faire une seule à envoyer
+    if (req.method === 'GET' && p === '/api/lectures') {
+      const x = planche(lectures.liste); if (!x) return json(res, 404, { error: 'Aucune image gardée' }); const { donnees, ...reste } = x, l = lectures.publicState();
+      return json(res, 200, { ...reste, version: VERSION.name, images: x.images.map((i) => ({ ...l.find((e) => e.id === i.id), ...i, src: `/api/lectures/${i.id}.jpg` })), code: { ...x.code, src: await dessineCode(x) } });
+    }
+    if (req.method === 'GET' && p.startsWith('/api/lectures/')) { const f = lectures.fichier(path.basename(p)); if (f) return sendFile(res, f); res.writeHead(404); return res.end('Introuvable'); }
     if (req.method === 'GET' && p === '/api/ocr/source.jpg') {
       const buf = await grabImage();
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
@@ -1225,6 +1255,17 @@ const server = http.createServer(async (req, res) => {
       });
       out.on('error', (e) => rate(...(e.code === 'ENOSPC' ? [507, { error: PLEIN }] : [500, { error: e.message }])));
       return;
+    }
+    // Le score final avec ta photo. GET : ce qui se pose dessus, en story et en publication (id : une carte déjà faite, même d'un autre match). POST : l'image finie, telle que l'écran l'a montrée
+    if (req.method === 'GET' && p === '/api/carte') {
+      const id = url.searchParams.get('id'), c = clips.list.find((x) => x.id === id); if (id && !(c && c.job)) return json(res, 404, { error: 'Cette carte est trop ancienne : ses équipes ne sont plus connues' });
+      return json(res, 200, await clips.carte(id ? refaire(c.job) : finalJob()));
+    }
+    if (req.method === 'POST' && p === '/api/carte') {
+      const poids = Number(req.headers['content-length']) || CARTE_MAX, non = poids > CARTE_MAX ? [413, { error: 'Image trop lourde' }] : poids > await libre(clips.dir) - RESERVE ? [507, { error: PLEIN }] : null;
+      if (non) { req.resume(); return json(res, ...non); }
+      const q = (k) => url.searchParams.get(k) || '', buf = await lisTout(req, CARTE_MAX); if (!buf) return; // Wi-Fi coupé pendant l'envoi : rien n'est gardé
+      try { const { clip, job } = await clips.photo(q('cle'), q('f'), buf, q('remplace')); compte(job); return json(res, 200, { id: clip.id, file: clip.file }); } catch (e) { return json(res, e.code === 'ENOSPC' ? 507 : e.code > 0 ? e.code : 500, { error: e.code === 'ENOSPC' ? PLEIN : e.message }); }
     }
     if (req.method === 'GET' && p.startsWith('/pubs/')) return sendFile(res, path.join(ADS_DIR, path.basename(p)), req);
     if ((req.method === 'GET' || req.method === 'HEAD') && p.startsWith('/clips/')) {

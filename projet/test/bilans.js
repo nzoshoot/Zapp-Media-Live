@@ -80,6 +80,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     check('Direct coupé : le compteur s’arrête', x.streamMs === ms);
     mock.output(['ffmpeg_muxer']); await sleep(6500); mock.output([]); await sleep(800); x = rd();
     check('Enregistrement seul : compté à part', x.recordMs > 4000 && x.streamMs === ms, x.recordMs);
+    // la photo derrière le score final porte aussi le logo du partenaire : son bilan le dit
+    const sans = rd().partners.s1.card, { cle } = await (await fetch(base + '/api/carte')).json(), jpg = require('child_process').execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=red:s=1080x1920', '-frames:v', '1', '-f', 'mjpeg', '-']);
+    const envoi = await fetch(`${base}/api/carte?f=story&cle=${cle}`, { method: 'POST', body: jpg }); await sleep(300); check('Score final avec une photo : le partenaire l’a dans son bilan', envoi.ok && !sans && rd().partners.s1.card === true, `${envoi.status}, avant ${!!sans}, après ${rd().partners.s1.card}`);
     await post({ cmd: 'finalCard' });
     // documents
     await post({ cmd: 'bilanViews', id: x.id, views: 1240 });

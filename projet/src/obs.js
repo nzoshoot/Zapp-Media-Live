@@ -96,8 +96,8 @@ class OBS extends EventEmitter {
     return (r.inputs || []).map((i) => i.inputName);
   }
 
-  async screenshot(sourceName, width, quality = 92) {
-    const data = { sourceName, imageFormat: 'jpg', imageCompressionQuality: quality };
+  async screenshot(sourceName, width, quality = 92, imageFormat = 'jpg') {
+    const data = { sourceName, imageFormat, imageCompressionQuality: quality };
     if (width) data.imageWidth = width;
     const r = await this.call('GetSourceScreenshot', data, 4000);
     const b64 = String(r.imageData || '').replace(/^data:image\/\w+;base64,/, '');
