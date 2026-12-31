@@ -6,7 +6,6 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), oc
 
 const SURS = ['home', 'away', 'clock']; // les nombres toujours allumés pendant un match
 const MUET = 10000, PAUSE = 5000; // plus rien ne se lit depuis si longtemps : est-ce une autre salle ? ; et après avoir cherché partout pour rien, on souffle
-const souffle = () => new Promise((r) => setImmediate(r)); // entre deux morceaux de la recherche, le direct passe
 
 // Une salle : { id, name, corners : où est son tableau en ce moment, zones, repere : { corners, at : sur la photo, chargee : photo prise au téléphone, aveugle : rien sur ce tableau ne permet de le reconnaître } }
 class Salles {
@@ -14,12 +13,14 @@ class Salles {
   constructor({ dossier, liste, choisie, choisit, garde }) { Object.assign(this, { dossier, liste, choisie, choisit, garde }); this.modeles = new Map(); this.ecrit = 0; this.oublie(); }
   // perdu : { depuis, images, file : salles à essayer, apres : pas de recherche avant, tours, faute : trouvé, sans la preuve des nombres } ; essai : trouvé une fois, à confirmer { salle, coins }
   // muet : depuis quand on n'y lit presque rien ; manque : depuis quand il manque un nombre
-  oublie() { this.perdu = this.essai = null; this.muet = this.manque = this.tente = this.appris = 0; this.lignes = {}; }
+  // vus : ce que chaque nombre lu trait par trait vient de montrer, pour qu'il apprenne
+  // vide : la recherche des cadres encore éteints { apres : pas avant, tour, occupe }
+  oublie() { this.perdu = this.essai = null; this.muet = this.manque = this.tente = this.appris = 0; this.lignes = {}; this.vus = {}; this.vide = { apres: 0, tour: 0 }; }
 
   // ---------- Les photos ----------
   fichier(id) { return path.join(this.dossier, crypto.createHash('sha1').update(String(id)).digest('hex').slice(0, 20) + '.jpg'); }
   photo(s, buf, img, coins, chargee, at = Date.now()) {
-    const m = rep.modele(img, coins, s.zones), vu = rep.suit(m, rep.vue(img, 480), coins, true); s.repere = { corners: coins, at, ...(chargee && { chargee }), ...(!vu && { aveugle: true }) };
+    const m = rep.modele(img, coins, s.zones), vu = rep.suit(m, img, coins, true); s.repere = { corners: coins, at, ...(chargee && { chargee }), ...(!vu && { aveugle: true }) };
     if (vu) this.modeles.set(s.id, m); else this.modeles.delete(s.id);
     try { fs.mkdirSync(this.dossier, { recursive: true }); fs.writeFileSync(this.fichier(s.id), buf); } catch (e) { /* disque plein : elle sera reprise au prochain démarrage */ }
   }
@@ -31,30 +32,45 @@ class Salles {
   supprime(id) { this.modeles.delete(id); this.oublie(); try { fs.unlinkSync(this.fichier(id)); } catch (e) { /* pas de photo */ } }
 
   // Au réglage : la photo de la salle, la lumière et la place de chaque chiffre
-  regle(s, { buf, coins = s.corners, chargee, at, avant }) {
+  async regle(s, { buf, coins = s.corners, chargee, at, avant }) {
     const img = ocr.decodeJpeg(buf), board = ocr.warp(img, coins); s.zones = Salles.connues(s.zones, avant); const appris = ocr.apprend(board, s.zones), lu = ocr.readZones(board, s.zones);
-    for (const z of s.zones) { Object.assign(z, appris[z.id]); if (z.field === 'clock') z.dixiemes = (lu[z.id].ok && lu[z.id].value.format === 'tenths') || undefined; }
-    this.photo(s, buf, img, coins, chargee, at);
+    for (const z of s.zones) {
+      if (ocr.parTraits(z)) { const { sur, off } = lu[z.id], d = !(z.grille && (z.grille.dit || sur || off)) && await ocr.doucement(ocr.cale(board, z, z.field, s.zones)); if (d && d.ok) z.grille = d.zone.grille; } // rien ne s'y lit encore, ou les coins ont bougé : ses chiffres sont cherchés dans son cadre. Sauf si tu as dit toi-même ce qu'il affiche
+      else { Object.assign(z, appris[z.id]); if (z.field === 'clock') z.dixiemes = (lu[z.id].ok && lu[z.id].value.format === 'tenths') || undefined; }
+    }
+    if (this.liste().includes(s)) this.photo(s, buf, img, coins, chargee, at); // réglée une deuxième fois entre-temps : cette image n'est plus la bonne
   }
   // avant : la salle telle qu'elle était. Ses coins n'ont pas été touchés (la page rend son repère) : sa photo sert toujours, et son tableau est là où la caméra l'a suivi depuis. Sinon, ou si la photo a disparu : null
   gardee(s, avant) {
     if (!Salles.meme(s, avant)) return null; s.corners = avant.corners;
-    try { const { corners: coins, ...repere } = avant.repere; return { ...repere, coins, avant, buf: fs.readFileSync(this.fichier(s.id)) }; } catch (e) { return null; }
+    try { return { ...this.photoDe(avant), avant }; } catch (e) { return null; }
+  }
+  photoDe({ id, repere: { corners: coins, ...repere } }) { return { ...repere, coins, buf: fs.readFileSync(this.fichier(id)) }; }
+  // Où est son tableau dans cette image ? → ses coins, ou null. Pas de photo, ou rien pour le reconnaître : là où il était, si des nombres s'y lisent
+  async retrouve(s, img) {
+    const m = this.modele(s); if (!m) return Object.values(ocr.readZones(ocr.warp(img, s.corners), s.zones)).some((r) => r.ok) ? s.corners : null;
+    const x = rep.suit(m, img, s.corners); if (x) return x.coins; const coins = await this.cherche(m, img), y = coins && rep.suit(m, img, coins, true); return y ? y.coins : coins && ocr.preuve(ocr.warp(img, coins), s.zones, { place: m.lettre }) ? coins : null;
+  }
+  // Ses coins ont été repris (de → vers) : chaque cadre reste sur son nombre, là où il est dans l'image. Les quatre ont bougé : c'est la caméra, il reste à sa place sur le tableau. La place des chiffres, elle, se cherche à nouveau
+  static suivent(zones, de, vers) {
+    const bouge = (i) => Math.hypot(vers[i][0] - de[i][0], vers[i][1] - de[i][1]) > 0.0005, combien = [0, 1, 2, 3].filter(bouge).length; if (!combien) return zones; const nues = zones.map(({ grille, lignes, ...z }) => z); if (combien > 3) return nues;
+    const plan = [[0, 0], [1, 0], [1, 1], [0, 1]], va = (h, [x, y]) => { const d = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / d, (h[3] * x + h[4] * y + h[5]) / d]; }, image = ocr.homography(plan, de), tableau = ocr.homography(vers, plan), borne = (v) => Math.max(0, Math.min(1, v));
+    return nues.map((z) => { const p = plan.map(([a, b]) => va(tableau, va(image, [z.x + a * z.w, z.y + b * z.h]))), m = (k, i, j) => borne((p[i][k] + p[j][k]) / 2), x = m(0, 0, 3), y = m(1, 0, 1); return { ...z, x, y, w: m(0, 1, 2) - x, h: m(1, 2, 3) - y }; });
   }
   static meme(s, avant) { return !!(avant && avant.repere && s.repere && s.repere.at === avant.repere.at); }
   // Un cadre retouché oublie ce qui avait été appris de ses chiffres
   static connues(zones, s) {
-    const cadre = (z) => JSON.stringify(['x', 'y', 'w', 'h', 'color', 'minBrightness'].map((k) => z[k])), l = (s && s.zones) || [];
-    return zones.map(({ clarte, lignes, ...z }) => { const a = l.find((a) => a.id === z.id && cadre(a) === cadre(z)); return a ? { ...z, clarte: a.clarte, lignes: a.lignes } : z; });
+    const cadre = (z) => JSON.stringify(['x', 'y', 'w', 'h', 'color', 'minBrightness', 'mode'].map((k) => z[k])), l = (s && s.zones) || [], dedans = ({ grille: g, x, y, w, h }) => g.x.some((v) => v > x && v < x + w) && Math.abs(g.y - y - h / 2) < 0.3 * h;
+    return zones.map(({ clarte, lignes, grille, ...z }) => { const a = l.find((a) => a.id === z.id && cadre(a) === cadre(z)), g = (a && a.grille) || grille; return { ...z, ...(a && { clarte: a.clarte, lignes: a.lignes }), ...(g && dedans({ ...z, grille: g }) && { grille: g }) }; });
   }
 
   // ---------- Avant chaque lecture : où est le tableau ? ----------
   // → la salle à lire, ses coins à jour, ou null : ne rien lire
   async regarde(buf, img, now) {
-    const s = this.choisie(), m = s && this.modele(s), v = rep.vue(img, 480), x = m ? rep.suit(m, v, s.corners) : s && { coins: s.corners }; if (x) this.place(s, x, now); // sans photo : là où elle a été réglée
+    const s = this.choisie(), m = s && this.modele(s), x = m ? rep.suit(m, img, s.corners) : s && { coins: s.corners }; if (x) this.place(s, x, now); // sans photo : là où elle a été réglée
     if (x && !(this.muet && now - this.muet > MUET)) { this.perdu = this.essai = null; return s; }
     const p = this.perdu = this.perdu || { depuis: x ? this.muet : now, images: 0, file: null, apres: x ? 0 : now + 600, tours: 0 }, e = this.essai; p.images++; this.essai = null;
-    if (e && this.confirme(e, buf, img, v, now)) return e.salle;
+    if (e && this.confirme(e, buf, img, now)) return e.salle;
     if (now < p.apres || p.images < 3) return x ? s : null;
     p.file = p.file || [...(m && !x ? [s] : []), ...this.liste().filter((q) => q !== s && q.repere && !q.repere.aveugle)]; // celle du match d'abord
     const q = p.file.shift(), mq = q && this.modele(q), coins = mq && await this.cherche(mq, img); if (this.perdu !== p) return null; // pendant la recherche, la salle a changé
@@ -62,10 +78,10 @@ class Salles {
     if (!p.file.length) { if (!this.essai && p.faute) this.essai = { salle: s, coins: p.faute }; Object.assign(p, { file: null, faute: null, apres: now + PAUSE, tours: p.tours + 1 }); } // aucune autre salle ne convient mieux
     return x ? s : null;
   }
-  async cherche(m, img) { const g = rep.cherche(m, rep.vue(img)); for (;;) { const r = g.next(); if (r.done) return r.value && r.value.coins; await souffle(); } }
+  async cherche(m, img) { const r = await ocr.doucement(rep.cherche(m, rep.vue(img))); return r && r.coins; }
   // Trouvé sur l'image d'avant : l'est-il encore sur celle-ci ? Un tableau avec des inscriptions doit se voir en entier, ou être prouvé par ses nombres. Tout nu, il ressemble à tous les tableaux nus : il faut la preuve, deux fois.
-  confirme({ salle: s, coins }, buf, img, v, now) {
-    const m = this.modele(s); if (!m) return false; const y = rep.suit(m, v, coins, true), c = y ? y.coins : coins, sur = ocr.preuve(ocr.warp(img, c), s.zones, { place: m.lettre }); if (!sur && !(y && m.lettre)) return false;
+  confirme({ salle: s, coins }, buf, img, now) {
+    const m = this.modele(s); if (!m) return false; const y = rep.suit(m, img, coins, true), c = y ? y.coins : coins, sur = ocr.preuve(ocr.warp(img, c), s.zones, { place: m.lettre }); if (!sur && !(y && m.lettre)) return false;
     if (s !== this.choisie()) this.choisit(s); this.oublie(); this.place(s, { coins: c, bouge: true }, now);
     if (sur && !m.lettre) for (const z of s.zones) Object.assign(z, sur[z.id] || { lignes: undefined }); // retrouvé d'un peu moins près : la place des chiffres est reprise ici
     if (sur && !y && (!m.lettre || s.repere.chargee)) this.photo(s, buf, img, c); return true;
@@ -90,8 +106,27 @@ class Salles {
   static nullePart(s) { return !!(s.repere && s.repere.chargee && s.repere.aveugle); }
   // Les chiffres qui ne disaient pas encore où ils sont (éteints au réglage, ou un « 1 ») : appris pendant le match, s'ils le redisent quatre secondes plus tard
   complete(s, board, now) {
-    const manque = s.zones.filter((z) => !z.lignes); if (!manque.length || now - this.appris < 4000) return; this.appris = now;
+    const manque = s.zones.filter((z) => !z.lignes && !ocr.parTraits(z)); if (!manque.length || now - this.appris < 4000) return; this.appris = now;
     const a = ocr.apprend(board, s.zones); for (const z of manque) { const l = (a[z.id] || {}).lignes, v = this.lignes[z.id]; this.lignes[z.id] = l; if (l && v && l.every((y, i) => Math.abs(y - v[i]) < 0.02 * (l[1] - l[0]))) { z.lignes = l; this.garde(); } }
+  }
+  // Un nombre lu trait par trait apprend à quoi ressemblent ses traits, allumés et éteints : seulement quand il montre bien ce que dit l'appli. vrai : { home, away, period, clock, homeFouls, awayFouls }
+  // Un même nombre n'en dit pas plus au bout de dix images : il réapprend quand il change, ou toutes les dix secondes
+  retient(s, board, lu, vrai, now) {
+    const siens = s.zones.filter(ocr.parTraits);
+    for (const z of siens.filter((z) => z.grille)) {
+      const r = lu[z.id] || {}, v = vrai[z.field], m = this.vus[z.id] = this.vus[z.id] || { n: 0, at: 0 }, juste = r.ok ? (z.field === 'clock' ? Math.abs(r.value.seconds - v) <= 1 : r.value === v) : !!r.off && v === 0, t = r.off ? ' ' : r.text;
+      m.n = juste && (z.field === 'clock' || t === m.t) ? m.n + 1 : juste ? 1 : 0; m.t = t; if (m.n < 2 || now - m.at < (r.neuve || t !== m.appris ? 1500 : 10000)) continue;
+      m.at = now; m.appris = t; if (ocr.retient(board, z, r)) this.neuf = true;
+    }
+  }
+  // Un cadre posé sur un nombre encore éteint : dès qu'il s'allume, trouvé deux fois au même endroit, il est à lui. Un seul à la fois, par petits morceaux, et pas plus d'un huitième du temps : le direct passe d'abord
+  async fouille(s, board, now) {
+    const v = this.vide, l = s.zones.filter((z) => ocr.parTraits(z) && !z.grille); if (!l.length || v.occupe || now < v.apres) return; v.occupe = true; const t0 = Date.now();
+    try {
+      const z = l[v.tour++ % l.length], { ok, zone } = await ocr.doucement(ocr.cale(board, z, z.field, s.zones)); if (this.vide !== v || z.grille) return; // une autre salle, entre-temps
+      const a = this.vus[z.id], b = this.vus[z.id] = ok ? zone.grille : null, fin = (g) => g.x[g.x.length - 1];
+      if (a && b && Math.abs(fin(a) - fin(b)) < 0.1 * b.l && Math.abs(a.y - b.y) < 0.1 * b.h && Math.abs(a.h / b.h - 1) < 0.1) { z.grille = b; delete this.vus[z.id]; this.neuf = true; }
+    } finally { v.occupe = false; v.apres = now + Math.max(1000 / l.length, 8 * (Date.now() - t0)); }
   }
 
   // Ce qu'il faut faire quand le tableau manque depuis un moment. main : en plein match, ce qui se note à la main en attendant

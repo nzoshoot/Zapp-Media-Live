@@ -22,4 +22,14 @@ const jour = (r) => ({ lumiere: 1.2 + r() * 0.6, voile: r() * 15, flou: 1 + (r()
 const pousse = (coins, r, force) => { const a = () => (r() * 2 - 1) * force, cx = coins.reduce((t, c) => t + c[0], 0) / 4, cy = coins.reduce((t, c) => t + c[1], 0) / 4, z = 1 + a() * 0.04, q = a() * 0.02, dx = a() * 0.04, dy = a() * 0.04; return coins.map(([x, y]) => { const X = (x - cx) * z, Y = (y - cy) * z / FMT; return [cx + dx + X * Math.cos(q) - Y * Math.sin(q), cy + dy + (X * Math.sin(q) + Y * Math.cos(q)) * FMT]; }); };
 // quatre salles déjà réglées : deux tableaux avec des inscriptions, deux sans
 const quatre = () => ['gymnase', 'trois', 'compact', 'ligne'].map((nom, k) => ({ nom, salle: 40 + k, ...reglee(nom, 40 + k, g.place({ angle: 10 - 6 * k, haut: 8, large: 0.42 + 0.06 * k, roulis: 1 })) }));
-module.exports = { E, AVANT, MATCH, photo, large, ecart, dedans, ailleurs, reglee, lit, jour, pousse, quatre, tout };
+// Ce que voit une petite caméra, posé dans l'image d'OBS (1920 de large) : loin, au milieu d'un mur, ou agrandi pour la remplir. im(k) : l'image k → { image(k), coins(c) }
+const L = 1920, H = 1080, FONDS = {};
+function loin(im, { x0 = 640, y0 = 280, salle = 3 } = {}) {
+  if (!FONDS[salle]) { const m = g.mur(salle), d = FONDS[salle] = new Uint8ClampedArray(L * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) { const i = ((y * 750 / H | 0) * 1200 + (x * 1200 / L | 0)) * 3, k = (y * L + x) * 4; for (let c = 0; c < 3; c++) d[k + c] = m[i + c]; d[k + 3] = 255; } }
+  const image = (k) => { const a = im(k), d = new Uint8ClampedArray(FONDS[salle]); let s = k * 7919 + 1; for (let i = 0; i < d.length; i += 4) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; const n = ((s >>> 16) % 13) - 6; d[i] += n; d[i + 1] += n; d[i + 2] += n; } for (let y = 0; y < a.h; y++) d.set(a.data.subarray(y * a.w * 4, (y + 1) * a.w * 4), ((y + y0) * L + x0) * 4); return { w: L, h: H, data: d }; };
+  return { image, coins: (c, { w, h } = im(1)) => c.map(([x, y]) => [(x * w + x0) / L, (y * h + y0) / H]) };
+}
+function agrandi(im) { // une petite caméra que OBS étire sur tout l'écran
+  return { coins: (c) => c, image: (k) => { const a = im(k), s = L / a.w, h = Math.round(a.h * s), z = new Uint8ClampedArray(L * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < L; x++) { const X = Math.min(a.w - 1.01, x / s), Y = Math.min(a.h - 1.01, y / s), i = X | 0, j = Y | 0, fx = X - i, fy = Y - j; for (let c = 0; c < 4; c++) { const p = (j * a.w + i) * 4 + c; z[(y * L + x) * 4 + c] = (a.data[p] * (1 - fx) + a.data[p + 4] * fx) * (1 - fy) + (a.data[p + a.w * 4] * (1 - fx) + a.data[p + a.w * 4 + 4] * fx) * fy; } } return { w: L, h, data: z }; } };
+}
+module.exports = { loin, agrandi, E, AVANT, MATCH, photo, large, ecart, dedans, ailleurs, reglee, lit, jour, pousse, quatre, tout };

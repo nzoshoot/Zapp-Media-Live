@@ -60,14 +60,17 @@ class Suivi {
     const suite = e && e.near === c.near && v >= e.v && v <= e.v + (premier && e.v < 10 ? 0 : this.pas); // le jeu continue pendant qu'on vérifie
     let d = this.delai(v, this, c); if (suite && !c.fini && (!d || e.d[0] < d[0])) d = e.d; if (!d) return null;
     if (!suite) e = this.essai = { near: c.near, debut: (e && e.reste) || now, n: 0 };
-    if (e.v !== v) { e.v = v; e.vus = 0; }
-    e.n++; e.vus++; e.fin = now; e.d = d;
+    if (e.v !== v) { e.v = v; e.vus = e.surs = 0; }
+    e.n++; e.vus++; e.fin = now; e.d = d; if (!c.flou) e.surs++;
     if (e.vus < 3 || e.n < d[1] || now - e.debut < d[0]) return null;
+    if (e.surs < 3 && (e.n < 6 || now - e.debut < this.flou(v, c))) return null;
     const ref = this.ref;
     if (d[0] >= 4000) this.avant = ref === null ? null : { v: ref, at: now }; else if (this.avant) this.avant.v += v - ref;
     if (this.pas < 7 || (Math.abs(v - ref) > 7 && String(v).length !== String(ref).length)) this.sur = 0; // le score a changé de taille : on ne le connaît pas encore
     this.ref = this.lit = v; this.essai = null; this.frais = false; if (this.vieux && !this.vieux.doute && !(this.pas === 1 && this.reste(v))) this.vieux = null; return v;
   }
+  // Tableau de mauvaise qualité, lecture pas tout à fait sûre (flou) : ce qui est normal attend un peu, tout le reste longtemps. Trois images sûres, et on n'attend plus
+  flou(v, c) { const d = v - ((this.ref === null ? c.compte : this.ref) || 0); return d > 0 && d <= Math.max(1, this.pas) ? (this.pas === 1 ? 4000 : 3000) : 20000; }
   repart(v) { this.oublie(); this.ref = this.lit = v; this.frais = false; } // le tableau est reparti de zéro
   certain(v) { this.repart(v); this.sur = 60000; } // l'appli a raison
 }
@@ -101,14 +104,14 @@ function delaiPeriode(v, s, c) {
 function delaiFaute(v, s, c) {
   const base = (s.ref === null ? c.compte : s.ref) || 0, doute = (s.ref === null ? base > 0 : s.lit === base) && traits(v, base);
   if (v === base + 1) return c.near || doute ? [4000, 6] : [1500, 3];
-  if (c.conf < 1) return null;
+  if (c.conf < 1 && !c.flou) return null;
   if (doute && (v > base || (!c.zero && !c.neuf))) return [s.ref === null || v === base - 1 ? 20000 : 120000, 6]; // au bout de deux minutes, le tableau a toujours raison
   return [c.near ? 20000 : 8000, 6];
 }
 
 // Les fautes des deux équipes. Une case éteinte veut dire « 0 »... ou que quelqu'un est devant : on ne remet un compte à zéro
 // que si les deux cases s'éteignent ensemble et que le tableau vient de repartir (0-0 au score, chrono qui a sauté, période qui a changé).
-const COTES = ['home', 'away'];
+const COTES = ['home', 'away'], flou = (x) => !!(x && x.traits && x.conf < 1); // lu trait par trait (voir traits.js), sans être tout à fait sûr
 class Fautes {
   constructor() { this.home = new Suivi(delaiFaute, 1); this.away = new Suivi(delaiFaute, 1); this.oublie(); }
   oublie() { for (const k of COTES) this[k].oublie(); this.noir = {}; this.remis = null; }
@@ -135,7 +138,7 @@ class Fautes {
     if (deux >= (neuf ? 5000 : 20000)) { for (const k of COTES) if (this[k].vieux) this[k].vieux.reparti = true; if (c.compte.home + c.compte.away) this.remis = { at: now }; }
     for (const k of COTES) {
       const x = r[k] || {}, s = this[k], { ref, avant } = s, compte = c.compte[k], autre = k === 'home' ? 'away' : 'home';
-      const v = s.lu(x.ok ? x.value : null, now, { ...c, neuf: neuf || (this.remis && now - this.remis.at < 60000), compte, near: x.near, conf: x.conf });
+      const v = s.lu(x.ok ? x.value : null, now, { ...c, neuf: neuf || (this.remis && now - this.remis.at < 60000), compte, near: x.near, conf: x.conf, flou: flou(x) });
       if (v !== null) {
         out[k] = v;
         if (v < ref - 1 && !(avant && v >= avant.v)) this.remis = { at: now, suite: true }; // plusieurs fautes de moins sans que ce soit une correction : le tableau est reparti
@@ -174,7 +177,7 @@ class Tableau {
     if (!m.fini || !(m.home + m.away)) this.vide = 0; else if (zero) this.vide++;
     if (zero && (this.vide >= 3 || this.depart > 0)) this.depart = now;
     const out = { fautes: {}, zero, lisible }, c = { zero, fini: !!m.fini, fige: !!m.fini && (now - m.fini > 180000 || this.vide >= 3), joue: m.joue };
-    if (vu.clock) this.temps(n('clock'), now, out, m.sec);
+    if (vu.clock) this.temps(n('clock'), now, out, m.sec, flou(vu.clock));
     // Le jeu repart après FIN DU MATCH : le même match continue (au moins un score colle), ou un autre commence (les deux changent ensemble)
     if (m.fini) this.fin = true; else if (this.fin) { this.fin = false; this.apres = true; for (const f of COTES) this[f].certain(m[f]); }
     const deux = !m.fini && lisible && lus.length === 2, colle = deux ? lus.filter((v, i) => v >= m[marque[i]] && v <= m[marque[i]] + 7).length : 0;
@@ -188,7 +191,7 @@ class Tableau {
     const premier = this.period.ref === null;
     for (const f of [...COTES, 'period']) {
       if (out[f] !== undefined || (f !== 'period' && this.apres && !colle)) continue;
-      const v = vu[f] ? this[f].lu(f === 'period' && !(n(f) >= 1) ? null : n(f), now, { ...c, compte: m[f] }) : null;
+      const v = vu[f] ? this[f].lu(f === 'period' && !(n(f) >= 1) ? null : n(f), now, { ...c, compte: m[f], flou: flou(vu[f]) }) : null;
       if (v !== null) { out[f] = v; if (f === 'period') this.neuf = now; }
     }
     const f = m.fautes(m.pause || out.period === undefined ? m.period : out.period); if (!f) return out;
@@ -203,10 +206,12 @@ class Tableau {
   // sauf s'il tombe d'un coup sous 1:30 puis revient où il était : le tableau décomptait un temps mort.
   // Et si ce qu'il montre n'est peut-être qu'un morceau de l'heure attendue, quelqu'un est devant : on attend (il continue tout seul dans l'appli). Au bout de 45 secondes, le tableau a raison.
   // Au premier regard, l'heure attendue est celle de l'appli (sec), à dix secondes près ; et deux chiffres sans « : », loin d'elle, sont peut-être ceux d'une heure dont les minutes sont cachées
-  temps(v, now, out, sec) {
+  // Lecture pas tout à fait sûre (doute) : tant qu'elle suit l'heure attendue, elle passe ; si elle saute, il lui faut trois secondes d'accord avec elle-même
+  temps(v, now, out, sec, doute) {
     const c = this.chrono, reste = () => (c.at ? resteHeure(v, c.sec, c.dix, (now - c.at) / 1000) : !(Math.abs(v.seconds - sec) < 11) && (v.format === 'ss' || (sec !== undefined && resteHeure(v, sec, false, 10))));
-    if (v) c.cache = reste() ? c.cache || now : 0;
-    if (v && c.v && Math.abs(v.seconds - c.v.seconds) <= 1.5 && !(c.cache && now - c.cache < 45000)) {
+    if (v) c.cache = reste() ? c.cache || now : 0; const suite = v && c.v && Math.abs(v.seconds - c.v.seconds) <= 1.5; if (!suite) c.debut = now;
+    const bond = v && doute && (c.at ? Math.abs(v.seconds - c.sec) > (now - c.at) / 1000 + 3 : !(Math.abs(v.seconds - sec) < 11));
+    if (suite && !(c.cache && now - c.cache < 45000) && !(bond && now - c.debut < 3000)) {
       const saut = c.at ? v.seconds - c.sec : 0, passe = (now - c.at) / 1000;
       if (saut < -passe - 3 && v.seconds <= 90) c.haut = c.sec;
       else if (Math.abs(saut) > passe + 90) { if (!(saut > 0 && v.seconds <= c.haut + 2)) this.neuf = now; c.haut = -1; }

@@ -17,9 +17,23 @@
   .wcard { background: var(--s1); border-radius: var(--r); padding: 34px; } .wcard.la { animation: vient .61s var(--out); } .wcard h2 { font-size: 34px; } .wcard .lead { margin: 8px 0 21px; }
   canvas { width: 100%; display: block; border-radius: var(--rb); background: #02060E; cursor: crosshair; touch-action: none; }
   /* la photo s'arrête à la hauteur de la fenêtre : le bouton suivant reste à l'écran, sans défiler */
-  .cadre { position: relative; } .wcard canvas { width: auto; max-width: 100%; max-height: max(233px, calc(100vh - 377px - 144px)); margin: 0 auto; } .wcard .cadre.vide canvas { width: 100%; max-height: none; height: 38.2vh; }
+  .cadre { position: relative; } .wcard canvas { width: auto; max-width: 100%; max-height: max(233px, calc(100vh - 377px - 144px)); margin: 0 auto; } #w2 canvas { max-height: max(233px, calc(100vh - 377px - 55px)); } .wcard .cadre.vide canvas { width: 100%; max-height: none; height: 38.2vh; }
   .cadre.vide::after { content: 'Choisis la caméra du tableau, ou charge une photo'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 21px; text-align: center; text-wrap: balance; color: var(--mute); font-size: 21px; pointer-events: none; } .wrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 21px; } .wrow.haut { margin: 0 0 21px; }
-  .found { display: grid; grid-template-columns: repeat(auto-fill, minmax(233px, 1fr)); gap: 13px; margin-top: 21px; } .fd { border-radius: var(--rb); background: var(--s2); padding: 21px; transition: opacity .233s; } .fd .v { font: 800 55px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .fd .q { color: var(--mute); font-size: 13px; margin: 3px 0 13px; } .fd .ch { display: flex; flex-wrap: wrap; gap: 5px; } .fd .ch button { padding: 0 13px; border-radius: var(--ri); font-size: 13px; background: var(--s3); } .fd .ch button.on { background: var(--fc); color: var(--navy); } .fd.ign { opacity: .854; } .fd.ign .v { font-size: 34px; }
+  /* Étape 3 : un cadre par nombre, posé sur le tableau : on le déplace, on tire ses coins. À côté, une case par nombre, avec ce qui y est lu */
+  .wiz.large { max-width: 1597px; } .tete { display: flex; align-items: center; gap: 8px; } .tete h2 { margin-right: auto; } #w3l { min-height: 1lh; } .place { display: grid; grid-template-columns: minmax(0, 1fr) 377px; gap: 34px; align-items: start; }
+  .pose { position: relative; width: min(100%, calc((100vh - 233px - 89px) * var(--ra, 1.618))); margin: 0 auto; border-radius: var(--ri); cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; } .pose img { display: block; width: 100%; aspect-ratio: var(--ra, 1.618); border-radius: var(--ri); background: #02060E; pointer-events: none; }
+  .cad, .libre, .trace { position: absolute; border-radius: 5px; pointer-events: none; outline: none; } .cad { box-shadow: 0 0 0 2px var(--fc), 0 0 0 5px rgba(5,12,26,.62); } .cad.on { z-index: 2; box-shadow: 0 0 0 3px var(--fc), 0 0 0 5px #fff; } .trace { box-shadow: 0 0 0 2px var(--fc), 0 0 0 5px rgba(5,12,26,.62); background: rgba(255,255,255,.08); }
+  .cad b, .trace b { position: absolute; left: -3px; bottom: calc(100% + 8px); height: 21px; padding: 0 8px; border-radius: 5px; background: var(--fc); color: var(--navy); font: 800 17px/21px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; } .cad.bas b, .trace.bas b { bottom: auto; top: calc(100% + 8px); } .cad.dans b { bottom: auto; top: 3px; left: 3px; }
+  .cad i { display: none; position: absolute; width: 13px; height: 13px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px var(--fc); } .cad.on i { display: block; } .cad i:nth-of-type(odd) { left: -8px; } .cad i:nth-of-type(even) { right: -8px; } .cad i:nth-of-type(-n+2) { top: -8px; } .cad i:nth-of-type(n+3) { bottom: -8px; }
+  .libre { display: none; border: 2px dashed #fff; } .pose.arme .libre { display: block; }
+  .found { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .fd { position: relative; min-width: 0; padding: 8px 13px; border-radius: var(--rb); background: var(--s2); cursor: pointer; transition: background-color .144s; } .fd.on { background: var(--s3); box-shadow: inset 0 0 0 2px var(--fc); } .fd.libre3 { background: none; box-shadow: inset 0 0 0 2px rgba(255,255,255,.13); } .fd.libre3.on { box-shadow: inset 0 0 0 2px var(--fc); }
+  .fd .q { display: flex; align-items: center; gap: 8px; padding-right: 21px; color: var(--mute); font-size: 13px; white-space: nowrap; } .fd .q::before { content: ''; flex: none; width: 13px; height: 13px; border-radius: 3px; background: var(--fc); } .fd.on .q { color: var(--white); }
+  .fd .v { width: 100%; height: 34px; padding: 0 55px 0 0; border: 0; border-radius: 0; background: none; color: var(--white); font: 800 34px/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; cursor: text; } .fd .v:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--fc); } .fd .v[readonly] { cursor: pointer; } .fd .v::placeholder { color: var(--mute); font-size: 21px; opacity: 1; }
+  .fd .et { position: absolute; right: 13px; bottom: 13px; color: var(--mute); font: 700 17px/1 'Barlow Condensed', sans-serif; pointer-events: none; } .fd.ok .et { color: var(--green); } .fd.doute .et, .fd.vide .et { color: var(--orange); } .fd.refus .et, .fd.refus .v { color: #FF97A2; } .fd.oui .et { right: 8px; bottom: 8px; padding: 5px 8px; border-radius: 5px; background: var(--orange); color: var(--navy); pointer-events: auto; cursor: pointer; }
+  .fd .ote { position: absolute; right: 0; top: 0; width: 34px; height: 34px; padding: 0; background: none; color: var(--mute); font-size: 21px; } .fd .ote:hover { color: var(--white); } .fd.libre3 .ote { display: none; } #wEchange { height: 34px; margin: 8px 0; } #wEchange[hidden] { display: none; } #wEchange[hidden] ~ #wName { margin-top: 13px; } .cote input, .cote .go { width: 100%; } #wName { height: 55px; } #wSave { margin-top: 8px; }
+  @media (max-width: 1280px) { #w3l { min-height: 2lh; } }
+  @media (max-width: 1099px) { .place { grid-template-columns: minmax(0, 1fr); gap: 21px; } .found { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fd[data-r=clock] { order: 1; } .fd[data-r=away] { order: 2; } .fd[data-r=homeFouls] { order: 3; } .fd[data-r=period] { order: 4; } .fd[data-r=awayFouls] { order: 5; } }
+  @media (max-width: 610px) { .found { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fd { order: 0 !important; } .tete { flex-wrap: wrap; } .tete h2 { width: 100%; } }
   /* rangé comme sur le tableau : les équipes de chaque côté, le temps au milieu */
   .live4 .trou { background: none; box-shadow: inset 0 0 0 2px var(--yellow); --fc: var(--yellow); } .live4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 21px; } .live4 div { border-radius: var(--rb); background: var(--s2); padding: 21px 13px; text-align: center; } .live4 b { display: block; font: 800 89px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; color: var(--fc); color: color-mix(in srgb, var(--fc) 62%, #fff); } .live4 small { color: var(--mute); font-size: 17px; font-weight: 600; }
   body.wizmode #prof, body.wizmode #pname, body.wizmode #bSave, body.wizmode #bUse, body.wizmode #bDel, body.wizmode #bWiz { display: none; }
@@ -31,7 +45,7 @@
   .zone .read { display: flex; align-items: center; gap: 13px; min-height: 89px; padding: 13px 21px; margin-bottom: 13px; border-radius: var(--rb); background: var(--navy); } .zone .read img { height: 55px; max-width: 55%; border-radius: 5px; image-rendering: pixelated; } .zone .read .val { font: 800 55px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; } .zone .read .val.bad { color: #FF97A2; } .zone .read .val small { display: block; font: 500 13px/1 'Barlow'; color: var(--mute); }
   .zone .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; font-size: 13px; color: var(--mute); } .zone .opts label { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .zone .opts select { font-size: 13px; width: 100%; padding: 0 8px; }
   .learn { margin-top: 21px; padding-top: 0; } .learn .digits { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; } .learn .dg { display: flex; flex-direction: column; align-items: center; gap: 5px; } .learn .dg canvas { width: 34px; height: 55px; border-radius: 5px; cursor: default; } .learn .dg input { width: 34px; height: 34px; padding: 0; text-align: center; border-radius: var(--ri); border: 1px solid rgba(255,255,255,.13); background: var(--navy); color: var(--white); font: 700 17px 'Barlow'; }
-  @media (max-height: 760px) { header { padding: 13px 34px; } .wiz { margin: 8px auto 34px; } .wsteps { margin-bottom: 13px; } .wcard { padding: 21px 34px; } .wcard .lead { margin: 5px 0 13px; } .wrow { margin-top: 13px; } .wrow.haut { margin-bottom: 13px; } .wcard canvas { max-height: max(233px, calc(100vh - 377px - 55px)); } }
+  @media (max-height: 760px) { .pose { width: min(100%, calc((100vh - 233px - 21px) * var(--ra, 1.618))); } #wName { height: 34px; } #wEchange { margin: 3px 0; } header { padding: 13px 34px; } .wiz { margin: 8px auto 34px; } .wsteps { margin-bottom: 13px; } .wcard { padding: 21px 34px; } .wcard .lead { margin: 5px 0 13px; } .wrow { margin-top: 13px; } .wrow.haut { margin-bottom: 13px; } .wcard canvas { max-height: max(233px, calc(100vh - 377px - 55px)); } #w2 canvas { max-height: max(233px, calc(100vh - 377px + 34px)); } }
   @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); padding: 8px 21px 55px; gap: 21px; } header { padding: 13px 21px; } .wiz { padding: 0 21px; } .wsteps div { padding: 0 13px; font-size: 17px; } .wcard { padding: 21px; } .panel { padding: 21px; } }
 </style>
 </head>
@@ -48,13 +62,13 @@
   <a class="btn" href="/pc">Retour</a>
 </header>
 <div class="wiz" id="wiz">
-  <div class="wsteps"><div id="ws1"><span>1 · Photo du tableau</span></div><div id="ws2"><span>2 · Ses 4 coins</span></div><div id="ws3"><span>3 · Vérifier</span></div></div>
+  <div class="wsteps"><div id="ws1"><span>1 · Photo du tableau</span></div><div id="ws2"><span>2 · Ses 4 coins</span></div><div id="ws3"><span>3 · Ses nombres</span></div></div>
   <div class="wcard" id="w1">
     <h2>Montre-moi le tableau</h2>
     <p class="lead">Choisis la caméra qui filme le tableau officiel dans OBS. Pas encore sur place ? Charge une photo du tableau : la salle sera déjà prête.</p>
     <div class="wrow haut"><select id="wSrc" style="flex:1;min-width:233px;max-width:377px" aria-label="Caméra du tableau"></select><label class="btn">Charger une photo<input type="file" id="wPhoto" accept="image/*"></label><button id="wGrab">Actualiser</button></div>
     <div class="cadre vide"><canvas id="cvW1" width="1050" height="590"></canvas></div>
-    <div class="wrow"><button class="link2" id="wExpert">Mode expert (zones à la main)</button><span class="sp"></span><button class="go" id="wNext1">Le tableau est visible</button></div>
+    <div class="wrow"><select id="wSalle" aria-label="Corriger une salle déjà réglée" hidden></select><button class="link2" id="wExpert">Mode expert</button><span class="sp"></span><button class="go" id="wNext1">Le tableau est visible</button></div>
   </div>
   <div class="wcard" id="w2" style="display:none">
     <h2 id="w2t">Touche le coin en haut à gauche</h2>
@@ -63,17 +77,22 @@
     <div class="wrow"><button id="wBack2">Retour</button><button id="wReset2">Recommencer</button><span class="sp"></span><button class="go" id="wNext2" disabled>Trouver les nombres</button></div>
   </div>
   <div class="wcard" id="w3" style="display:none">
-    <h2 id="w3t">J’ai trouvé ces nombres</h2>
-    <p class="lead" id="w3l">Vérifie juste à quoi correspond chacun. J’ai déjà deviné pour toi.</p>
-    <canvas id="cvW3" width="1050" height="590"></canvas>
-    <div class="found" id="found"></div>
-    <div class="wrow"><datalist id="salles"></datalist><input type="text" id="wName" list="salles" placeholder="Nom de la salle (ex. Gymnase Jean Moulin)" style="flex:1;min-width:233px;height:55px"><button id="wBack3" style="height:55px">Refaire les coins</button><button class="go" id="wSave">Enregistrer la salle</button></div>
+    <div class="tete"><h2 id="w3t">Vérifie ce que je lis</h2><button id="wImg">Actualiser l’image</button><button id="wBack3">Refaire les coins</button></div>
+    <p class="lead" id="w3l" role="status"></p>
+    <div class="place">
+      <div class="pose" id="pose"><img id="poseImg" alt="Le tableau, vu de face" draggable="false"><div id="cadres"></div></div>
+      <div class="cote">
+        <div class="found" id="found"></div>
+        <button class="link2" id="wEchange">Échanger domicile et extérieur</button>
+        <datalist id="salles"></datalist><input type="text" id="wName" list="salles" placeholder="Nom de la salle" aria-label="Nom de la salle"><button class="go" id="wSave">Enregistrer la salle</button>
+      </div>
+    </div>
   </div>
   <div class="wcard" id="w4" style="display:none">
     <h2 id="w4t">C’est réglé</h2>
     <p class="lead" id="w4l"></p>
     <div class="live4" id="live4"></div>
-    <div class="wrow"><button id="wFine">Affiner (mode expert)</button><span class="sp"></span><button id="wAutre">Une autre salle</button><button class="go" id="wDone">Terminé</button></div>
+    <div class="wrow"><button id="wFine">Corriger les cadres</button><span class="sp"></span><button id="wAutre">Une autre salle</button><button class="go" id="wDone">Terminé</button></div>
   </div>
 </div>
 <main class="off" id="expert">
@@ -200,7 +219,7 @@ cvS.addEventListener('pointerdown', (e) => {
     // clic loin d'un point : on déplace le coin le plus proche
     let md = 9; profile.corners.forEach(([cx, cy], i) => { const d = Math.hypot(cx - x, cy - y); if (d < md) { md = d; best = i; } });
   }
-  dragCorner = best; touches = true; profile.corners[best] = [x, y]; drawSrc(); cvS.setPointerCapture(e.pointerId);
+  dragCorner = best; touches = true; profile.corners[best] = [x, y]; for (const z of profile.zones) if (z.grille) delete z.grille.dit; drawSrc(); cvS.setPointerCapture(e.pointerId);
 });
 cvS.addEventListener('pointermove', (e) => { if (dragCorner < 0) return; const [x, y] = evPos(cvS, e); profile.corners[dragCorner] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; drawSrc(); });
 cvS.addEventListener('pointerup', () => { if (dragCorner >= 0) { dragCorner = -1; analyze(); } });
@@ -237,7 +256,7 @@ cvB.addEventListener('pointermove', (e) => {
   const [x, y] = evPos(cvB, e);
   if (drawing) { drawing.x = Math.min(x, drawing.x0); drawing.y = Math.min(y, drawing.y0); drawing.w = Math.abs(x - drawing.x0); drawing.h = Math.abs(y - drawing.y0); drawBoard(); }
   else if (moving) {
-    const z = moving.z;
+    const z = moving.z; delete z.grille;
     if (moving.resize) { z.w = Math.max(0.02, Math.min(1 - z.x, x - z.x)); z.h = Math.max(0.03, Math.min(1 - z.y, y - z.y)); }
     else { z.x = Math.max(0, Math.min(1 - z.w, x - moving.dx)); z.y = Math.max(0, Math.min(1 - z.h, y - moving.dy)); }
     drawBoard();
@@ -376,7 +395,7 @@ TABLO.onState((s) => {
 renderZones(); drawSrc(); drawBoard();
 
 // ================= Assistant en 3 gestes =================
-const W = { step: 1, corners: [], found: [], board: null }; // vide : en attente d'une nouvelle photo ; refaire : la salle dont on reprend la photo ; avant : sa photo d'avant
+const W = { step: 1, corners: [], cad: {}, libres: [], autres: [], sel: null, arme: false, image: '', tour: 0 }; // vide : en attente d'une nouvelle photo ; refaire : la salle dont on reprend la photo ; avant : sa photo d'avant
 const ROLE = { home: ['Domicile', '#FF5A6E'], away: ['Extérieur', '#3AA0FF'], clock: ['Chrono', '#2E7BFF'], period: ['Période', '#2BD97C'], homeFouls: ['Fautes dom.', '#FFD43B'], awayFouls: ['Fautes ext.', '#FFD43B'], none: ['Ignorer', '#8C9BBE'] };
 function showExpert(on) { document.body.classList.toggle('wizmode', !on); $('expert').classList.toggle('off', !on); $('wiz').classList.toggle('off', on); }
 function wStep(n) {
@@ -384,7 +403,7 @@ function wStep(n) {
   for (let i = 1; i <= 4; i++) $('w' + i).style.display = i === n ? '' : 'none';
   for (let i = 1; i <= 3; i++) { $('ws' + i).className = i === n ? 'on' : i < n ? 'ok' : ''; }
   $('w' + n).classList.remove('la'); void $('w' + n).offsetWidth; $('w' + n).classList.add('la'); if (n > 1) scrollTo({ top: 0, behavior: 'smooth' });
-  drawW();
+  $('wiz').classList.toggle('large', n === 3); drawW();
 }
 function fitCanvas(c) { if (srcImg) c.height = Math.round(c.width * srcImg.height / srcImg.width); }
 function drawW() {
@@ -402,17 +421,6 @@ function drawW() {
   const names = ['en haut à gauche', 'en haut à droite', 'en bas à droite', 'en bas à gauche'];
   $('w2t').textContent = W.corners.length < 4 ? `Touche le coin ${names[W.corners.length]}` : 'Parfait ! Ajuste si besoin';
   $('wNext2').disabled = W.corners.length < 4;
-  if (W.step === 3 && W.board) {
-    const c3 = $('cvW3'), x3 = c3.getContext('2d');
-    c3.height = Math.round(c3.width * W.board.height / W.board.width);
-    x3.drawImage(W.board, 0, 0, c3.width, c3.height);
-    W.found.forEach((f, i) => {
-      const col = ROLE[f.role][1], z = f.zone;
-      x3.strokeStyle = col; x3.lineWidth = 4; x3.setLineDash(f.role === 'none' ? [8, 6] : []); x3.strokeRect(z.x * c3.width, z.y * c3.height, z.w * c3.width, z.h * c3.height); x3.setLineDash([]);
-      x3.fillStyle = col; x3.font = 'bold 18px Barlow'; const t = `${i + 1} · ${ROLE[f.role][0]}`; const tw = x3.measureText(t).width + 14;
-      x3.fillRect(z.x * c3.width, Math.max(0, z.y * c3.height - 26), tw, 26); x3.fillStyle = '#081226'; x3.fillText(t, z.x * c3.width + 7, Math.max(19, z.y * c3.height - 7));
-    });
-  }
 }
 // ordre automatique des coins : haut-gauche, haut-droit, bas-droit, bas-gauche
 function orderCorners(p) {
@@ -430,7 +438,9 @@ $('cvW2').addEventListener('pointerdown', (e) => {
 $('cvW2').addEventListener('pointermove', (e) => { if (wDrag < 0) return; const [x, y] = evPos($('cvW2'), e); W.corners[wDrag] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; drawW(); });
 $('cvW2').addEventListener('pointerup', () => { if (wDrag >= 0) { wDrag = -1; W.corners = orderCorners(W.corners); drawW(); } });
 
+$('wSalle').onchange = (e) => { const id = e.target.value; e.target.value = ''; if (id) ouvreSalle(id); };
 function wSources() {
+  const l = '<option value="">Corriger une salle…</option>' + S.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''); if ($('wSalle').dataset.k !== l) { $('wSalle').innerHTML = l; $('wSalle').dataset.k = l; } $('wSalle').hidden = !S.profiles.length;
   const list = (S.obs.sources || []).filter((n) => !/^(ZAPP LIVE · |TABLO )/.test(n));
   const cur = W.vide ? '' : S.config.ocr.useTestImage ? '__photo' : S.config.ocr.source;
   const opts = (S.obs.connected ? '<option value="">— Choisir la caméra du tableau —</option>' : '<option value="">OBS pas connecté</option>') + list.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + '<option value="__photo">Photo chargée</option>';
@@ -440,47 +450,186 @@ function wSources() {
 $('wSrc').onchange = (e) => { $('src').value = e.target.value; $('src').onchange({ target: { value: e.target.value } }); setTimeout(() => grab(), 400); };
 $('wPhoto').onchange = async () => { $('photo').files = $('wPhoto').files; await $('photo').onchange(); };
 $('wGrab').onclick = () => grab();
-$('wNext1').onclick = () => { if (!srcImg) return msg('Aucune image du tableau pour l’instant', true); W.corners = []; wStep(2); };
+$('wNext1').onclick = () => { if (!srcImg) return msg('Aucune image du tableau pour l’instant', true); if (W.ouverte) W.refaire = null; W.corners = []; zero3(); wStep(2); }; // on repart de zéro : la salle qu'on corrigeait n'est plus en jeu
 $('wBack2').onclick = () => wStep(1);
 $('wReset2').onclick = () => { W.corners = []; drawW(); };
+const poste = async (u, b) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
 $('wNext2').onclick = async () => {
-  $('wNext2').textContent = 'Je cherche…';
+  $('wNext2').textContent = 'Je cherche…'; $('wNext2').disabled = true;
   try {
-    const r = await fetch('/api/ocr/autodetect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ corners: W.corners }) });
-    const j = await r.json(); if (!r.ok) throw new Error(j.error);
-    W.found = j.found.map((f) => ({ ...f, role: f.guess }));
-    const img = new Image(); img.onload = () => { W.board = img; wStep(3); renderFound(); }; img.src = j.board;
+    const j = await poste('/api/ocr/autodetect', { corners: W.corners }), garde = Object.fromEntries(Object.entries(W.cad).filter(([, c]) => c.main || c.id)); W.cad = garde; W.libres = []; W.image = j.image; W.photo = false; // les cadres posés à la main, ou d'une salle déjà réglée, restent
+    if (Object.keys(garde).length) await relis(j.image, W.coins); else await montre3(j.board); W.coins = W.corners.map((c) => [...c]);
+    for (const f of j.found) { const c = { zone: f.zone, text: f.text, ok: !f.doute, doute: f.doute, trouve: true }; if (Object.values(W.cad).some((o) => couvre(o.zone, f.zone))) continue; if (f.guess !== 'none' && !W.cad[f.guess] && !W.sans.has(f.guess)) W.cad[f.guess] = c; else W.libres.push(c); }
+    demande3(); wStep(3); nomme(); dessine3();
   } catch (e) { msg(e.message, true); }
-  $('wNext2').textContent = 'Trouver les nombres';
+  $('wNext2').textContent = 'Trouver les nombres'; $('wNext2').disabled = false;
 };
 // Ce qu'il faut pour suivre un match : les deux scores, et le chrono si ce sport en a un
 const attendus = () => ['home', 'away', ...((S.sports[S.match.sport] || {}).direction === 'none' ? [] : ['clock'])], manque = (vus) => attendus().filter((f) => !vus.includes(f)).map((f) => ROLE[f][0]);
 const suite = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' : '') + l[l.length - 1];
-function fmtFound(f) { if (f.role === 'clock' && f.text.length >= 3) return f.text.slice(0, -2) + ':' + f.text.slice(-2); return f.text; }
-function renderFound() {
-  const n = W.found.length, vues = W.found.some((f) => FAUTES.includes(f.guess)), il = manque(W.found.map((f) => f.role));
-  $('w3t').textContent = n ? `J’ai trouvé ${n} nombre${n > 1 ? 's' : ''}` : 'Je n’ai trouvé aucun nombre';
-  if (n && il.length) $('w3l').innerHTML = `<b>Il me manque : ${suite(il)}.</b> Regarde dans la liste. Rien ? Refais l’image : tableau bien éclairé, personne devant.`;
-  else $('w3l').textContent = n ? 'Vérifie juste à quoi correspond chacun : j’ai déjà deviné pour toi.' + (S.fouls && !vues ? ' Les fautes d’équipe sont éteintes ? Je les chercherai pendant le match.' : '') : 'Vérifie que le tableau est allumé et bien cadré, ou trace les zones à la main en mode expert.';
-  $('found').innerHTML = W.found.map((f, i) => `<div class="fd ${f.role === 'none' ? 'ign' : ''}" style="--fc:${ROLE[f.role][1]}"><div class="v">${esc(fmtFound(f))}</div><div class="q">Nombre ${i + 1} : c’est quoi ?</div><div class="ch">${Object.entries(ROLE).filter(([k]) => !FAUTES.includes(k) || f.role === k || ((S.fouls || vues) && f.text.length === 1)).map(([k, v]) => `<button data-i="${i}" data-r="${k}" class="${f.role === k ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>`).join('');
-  $('salles').innerHTML = S.profiles.map((p) => `<option value="${esc(p.name)}">`).join(''); $('wName').oninput(); drawW();
+
+// ---------- Étape 3 : un cadre par nombre ----------
+// W.cad : { rôle : { zone : son cadre et la place de ses chiffres, text : ce qu'on y lit, ok, doute, refus, eteint, attente, main : posé à la main, trouve : tel que je l'ai trouvé tout seul, id : celui de la salle déjà réglée } } ; W.libres : les nombres trouvés dont on ne fait rien
+// W.coins : ceux de ces cadres ; W.ouverte : une salle déjà réglée, qu'on corrige ; W.photo : la caméra ne la voit pas, on travaille sur la photo de son réglage
+// W.sel : la case choisie ; W.arme : choisie dans la liste, le prochain geste sur l'image est pour elle
+const ORDRE = ['home', 'away', 'clock', 'period', 'homeFouls', 'awayFouls'], EN_FACE = { home: 'away', away: 'home', homeFouls: 'awayFouls', awayFouls: 'homeFouls' }, MAXI = { home: 3, away: 3, clock: 4, period: 1, homeFouls: 1, awayFouls: 1 }; // MAXI : combien de chiffres, au plus
+const jeu = () => S.sports[S.match.sport] || {}, maj = (t) => t[0].toUpperCase() + t.slice(1), nom = (r) => (r === 'period' ? maj(jeu().word || 'période') : FIELDS[r][0]), court = (r) => (r === 'period' ? nom(r) : ROLE[r][0]);
+const demandeOu = (r) => (FAUTES.includes(r) ? `Où sont les ${nom(r).toLowerCase()} ?` : `Où est ${r === 'period' && jeu().gender === 'f' ? 'la' : 'le'} ${nom(r).toLowerCase()} ?`);
+const roles3 = () => ORDRE.filter((r) => W.cad[r] || (r === 'clock' ? jeu().direction !== 'none' : !FAUTES.includes(r) || S.fouls)), hesite3 = (r) => { const c = W.cad[r]; return c && c.doute && !c.ok && !c.attente && !c.refus && /^[\d:.]*\d$/.test(c.text) ? lisible3(r, c.text) : ''; }, lisible3 = (r, t) => (r === 'clock' && /^[\d?]{3,}$/.test(t || '') ? t.slice(0, -2) + ':' + t.slice(-2) : t || '');
+const entre = (v, a, b) => Math.max(a, Math.min(b, v)), dans3 = (z, [x, y], m = 0) => x > z.x - m && x < z.x + z.w + m && y > z.y - m && y < z.y + z.h + m;
+const couvre = (a, b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return w > 0 && h > 0 && w * h > 0.5 * Math.min(a.w * a.h, b.w * b.h); }; // le même endroit, à peu près
+const etat3 = (c, r) => (!c ? 'libre3' : c.attente ? 'attente' : c.refus ? 'refus' : c.ok ? 'ok' : c.doute ? 'doute' : c.eteint || FAUTES.includes(r) ? 'eteint' : 'vide'); // des fautes à zéro ne s'allument pas, bien souvent
+const pose = $('pose'); let geste = null, clavierT = null;
+function zero3() { Object.assign(W, { cad: {}, libres: [], autres: [], sel: null, arme: false, sans: new Set(), coins: null, ouverte: false, photo: false, prevenu: false }); } zero3(); // sans : les fautes dont on ne veut pas
+function demande3() { const m = attendus().find((r) => !W.cad[r]); W.sel = m || null; W.arme = !!m; } // il manque un nombre indispensable : c'est lui qu'on demande
+const montre3 = (src) => new Promise((fini) => { const i = $('poseImg'); i.onload = i.onerror = () => { if (i.naturalWidth) pose.style.setProperty('--ra', i.naturalWidth / i.naturalHeight); fini(); }; i.src = src; });
+
+function dessine3() {
+  const l = roles3(), cle = l.join() + nom('period'), el = $('found');
+  if (el.dataset.k !== cle) { el.dataset.k = cle; el.innerHTML = l.map((r) => `<div class="fd" data-r="${r}" style="--fc:${COUL3[r]}"><span class="q">${nom(r)}</span><input class="v" id="v-${r}" autocomplete="off" spellcheck="false" maxlength="5" aria-label="${nom(r)} : ce que le tableau affiche"><span class="et"></span><button class="ote" aria-label="Enlever le cadre : ${nom(r).toLowerCase()}">×</button></div>`).join(''); }
+  for (const d of el.children) {
+    const r = d.dataset.r, c = W.cad[r], e = etat3(c, r), v = d.querySelector('.v'); d.className = `fd ${e}${W.sel === r ? ' on' : ''}${hesite3(r) ? ' oui' : ''}`; v.readOnly = !c; v.placeholder = c ? '?' : 'à placer'; if (document.activeElement !== v || !c) v.value = c ? lisible3(r, c.vrai || c.text) : '';
+    d.querySelector('.et').textContent = hesite3(r) ? 'c’est ça ?' : { ok: 'lu', attente: '…', doute: 'pas sûr', vide: 'rien lu', eteint: c && c.eteint ? 'éteint' : 'éteint ?', refus: 'pas vu' }[e] || '';
+  }
+  const L = pose.clientWidth, H = pose.clientHeight, z = $('cadres'), noms = [], cale = (n, a, d) => { const x = entre(d, -a * L, L - a * L - n.offsetWidth); n.style.left = `${x}px`; return a * L + x; }; for (const x of [...z.children]) if (!W.cad[x.dataset.r]) x.remove();
+  for (const [r, c] of Object.entries(W.cad).sort(([a], [b]) => (a === W.sel) - (b === W.sel))) { // celui qu'on déplace en dernier : les autres étiquettes ne bougent pas
+    let x = z.querySelector(`.cad[data-r=${r}]`); if (!x) { x = document.createElement('div'); x.dataset.r = r; x.tabIndex = 0; x.setAttribute('role', 'button'); x.innerHTML = '<b></b><i></i><i></i><i></i><i></i>'; z.append(x); }
+    const { x: a, y: b, w, h } = c.zone, t = lisible3(r, c.text), n = x.firstChild; n.textContent = `${L < 377 ? '' : court(r) + ' '}${c.attente ? '…' : t && !c.refus ? t : '?'}`; x.setAttribute('aria-label', [n.textContent, (L < 377 || nom(r) !== court(r)) && nom(r).toLowerCase(), !t && 'rien de lu'].filter(Boolean).join(', ')); x.style.cssText = `left:${a * 100}%;top:${b * 100}%;width:${w * 100}%;height:${h * 100}%;--fc:${COUL3[r]}`;
+    const g = cale(n, a, -3), l = n.offsetWidth, ou = [['', b * H - 29, b * H > 34], [' bas', (b + h) * H + 8, (1 - b - h) * H > 34]].filter((o) => o[2]), [cote, y] = ou.find((o) => !noms.some((m) => g < m.g + m.l && m.g < g + l && Math.abs(o[1] - m.y) < 21)) || ou[0] || [' dans', b * H + 3]; // au-dessus, sinon dessous : jamais sur une autre étiquette
+    noms.push({ g, l, y }); x.className = `cad ${etat3(c, r)}${W.sel === r ? ' on' : ''}${cote}`; if (cote === ' dans') cale(n, a, 3);
+  }
+  for (const f of W.libres) { const x = document.createElement('div'), q = f.zone; x.className = 'libre'; x.style.cssText = `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%`; z.append(x); }
+  if (geste && geste.f) { const x = document.createElement('div'), f = geste.f; x.className = `trace${f.y * H > 34 ? '' : ' bas'}`; x.innerHTML = `<b>${court(geste.r)}</b>`; x.style.cssText = `left:${f.x * 100}%;top:${f.y * 100}%;width:${f.w * 100}%;height:${f.h * 100}%;--fc:${COUL3[geste.r]}`; z.append(x); cale(x.firstChild, f.x, -3); }
+  pose.classList.toggle('arme', W.arme); $('wEchange').hidden = !['home', 'away', 'homeFouls', 'awayFouls'].some((r) => W.cad[r]); if (!geste) guide3();
 }
-$('found').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-r]'); if (!b) return;
-  const f = W.found[b.dataset.i], r = b.dataset.r;
-  if (r !== 'none') W.found.forEach((o) => { if (o !== f && o.role === r) o.role = 'none'; }); // un rôle = un seul nombre
-  f.role = r; renderFound();
+const COUL3 = { home: '#FF7C8C', away: '#4DB1FF', clock: '#F4F7FF', period: '#2BD97C', homeFouls: '#FFD43B', awayFouls: '#FFD43B' };
+// Ce que dit la page : la question quand un nombre manque, sinon ce qui est lu, et quoi faire si c'est faux
+function guide3() {
+  const r = W.sel, c = r && W.cad[r], e = etat3(c, r), il = manque(Object.keys(W.cad)), t = c && lisible3(r, c.text), dis = (a, b) => { if ($('w3t').textContent !== a) $('w3t').textContent = a; if ($('w3l').textContent !== b) $('w3l').textContent = b; };
+  if (r && !c) return dis(demandeOu(r), `Touche-le sur l’image, ou trace un cadre autour.${attendus().includes(r) ? '' : W.sans.has(r) ? ' Tu ne les veux pas ? Laisse la case vide.' : FAUTES.includes(r) ? ' Éteintes ? Place leur cadre quand même : je les lirai dès qu’elles s’allument.' : ' Il n’est pas sur ce tableau ? Laisse la case vide.'}`);
+  if (!r) return il.length ? dis(`Il me manque : ${suite(il)}`, 'Choisis sa case dans la liste, puis touche le nombre sur l’image.') : dis('Vérifie ce que je lis', `${W.photo ? 'La caméra ne voit pas ce tableau : voici la photo de son réglage. ' : ''}Un cadre est mal placé ? Fais-le glisser, ou tire ses coins. ${roles3().some((f) => FAUTES.includes(f) && !W.cad[f] && !W.sans.has(f)) ? 'Fautes éteintes ? Laisse : je les chercherai pendant le match.' : 'Un nombre est faux ? Tape dans sa case celui que tu vois.'}`);
+  if (e === 'attente') return; const bouge = W.arme ? 'Ce n’est pas lui ? Touche le bon nombre sur l’image, ou trace un cadre autour.' : 'Fais glisser son cadre, ou tire ses coins.';
+  if (e === 'refus') return dis(`${nom(r)} : je ne vois pas ${c.vrai}`, `${c.refus === '?' ? 'Ce n’est pas ce que je vois dans ce cadre.' : `Je lis ${lisible3(r, c.refus)} ici.`} Vérifie le cadre, ou ce que tu as tapé. C’est bien ${c.vrai} sur l’image ? Enlève ce cadre : je ne saurais pas le lire juste.`);
+  if (e === 'ok') return dis(`${nom(r)} : ${t}`, `${bouge} Mal lu ? Tape dans sa case le nombre que tu vois.`);
+  if (hesite3(r)) return dis(`${nom(r)} : ${t}, c’est bien ça ?`, 'Oui ? Touche « c’est ça ? » dans sa case, ou appuie sur Entrée. Non ? Tape le nombre que tu vois.');
+  if (e === 'doute') return dis(`${nom(r)} : je ne suis pas sûr`, 'Il y a bien un nombre ici. Tape dans sa case celui que tu vois, et je saurai le lire.');
+  if (c.eteint) return dis(`${nom(r)} : éteint pour l’instant`, 'Laisse le cadre là : je le lirai dès qu’il s’allume.');
+  dis(`${nom(r)} : je n’y lis rien`, `${FAUTES.includes(r) ? 'Elles sont allumées' : 'Il est allumé'} ? Tape dans sa case le nombre que tu vois. ${FAUTES.includes(r) ? 'Éteintes' : 'Éteint'} ? Laisse le cadre là : je ${FAUTES.includes(r) ? 'les' : 'le'} lirai dès qu’${FAUTES.includes(r) ? 'elles s’allument' : 'il s’allume'}.`);
+}
+// Ce qu'on lit dans un cadre qui vient de bouger. vrai : ce que tu as tapé ; point : posé d'un clic, à cet endroit : il se resserre autour du nombre qui est là
+async function lis(r, { vrai, point } = {}) {
+  const c = W.cad[r]; if (!c) return; const n = c.n = ++W.tour, { x, y, w, h } = c.zone; Object.assign(c, { attente: true, main: true, vrai, refus: undefined, eteint: undefined, ...(!vrai && { trouve: false }) }); W.prevenu = false; dessine3();
+  try {
+    const j = await poste('/api/ocr/cadre', { corners: W.corners, image: W.image, role: r, cadre: { x, y, w, h }, vrai, point, zones: Object.entries(W.cad).filter(([q]) => q !== r).map(([field, o]) => ({ ...o.zone, field })) }); if (W.cad[r] !== c || c.n !== n) return;
+    Object.assign(c, { attente: false, text: j.text, ok: j.ok, doute: j.doute, refus: j.refus, eteint: j.eteint, vrai: j.ok || j.refus ? vrai : undefined, zone: j.zone }); if (j.board) { W.image = j.image; await relis(j.image); } // le serveur a dû reprendre une image : les autres cadres se relisent aussi
+    if (c.ok && r === W.sel && attendus().some((q) => !W.cad[q])) demande3();
+  } catch (e) { if (W.cad[r] === c && c.n === n) Object.assign(c, { attente: false, ok: false, doute: false, text: '', zone: { x, y, w, h, mode: 'traits' } }); msg(e.message, true); }
+  dessine3();
+}
+// Tous les cadres, sur une nouvelle image (ou sur celle-là). avant : les coins d'où ils viennent, s'ils ont été repris
+async function relis(image, avant) {
+  const j = await poste('/api/ocr/image', { corners: W.corners, image, avant, zones: Object.entries(W.cad).map(([r, c]) => ({ ...c.zone, id: r, field: r, kind: r === 'clock' ? 'clock' : 'score' })) }); W.image = j.image; await montre3(j.board); lus3(j.lus);
+}
+function lus3(lus) { for (const [r, l] of Object.entries(lus)) { const c = W.cad[r]; if (c && !c.attente) Object.assign(c, { text: l.text, ok: l.ok, doute: l.doute, eteint: l.eteint, refus: undefined, vrai: undefined, zone: { ...l.zone, id: undefined, field: undefined, kind: undefined } }); } }
+// Un nombre reçoit un cadre. Un autre y était déjà : il prend l'ancienne place, ou redevient à placer
+function recoit(r, z, o) {
+  const avant = W.cad[r], q = Object.keys(W.cad).find((k) => k !== r && couvre(W.cad[k].zone, z)); W.sans.delete(r);
+  if (q && avant && !couvre(avant.zone, z)) { const { x, y, w, h } = avant.zone; W.cad[q] = { id: W.cad[q].id, zone: { x, y, w, h } }; lis(q); } else if (q) { delete W.cad[q]; msg(`${nom(q)} : à replacer`); }
+  W.libres = W.libres.filter((f) => !couvre(f.zone, z)); W.cad[r] = { id: avant && avant.id, zone: z }; W.sel = r; W.arme = false; return lis(r, o);
+}
+function echange(a, b) { // une période n'a qu'un chiffre, un score jusqu'à trois : la place de ses chiffres se cherche à nouveau
+  const A = W.cad[a], B = W.cad[b]; for (const [r, c] of [[a, B], [b, A]]) if (c) W.cad[r] = c; else delete W.cad[r]; if (MAXI[a] !== MAXI[b]) for (const r of [a, b]) lis(r); else for (const c of [A, B]) if (c) c.main = true;
+}
+// La case qui attend son nombre : choisie dans la liste, sinon la seule encore vide
+const attend3 = () => { const vides = roles3().filter((r) => !W.cad[r]); return W.arme || (W.sel && !W.cad[W.sel]) ? W.sel : vides.length === 1 ? vides[0] : null; };
+// Un clic sur l'image : le nombre qui s'y trouve est pour la case qui attend. q : il a déjà un cadre, celui-là
+function clic(p, q) {
+  const libre = W.libres.find((f) => dans3(f.zone, p, 0.01)), choisie = W.arme || (W.sel && !W.cad[W.sel]), r = choisie || libre ? attend3() : null; if (!r) { W.sel = null; if (roles3().some((r) => !W.cad[r])) msg('Choisis d’abord sa case dans la liste'); return dessine3(); }
+  q = q || Object.keys(W.cad).find((k) => k !== r && dans3(W.cad[k].zone, p)); const avant = W.cad[r]; if (q) { echange(r, q); W.sel = r; W.arme = false; return dessine3(); }
+  if (!libre) return recoit(r, gabarit(r, p), { point: p });
+  W.libres = W.libres.filter((f) => f !== libre); if (avant && avant.trouve) W.libres.push({ ...avant, id: undefined }); W.cad[r] = { ...libre, id: avant && avant.id, main: true }; W.sans.delete(r); W.sel = r; W.arme = false;
+  if (r === 'clock' || libre.text.length > MAXI[r]) return lis(r); if (attendus().some((k) => !W.cad[k])) demande3(); dessine3();
+}
+// Un cadre de la bonne taille, là où tu as cliqué : comme celui d'en face, sinon d'après la hauteur des autres
+function gabarit(r, [x, y]) {
+  const f = W.cad[EN_FACE[r]], l = Object.values(W.cad).map((c) => c.zone.h).sort((a, b) => a - b), h = f ? f.zone.h : l[l.length >> 1] || 0.3, w = f ? f.zone.w : h * { home: 1.7, away: 1.7, clock: 3.2 }[r] / pose.clientWidth * pose.clientHeight || h * pose.clientHeight / pose.clientWidth; return { x: entre(x - w / 2, 0, 1 - w), y: entre(y - h / 2, 0, 1 - h), w, h };
+}
+function ote(r) { const c = W.cad[r]; if (!c) return; if (c.trouve) W.libres.push({ ...c, id: undefined }); delete W.cad[r]; if (FAUTES.includes(r)) W.sans.add(r); W.sel = r; W.arme = true; dessine3(); }
+
+// Ce qu'on attrape : '' rien, 'm' le cadre entier, 'n' 's' 'e' 'w' un bord, deux lettres un coin. loin : combien de pixels à côté comptent encore
+function prise(z, [x, y], loin) {
+  const R = pose.getBoundingClientRect(), g = (x - z.x) * R.width, h = (y - z.y) * R.height, L = z.w * R.width, H = z.h * R.height; if (g < -loin || h < -loin || g > L + loin || h > H + loin) return '';
+  const a = Math.min(13, L / 4), b = Math.min(13, H / 4); return (h < b ? 'n' : h > H - b ? 's' : '') + (g < a ? 'w' : g > L - a ? 'e' : '') || 'm';
+}
+// Le cadre sous le doigt : celui qui est choisi d'abord, puis le plus petit. pres : les autres se prennent d'un peu moins loin
+function sous(p, loin, pres) { for (const r of Object.keys(W.cad).sort((a, b) => (b === W.sel) - (a === W.sel) || W.cad[a].zone.w * W.cad[a].zone.h - W.cad[b].zone.w * W.cad[b].zone.h)) { const q = prise(W.cad[r].zone, p, r === W.sel ? loin : pres); if (q) return { r, q }; } return null; }
+const CURSEUR = { m: 'move', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' };
+pose.addEventListener('pointerdown', (e) => {
+  if (e.button || geste) return; const p = evPos(pose, e), t = sous(p, ...(e.pointerType === 'mouse' ? [13, 3] : [21, 8])), touche = !!t && t.r !== W.sel && (W.arme || (W.sel && !W.cad[W.sel])); pose.setPointerCapture(e.pointerId); if (t && !touche) { W.sel = t.r; W.arme = false; }
+  geste = { id: e.pointerId, p, touche, ...(t ? { ...t, z: { ...W.cad[t.r].zone } } : { q: 'trace', r: attend3() || (roles3().some((r) => !W.cad[r]) ? null : W.sel) }) }; dessine3(); // touche : une autre case attend son nombre. Un simple clic le lui donne ; si on le fait glisser, c'est ce cadre-là qui bouge
 });
+pose.addEventListener('pointermove', (e) => {
+  const p = evPos(pose, e); if (!geste) { const t = sous(p, 13, 3); pose.style.cursor = t ? CURSEUR[t.q] : ''; return; } if (e.pointerId !== geste.id) return;
+  const { q, r, z, p: o } = geste, dx = p[0] - o[0], dy = p[1] - o[1]; if (!geste.bouge && Math.hypot(dx * pose.clientWidth, dy * pose.clientHeight) < 5) return; if (!geste.bouge) { geste.bouge = true; if (!r) msg(W.sel || !Object.keys(W.cad).length || roles3().some((k) => !W.cad[k]) ? 'Choisis d’abord sa case dans la liste' : 'Choisis dans la liste le nombre à replacer'); else { if (geste.touche || q === 'trace') W.sel = r; if (geste.touche) W.arme = false; } geste.touche = false; } if (!r) return;
+  if (q === 'trace') { const [a, b, c, d] = [p[0], p[1], o[0], o[1]].map((v) => entre(v, 0, 1)); geste.f = { x: Math.min(a, c), y: Math.min(b, d), w: Math.abs(a - c), h: Math.abs(b - d) }; return dessine3(); }
+  let [x0, y0, x1, y1] = [z.x, z.y, z.x + z.w, z.y + z.h]; if (q === 'm') { const a = entre(dx, -x0, 1 - x1), b = entre(dy, -y0, 1 - y1); x0 += a; x1 += a; y0 += b; y1 += b; }
+  else { if (q.includes('w')) x0 = entre(x0 + dx, 0, x1 - 0.013); if (q.includes('e')) x1 = entre(x1 + dx, x0 + 0.013, 1); if (q.includes('n')) y0 = entre(y0 + dy, 0, y1 - 0.034); if (q.includes('s')) y1 = entre(y1 + dy, y0 + 0.034, 1); }
+  const c = W.cad[r]; if (!c) return; c.attente = true; c.n = ++W.tour; c.zone = { ...z, x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; dessine3();
+});
+const lache = (e) => {
+  if (!geste || e.pointerId !== geste.id) return; const g = geste, c = W.cad[g.r]; geste = null; if (e.type === 'pointercancel') { if (g.z && c) { c.zone = g.z; c.attente = false; } return dessine3(); }
+  if (g.touche) clic(g.p, g.r); else if (g.q !== 'trace') { if (g.bouge) { W.arme = false; lis(g.r); } } else if (!g.bouge) clic(g.p); else if (g.r && g.f && g.f.w > 0.013 && g.f.h > 0.034) recoit(g.r, g.f);
+  dessine3(); const x = W.sel && $('cadres').querySelector(`.cad[data-r=${W.sel}]`); if (x) x.focus({ preventScroll: true }); // les flèches du clavier prennent la suite
+};
+pose.addEventListener('pointerup', lache); pose.addEventListener('pointercancel', lache);
+$('cadres').addEventListener('focusin', (e) => { const r = e.target.dataset.r; if (r && W.sel !== r) { W.sel = r; W.arme = false; dessine3(); } });
+$('cadres').addEventListener('keydown', (e) => {
+  const r = e.target.dataset.r, c = W.cad[r], d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!c) return; if (/^(Delete|Backspace)$/.test(e.key)) { e.preventDefault(); return ote(r); } if (!d) return; e.preventDefault();
+  const z = c.zone, dx = d[0] * 3 / pose.clientWidth, dy = d[1] * 3 / pose.clientHeight; c.zone = e.shiftKey ? { ...z, w: entre(z.w + dx, 0.013, 1 - z.x), h: entre(z.h + dy, 0.034, 1 - z.y) } : { ...z, x: entre(z.x + dx, 0, 1 - z.w), y: entre(z.y + dy, 0, 1 - z.h) }; c.attente = true; c.n = ++W.tour; dessine3(); clearTimeout(clavierT); clavierT = setTimeout(() => lis(r), 377);
+});
+const caseDe3 = (e) => { const d = e.target.closest('.fd'); return d && d.dataset.r; };
+$('found').addEventListener('click', (e) => { const r = caseDe3(e); if (!r) return; if (e.target.closest('.ote')) return ote(r); if (e.target.closest('.et') && hesite3(r)) return oui3(r); W.sel = r; W.arme = true; dessine3(); });
+$('found').addEventListener('focusin', (e) => { const r = caseDe3(e); if (!r || !e.target.matches('.v')) return; if (W.sel !== r) { W.sel = r; W.arme = true; dessine3(); } if (W.cad[r]) e.target.select(); });
+// Le bon nombre est déjà affiché, mais je n'en suis pas sûr : Entrée, ou le même nombre retapé, c'est oui (le navigateur ne signale rien quand la case n'a pas changé). Un clic ailleurs ne répond pas
+let tape3 = ''; const oui3 = (r) => { W.sel = r; W.arme = false; lis(r, { vrai: hesite3(r) }); };
+$('found').addEventListener('input', (e) => { if (e.target.matches('.v')) tape3 = caseDe3(e); });
+$('found').addEventListener('focusout', (e) => { const r = caseDe3(e), dit = r && r === tape3; tape3 = ''; if (dit && hesite3(r) && e.target.value.trim() === hesite3(r)) oui3(r); });
+$('found').addEventListener('keydown', (e) => { if (!e.target.matches('.v')) return; if (e.key === 'Enter') { tape3 = caseDe3(e); e.target.blur(); } if (e.key === 'Escape') { const r = caseDe3(e), c = W.cad[r]; tape3 = ''; e.target.value = c ? lisible3(r, c.vrai || c.text) : ''; e.target.blur(); } });
+$('found').addEventListener('change', (e) => { const r = caseDe3(e), c = W.cad[r], t = e.target.value.trim(); if (!c || !e.target.matches('.v')) return; if (!/\d/.test(t)) { tape3 = ''; e.target.value = lisible3(r, c.vrai || c.text); return dessine3(); } W.sel = r; W.arme = false; lis(r, { vrai: t }); });
+$('wEchange').onclick = () => { echange('home', 'away'); echange('homeFouls', 'awayFouls'); dessine3(); };
+$('wImg').onclick = async () => {
+  $('wImg').disabled = true;
+  try {
+    const j = W.photo && await poste('/api/ocr/salle', { id: W.refaire }); // sur la photo du réglage : la caméra voit-elle enfin ce tableau ?
+    if (j && j.photo) msg('La caméra ne voit toujours pas ce tableau'); else { if (j) Object.assign(W, { corners: j.corners, coins: j.corners.map((c) => [...c]), photo: false }); await relis(j && j.image); }
+  } catch (e) { msg(e.message, true); }
+  $('wImg').disabled = false; dessine3();
+};
+new ResizeObserver(() => { if (W.step === 3) dessine3(); }).observe(pose); // la fenêtre change de taille : les étiquettes se replacent
+// Une salle déjà réglée : ses cadres, sur ce que la caméra voit maintenant, même si elle a bougé. Elle ne voit pas ce tableau : sur la photo de son réglage
+async function ouvreSalle(id) {
+  $('wSalle').disabled = true;
+  try {
+    const j = await poste('/api/ocr/salle', { id }), p = j.salle; zero3(); Object.assign(W, { corners: j.corners, coins: j.corners.map((c) => [...c]), image: j.image, refaire: p.id, ouverte: true, photo: !!j.photo });
+    for (const z of p.zones) if (ORDRE.includes(z.field) && !W.cad[z.field]) W.cad[z.field] = { id: z.id, zone: z }; else W.autres.push(z);
+    if (p.noFouls) for (const f of FAUTES) if (!W.cad[f]) W.sans.add(f); $('wName').value = p.name; await montre3(j.board); lus3(Object.fromEntries(Object.entries(W.cad).filter(([, c]) => j.lus[c.id]).map(([r, c]) => [r, j.lus[c.id]]))); demande3(); wStep(3); nomme(); dessine3();
+  } catch (e) { zero3(); msg(e.message, true); }
+  $('wSalle').disabled = false;
+}
+function nomme() { $('salles').innerHTML = S.profiles.map((p) => `<option value="${esc(p.name)}">`).join(''); $('wName').oninput(); }
 $('wBack3').onclick = () => wStep(2);
 // Le nom d'une salle déjà réglée : c'est elle qu'on refait, pas une de plus
 const deja = () => { const n = $('wName').value.trim().toLowerCase(); return S.profiles.find((p) => p.name.trim().toLowerCase() === n); };
 $('wName').oninput = () => { const d = deja(); $('wSave').textContent = d && d.id !== W.refaire ? 'Remplacer la salle' : 'Enregistrer la salle'; };
-$('wSave').onclick = () => {
+$('wSave').onclick = async () => {
   const d = deja(), name = d ? d.name : $('wName').value.trim(); if (!name) { $('wName').focus(); return msg('Donne un nom à la salle', true); }
-  const zones = W.found.filter((f) => f.role !== 'none').map((f) => ({ id: zid(), field: f.role, ...f.zone, samples: [] }));
-  if (!zones.length) return msg('Choisis au moins un nombre', true);
-  profile = { id: d ? d.id : W.refaire || zid() + zid(), name, corners: W.corners, zones, noFouls: W.found.some((f) => FAUTES.includes(f.guess) && f.role === 'none') || undefined }; // fautes ignorées ici : ne pas les redemander pendant le match
-  W.avant = (photo() || {}).at; W.fin = Date.now() + 10000; W.lus = null; W.refaire = null; touches = true; TABLO.cmd('profileSave', { profile: stripProfile() }); touches = false;
+  while (Object.values(W.cad).some((c) => c.attente)) await new Promise((f) => setTimeout(f, 55)); // le dernier cadre finit de se lire
+  const faux = Object.keys(W.cad).find((r) => W.cad[r].refus); if (faux) { W.sel = faux; W.arme = false; dessine3(); return msg(`${nom(faux)} : à corriger d’abord`, true); }
+  const flou = Object.keys(W.cad).find((r) => W.cad[r].doute && !W.cad[r].ok); if (flou && !W.prevenu) { W.prevenu = true; W.sel = flou; W.arme = false; dessine3(); $(`v-${flou}`).focus(); return msg(hesite3(flou) ? `${nom(flou)} : ${hesite3(flou)}, c’est bien ça ?` : 'Tape d’abord le nombre que tu vois', true); } // une seule fois : enregistrer encore, et il se lira quand il sera net
+  $('msg').classList.remove('on'); // tout est bon : le dernier reproche s'efface
+  const zones = [...Object.entries(W.cad).map(([field, c]) => ({ samples: [], ...c.zone, ...(!c.ok && c.doute && { grille: undefined }), id: c.id || (c.id = zid()), field })), ...W.autres]; if (!zones.length) return msg('Place au moins un nombre', true);
+  profile = { id: d ? d.id : W.refaire || zid() + zid(), name, corners: W.corners, zones, noFouls: FAUTES.some((f) => W.sans.has(f) && !W.cad[f]) || undefined }; // fautes enlevées ici : ne pas les redemander pendant le match
+  W.avant = (photo() || {}).at; W.fin = Date.now() + 10000; W.lus = null; W.refaire = null; touches = !W.photo; TABLO.cmd('profileSave', { profile: stripProfile() }); touches = false;
   TABLO.cmd('config', { patch: { ocr: { profileId: profile.id, enabled: true } } });
   $('pname').value = name; $('live4').innerHTML = ''; renderZones(); drawSrc(); wStep(4); bilan(); liveRead();
 };
@@ -488,7 +637,8 @@ $('wSave').onclick = () => {
 function bilan() {
   const p = photo(), sue = p && p.at !== W.avant, maison = sue ? p.chargee : S.config.ocr.useTestImage, attend = maison && !(sue && W.lus) && Date.now() < W.fin, aveugle = sue ? p.aveugle : maison;
   const il = manque(maison ? W.lus || [] : profile.zones.map((z) => z.field)), trou = il.length > 1 ? `Il manque ${il.length} nombres` : 'Il manque un nombre';
-  const [titre, texte, refaire] = attend ? ['Je garde cette photo…', 'Je regarde si je saurai reconnaître ce tableau.']
+  const [titre, texte, refaire] = W.photo ? ['C’est corrigé', 'La caméra ne voit pas ce tableau en ce moment : je le lirai dès qu’elle le filme. Voici ce que je lis sur la photo de son réglage :']
+    : attend ? ['Je garde cette photo…', 'Je regarde si je saurai reconnaître ce tableau.']
     : maison && aveugle ? ['Photo difficile', 'Avec la caméra, je ne reconnaîtrais pas ce tableau. Reprends-le en photo d’un peu plus loin, bien éclairé ; ou bien, sur place, remets ses 4 coins.', 'Une autre photo']
     : maison && il.length ? [trou, `Sur ta photo, je ne lis pas : ${suite(il)}. Reprends le tableau en photo, bien éclairé et sans personne devant.`, 'Une autre photo']
     : maison ? ['Prête pour le jour du match', 'Sur place, la caméra retrouvera ce tableau toute seule. Voici ce que je lis sur ta photo :']
@@ -501,18 +651,18 @@ let liveT = null;
 async function liveRead() {
   clearTimeout(liveT); if (W.step !== 4) return;
   try {
-    const r = await fetch('/api/ocr/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: stripProfile() }) });
+    const r = await fetch('/api/ocr/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: stripProfile(), photo: W.photo }) });
     const j = await r.json();
-    $('live4').innerHTML = ['home', 'clock', 'away', 'homeFouls', 'period', 'awayFouls'].flatMap((f, i) => profile.zones.filter((z) => z.field === f).map((z) => [z, i % 3 + 1])).map(([z, col]) => { const res = j.results[z.id] || {}; return `<div style="--fc:${ROLE[z.field][1]};grid-column:${col}"><b>${esc((res.ok || res.off) ? dit(z, res) : '…')}</b><small>${ROLE[z.field][0]}</small></div>`; }).join('');
+    $('live4').innerHTML = ['home', 'clock', 'away', 'homeFouls', 'period', 'awayFouls'].flatMap((f, i) => profile.zones.filter((z) => z.field === f).map((z) => [z, i % 3 + 1])).map(([z, col]) => { const res = j.results[z.id] || {}; return `<div style="--fc:${ROLE[z.field][1]};grid-column:${col}"><b>${esc((res.ok || res.off) ? dit(z, res) : '…')}</b><small>${court(z.field)}</small></div>`; }).join('');
     for (const [f, col] of [['home', 1], ['clock', 2], ['away', 3]]) if (attendus().includes(f) && !profile.zones.some((z) => z.field === f)) $('live4').insertAdjacentHTML('beforeend', `<div class="trou" style="grid-area:1/${col}"><b>?</b><small>${ROLE[f][0]}</small></div>`);
     W.lus = profile.zones.filter((z) => (j.results[z.id] || {}).ok).map((z) => z.field);
   } catch (e) { /* on réessaie */ }
   bilan(); liveT = setTimeout(liveRead, 1500);
 }
-$('wFine').onclick = () => { clearTimeout(liveT); showExpert(true); renderProfiles(); analyze(); };
+$('wFine').onclick = () => { clearTimeout(liveT); W.refaire = profile.id; W.ouverte = true; $('wName').value = profile.name; demande3(); wStep(3); nomme(); dessine3(); };
 $('wDone').onclick = () => { clearTimeout(liveT); location.href = '/pc'; };
 $('wExpert').onclick = () => { showExpert(true); analyze(true); };
-$('bWiz').onclick = () => { profile = newProfile(); touches = false; W.refaire = null; $('pname').value = $('wName').value = ''; showExpert(false); W.vide = S.config.ocr.useTestImage; if (W.vide) srcImg = null; wSources(); wStep(1); if (!W.vide) grab(true); }; // une salle après l'autre : on attend sa photo à elle
+$('bWiz').onclick = () => { profile = newProfile(); touches = false; W.refaire = null; zero3(); $('pname').value = $('wName').value = ''; showExpert(false); W.vide = S.config.ocr.useTestImage; if (W.vide) srcImg = null; wSources(); wStep(1); if (!W.vide) grab(true); }; // une salle après l'autre : on attend sa photo à elle
 $('wAutre').onclick = () => { clearTimeout(liveT); const { id, name } = profile, meme = W.dur; $('bWiz').onclick(); if (meme) { W.refaire = id; $('wName').value = name; } };
 setInterval(() => { if (!$('wiz').classList.contains('off') && W.step <= 2) drawW(); }, 700);
 TABLO.onState(() => { wSources(); if (W.step === 4) bilan(); });

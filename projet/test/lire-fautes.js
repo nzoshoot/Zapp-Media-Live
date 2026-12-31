@@ -55,6 +55,14 @@ for (const [nom, a, b] of [['1 et 4', 1, 4], ['0 et 0', 0, 0], ['1 et 1', 1, 1],
   const allume = main(avec(5, 3), { eteint: 0.3 }); check('Même cadre, fautes allumées : 5 et 3', lu(allume.homeFouls) === 5 && lu(allume.awayFouls) === 3, `lu ${lu(allume.homeFouls)} et ${lu(allume.awayFouls)}`);
 }
 
+{ // un « 1 » tout seul est si fin que rien ne dit son penchant : un cadre tracé un point trop à gauche ne doit pas le faire refuser
+  const z = { id: 'homeFouls', field: 'homeFouls', kind: 'score', samples: [], y: 368 / 500, w: 76 / 900, h: 110 / 500, mode: 'segments', color: '', sensitivity: 50, join: 0.04 }, rates = []; let n = 0;
+  for (const [bord, chiffre] of [[39, 1], [38, 1], [40, 1], [39, 4], [39, 7], [39, 2]]) for (let k = 1; k <= 12; k++) {
+    const coins = g.COINS.map(([x, y], i) => [x + Math.sin(k * 7 + i) * 0.001, y + Math.cos(k * 5 + i) * 0.001]), b = o.warp(o.decodeJpeg(o.encodeJpeg(g.camera(g.tableau(avec(chiffre, 4)), { graine: k, coins, w: 960, h: 540 }), 88)), coins), r = o.readZones(b, [{ ...z, x: bord / 900 }]).homeFouls; n++; if (lu(r) !== chiffre) rates.push(`bord ${bord} image ${k} : ${chiffre} → ${lu(r)}`);
+  }
+  check('Cadre tracé à la main, à un point près : un « 1 » se lit comme les autres chiffres', rates.length <= 0.03 * n && !rates.some((t) => !/[?]$/.test(t)), `${n - rates.length}/${n}${rates.length ? ' · ' + rates.slice(0, 6).join(' · ') : ''}`);
+}
+
 // ---------- En plein match : une salle déjà réglée, sans les fautes ----------
 {
   const salle = zonesDe(vue({ home: '0', away: '0', period: '1', clock: '10:00' })), p = o.findFouls(vue(avec(2, 3), 4), salle);

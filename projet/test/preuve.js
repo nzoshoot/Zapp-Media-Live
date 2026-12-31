@@ -1,7 +1,7 @@
 // La preuve par les nombres : retrouvés sans rien savoir de la salle, tombent-ils pile là où elle dit qu'ils sont ? Oui : c'est bien ce tableau, bien placé, et sa lumière est apprise.
 const o = require('../src/ocr'), g = require('./gymnase'), { MATCH, AVANT, photo, ailleurs, jour, pousse } = require('./camera');
 const results = []; const check = (n, c, e = '') => { results.push(!!c); console.log((c ? '✓ ' : '✗ ') + n + (e ? ` — ${e}` : '')); };
-const noms = Object.keys(g.FORMES), trois = ['home', 'away', 'clock'];
+const noms = Object.keys(g.BEAUX), trois = ['home', 'away', 'clock'];
 // une salle réglée par l'assistant, à 0-0
 const salles = noms.map((nom, k) => { const c = ailleurs(g.hasard(900 + k)), b = o.warp(photo(nom, AVANT, c, k, { graine: k }), c), z = o.autoDetect(b).filter((f) => f.guess !== 'none').map((f) => ({ id: f.guess, field: f.guess, kind: f.guess === 'clock' ? 'clock' : 'score', ...f.zone, samples: [] })), a = o.apprend(b, z); for (const q of z) Object.assign(q, a[q.id]); return z; });
 const lus = (b, zones, e) => { const l = o.readZones(b, zones); return trois.map((f) => { const z = zones.find((x) => x.field === f), r = l[z.id]; return !r.ok ? 'rate' : r.text === e[f].replace(/[:.]/, '') ? 'juste' : 'faux'; }); };

@@ -908,13 +908,26 @@ function resetStabilizers() { tableau.oublie(); lastClockRead = null; foulSeen =
 function newOnBoard() { tableau.nouveauMatch(Date.now()); lastClockRead = null; }
 
 // Une salle vient d'être réglée : garder l'image sur laquelle ses coins ont été posés. Pas d'image (OBS fermé) : la photo se fera toute seule, pendant le match.
-let imageReglage = null; // la dernière image montrée dans l'assistant { buf, coins, chargee : une photo, pas la caméra }
+let imageReglage = null, enReglage = 0; // la dernière image montrée dans l'assistant { id, buf, coins, chargee : une photo, pas la caméra, board : le tableau redressé } ; salles en train d'être réglées
 async function photoSalle(p, avant) {
   try {
     const i = salles.gardee(p, avant) || (imageReglage && JSON.stringify(imageReglage.coins) === JSON.stringify(p.corners) ? imageReglage : { chargee: config.ocr.useTestImage, buf: await grabImage() });
-    if (profiles.includes(p)) { salles.regle(p, i); changed('profiles'); }
+    if (!profiles.includes(p)) return; enReglage++; try { await salles.regle(p, i); } finally { enReglage--; } changed('profiles'); // en attendant, rien n'est lu : ses cadres ne sont pas encore tous en place
   } catch (e) { delete p.repere; }
 }
+// L'image sur laquelle on règle : une fois montrée, elle ne bouge plus, et le chrono peut continuer de tourner sur le tableau. id : celle que montre la page ; si ce n'est plus la dernière (une autre page, l'appli relancée), une nouvelle est prise
+async function vueReglage(coins, id) {
+  const pareille = (i) => i && i.id === id && JSON.stringify(i.coins) === JSON.stringify(coins); if (pareille(imageReglage)) return imageReglage;
+  const buf = await grabImage(), img = ocr.decodeJpeg(buf); return (imageReglage = { id: uid(), buf, coins, chargee: config.ocr.useTestImage, img, board: ocr.warp(img, coins) });
+}
+// Corriger une salle : son tableau tel que la caméra le voit maintenant, même si elle a bougé. Elle ne le voit pas (chez toi, OBS fermé) : sur la photo de son réglage
+async function vueSalle(s) {
+  let img = null, vue = null, pourquoi; const chargee = config.ocr.useTestImage; try { const buf = await grabImage(); img = ocr.decodeJpeg(buf); const coins = await salles.retrouve(s, img); vue = { buf, img, coins: coins || s.corners, chargee, perdue: !coins }; } catch (e) { pourquoi = e; }
+  if (s.repere && (!vue || vue.perdue)) try { const p = salles.photoDe(s); vue = { ...p, img: ocr.decodeJpeg(p.buf), photo: true }; } catch (e) { /* effacée */ }
+  if (!vue) throw pourquoi; return (imageReglage = { ...vue, id: uid(), board: ocr.warp(vue.img, vue.coins) });
+}
+const jpeg64 = (im, q) => 'data:image/jpeg;base64,' + Buffer.from(ocr.encodeJpeg(im, q)).toString('base64');
+const ROLES = ['home', 'away', 'clock', 'period', 'homeFouls', 'awayFouls'];
 
 // camera : l'image du direct, même si l'assistant travaille sur une photo chargée
 async function grabImage(camera) {
@@ -974,7 +987,7 @@ function fmtClock(v) {
 }
 
 async function ocrTick() {
-  if (ocrBusy) return; ocrBusy = true;
+  if (ocrBusy || enReglage) return; ocrBusy = true;
   const t0 = Date.now();
   try {
     if (!hall() && !profiles.some((p) => p.repere)) throw new Error('Aucune salle calibrée sélectionnée');
@@ -999,6 +1012,8 @@ async function ocrTick() {
       if (neuf.repart) for (const s of [match.home, match.away]) s.fouls = (s.fouls || []).map((v, i) => (i === foulAt() ? v : 0)); // un autre match : les fautes des périodes de l'ancien n'y reviennent pas
       for (const side of Object.keys(neuf.fautes)) { setFouls(side, neuf.fautes[side]); dirty = true; }
       if (foulsOn && neuf.lisible && !zones.some(ocr.isFoul)) searchFouls(board, profile, now);
+      salles.retient(profile, board, results, { home: match.home.score, away: match.away.score, period: match.period, clock: clockNow(), homeFouls: foulsOf('home'), awayFouls: foulsOf('away') }, now);
+      salles.fouille({ zones }, board, now).catch(() => {});
     }
     const z = match.avantZero;
     if (z && ran) z.jeu = (z.jeu || 0) + Math.min(1000, now - ocrState.lastAt);
@@ -1150,26 +1165,30 @@ const server = http.createServer(async (req, res) => {
       return res.end(buf);
     }
     if (req.method === 'POST' && p === '/api/ocr/analyze') {
-      const body = await readBody(req);
-      const profile = body.profile, buf = await grabImage(), img = ocr.decodeJpeg(buf); imageReglage = { buf, coins: profile.corners, chargee: config.ocr.useTestImage }; const salle = profiles.find((p) => p.id === profile.id);
+      const { profile, photo } = await readBody(req), salle = profiles.find((p) => p.id === profile.id), { img } = photo && salle && salle.repere ? { img: ocr.decodeJpeg(salles.photoDe(salle).buf) } : await vueReglage(profile.corners); // photo : la caméra ne voit pas ce tableau, on lit celle de son réglage
       const { board, results } = ocr.readBoard(img, { ...profile, zones: Salles.connues(profile.zones, Salles.meme(profile, salle) && salle) }); // un coin déplacé : la place de ses chiffres a changé
       const out = {};
       for (const [id, r] of Object.entries(results)) {
         if (r.error) { out[id] = { error: r.error }; continue; }
-        out[id] = {
-          text: r.text, ok: r.ok, off: r.off, value: r.value, threshold: r.threshold, shear: r.shear,
-          mask: 'data:image/jpeg;base64,' + Buffer.from(ocr.maskToJpeg(r)).toString('base64'),
-          digits: r.digits.map((d) => ({ box: d.box, digit: d.digit, feat: d.feat })),
-          size: r.size,
-        };
+        out[id] = { text: r.text, ok: r.ok, off: r.off, value: r.value, digits: r.digits.map((d) => ({ box: d.box, digit: d.digit, feat: d.feat })) };
+        if (r.mask) Object.assign(out[id], { threshold: r.threshold, shear: r.shear, size: r.size, mask: 'data:image/jpeg;base64,' + Buffer.from(ocr.maskToJpeg(r)).toString('base64') }); else out[id].traits = true; // lu trait par trait : ni couleur, ni seuil
       }
-      return json(res, 200, { board: 'data:image/jpeg;base64,' + Buffer.from(ocr.encodeJpeg(board, 85)).toString('base64'), results: out });
+      return json(res, 200, { board: jpeg64(board, 85), results: out });
     }
     if (req.method === 'POST' && p === '/api/ocr/autodetect') {
-      const body = await readBody(req);
-      const buf = await grabImage(), img = ocr.decodeJpeg(buf); imageReglage = { buf, coins: body.corners, chargee: config.ocr.useTestImage };
-      const board = ocr.warp(img, body.corners);
-      return json(res, 200, { found: ocr.autoDetect(board, { fouls: !!publicFouls() }), board: 'data:image/jpeg;base64,' + Buffer.from(ocr.encodeJpeg(board, 85)).toString('base64') });
+      const { corners } = await readBody(req), { id, board } = await vueReglage(corners);
+      return json(res, 200, { image: id, board: jpeg64(board, 85), found: await ocr.doucement(ocr.detecte(board, { fouls: !!publicFouls() })) });
+    }
+    // Une nouvelle image du tableau (ou la même, image), sans rien chercher : les cadres sont déjà posés. zones : ce qu'on y lit maintenant ; avant : les coins d'où viennent ces cadres, s'ils ont été repris
+    if (req.method === 'POST' && p === '/api/ocr/image') { const { corners, zones, image, avant } = await readBody(req), { id, board } = await vueReglage(corners, image); return json(res, 200, { image: id, board: jpeg64(board, 85), ...(zones && { lus: await ocr.doucement(ocr.relit(board, avant ? Salles.suivent(zones, avant, corners) : zones)) }) }); }
+    // Une salle déjà réglée, à corriger : son tableau, où il est, et ce qu'on y lit. photo : c'est celle de son réglage, la caméra ne le voit pas
+    if (req.method === 'POST' && p === '/api/ocr/salle') { const { id } = await readBody(req), salle = profiles.find((p) => p.id === id); if (!salle) return json(res, 404, { error: 'Salle introuvable' }); const v = await vueSalle(salle); return json(res, 200, { salle, image: v.id, corners: v.coins, board: jpeg64(v.board, 85), photo: v.photo, lus: await ocr.doucement(ocr.relit(v.board, salle.zones)) }); }
+    // Un cadre posé à la main : qu'y lit-on ? vrai : ce que le tableau y affiche, dit par celui qui règle ; point : posé d'un simple clic, à cet endroit ; zones : les autres cadres
+    if (req.method === 'POST' && p === '/api/ocr/cadre') {
+      const { corners, cadre: c, role, zones, vrai, image, point } = await readBody(req), { x, y, w, h } = c || {}; if (![x, y, w, h].every(Number.isFinite) || !ROLES.includes(role)) throw new Error('Ce cadre est illisible');
+      const a = Math.max(0, x), b = Math.max(0, y), ici = { x: a, y: b, w: Math.min(1, x + w) - a, h: Math.min(1, y + h) - b }; if (ici.w < 0.01 || ici.h < 0.02) throw new Error('Ce cadre est trop petit');
+      const vue = await vueReglage(corners, image), d = await ocr.doucement(ocr.cale(vue.board, ici, role, (zones || []).filter((z) => z && z.grille), String(vrai || '').slice(0, 8), Array.isArray(point) && point.length === 2 && point.every(Number.isFinite) ? point : null));
+      return json(res, 200, { ...d, image: vue.id, ...(vue.id !== image && { board: jpeg64(vue.board, 85) }) });
     }
     if (req.method === 'POST' && p === '/api/ocr/test-image') {
       const body = await readBody(req, 40e6);

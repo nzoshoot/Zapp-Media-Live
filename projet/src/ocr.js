@@ -3,7 +3,7 @@
 // Pipeline : image source -> redressement (4 coins) -> zones -> seuillage -> fusion des points LED
 // -> découpe des chiffres -> lecture (7 segments ou apprentissage) -> valeur.
 
-const jpeg = require('jpeg-js');
+const jpeg = require('jpeg-js'), traits = require('./traits');
 
 function decodeJpeg(buf) {
   const r = jpeg.decode(buf, { useTArray: true, maxMemoryUsageInMB: 2048 });
@@ -206,7 +206,7 @@ function components(mask, w, h) {
     }
     comps.push({ x0, y0, x1, y1, area });
   }
-  return comps;
+  comps.lab = lab; return comps; // lab : le numéro du morceau de chaque point, à partir de 1
 }
 
 // ---------- Lecture 7 segments ----------
@@ -455,6 +455,7 @@ function enPlace(res, zone, board) {
 }
 // Ce que l'appli retient de chaque cadre sur une lecture nette : { id : { clarte, lignes : [haut, bas] } }. Au moindre doute, le nombre est laissé de côté : on réessaiera.
 function apprend(board, tous) {
+  tous = tous.filter((z) => !parTraits(z)); // les autres retiennent leurs traits eux-mêmes, pendant le match (voir traits.js)
   const out = {}, moy = (v) => v.reduce((a, b) => a + b, 0) / v.length, jour = lumiere(board, tous), zones = tous.map((z) => ({ ...z, lumiere: jour })); if (jour < 0.85) return out; // trop sombre pour apprendre
   for (const { lignes, ...z } of zones) {
     const lit = (cadre) => (isFoul(z) ? readFoul : nombre)(board, cadre, zones); if (temoin(z) && lit(z).ok) out[z.id] = { clarte: clarte(board, z) / jour };
@@ -471,11 +472,14 @@ function apprend(board, tous) {
 function analyzeZone(board, zone) {
   const img = crop(board, zone), { mask, thr, threshold } = litMask(img, zone), w = img.w, h = img.h, left = Math.max(0, Math.round(zone.x * board.w)), m0 = joinDots(horsLignes(mask, w, h, zone, board), w, h, zone);
   // à largeur presque égale, on garde la lecture la plus cohérente
-  let best = null;
+  let best = null; const uns = [];
   for (const sh of upright(m0, w, h, zone)) {
     const r = segment(mask, m0, w, h, sh, sousLigne(zone, board)), cost = r.digits.reduce((c, d) => c + (d.digit === null ? 3 : (1 - d.conf) * 2), 0) + Math.abs(sh) * 1.2 + (r.digits.length ? 0 : 99);
-    if (!best || cost < best.cost) best = { cost, sh, ...r };
+    if (!best || cost < best.cost) best = { cost, sh, ...r }; if (r.digits.length && r.digits.every((d) => d.digit === 1)) uns.push({ sh, ...r });
   }
+  // Que des « 1 » : seule leur finesse dit leur penchant. Pris droit alors qu'il penche, le bas d'un « 1 » n'est plus à sa place, et il serait refusé
+  const fin = (r) => Math.abs(r.sh) * 1.2 + 2 * r.digits.reduce((s, { box: d }) => s + (d.x1 - d.x0 + 1) / (d.y1 - d.y0 + 1), 0) / r.digits.length;
+  if (best.digits.length && best.digits.every((d) => d.digit === 1)) best = uns.filter((r) => r.digits.length === best.digits.length).sort((p, q) => fin(p) - fin(q))[0];
   let cut = false; for (let y = 0; y < h && !cut; y++) cut = !!(m0[y * w] || m0[y * w + w - 1]); // une lumière traverse le bord gauche ou droit
   const { digits, seps, S } = best, ok = digits.length > 0 && digits.every((d) => d.digit !== null);
   const text = digits.map((d) => (d.digit === null ? '?' : d.digit)).join('');
@@ -580,11 +584,13 @@ function nombre(board, zone, others) {
   const full = own.filter((d) => d.w >= 0.45 * h), cell = full.length ? Math.max(...full.map((d) => d.w)) : 0.62 * h, one = (d) => d.w < 0.4 * h, left = (d) => (one(d) ? Math.min(d.x0, d.x1 - cell) : d.x0);
   const next = others.filter((o) => o.id !== zone.id && Math.min(o.y + o.h, zone.y + zone.h) - Math.max(o.y, zone.y) > 0.3 * Math.min(o.h, zone.h));
   const taken = (d) => next.some((o) => mid(d) > o.x * W && mid(d) < (o.x + o.w) * W);
+  // La période, entre les deux scores et à leur taille, n'a pas toujours de cadre : au milieu du tableau, et loin du chiffre d'à côté, elle n'est pas la suite du score (« 8 », période 2 : ce n'est pas « 82 »)
+  const au = (d) => Math.abs((d.x1 - cell / 2) / W - 0.5), seule = (d, c) => !clock && au(c) < 0.07 && au(d) > 0.12 && Math.abs(c.x1 - d.x1) > 1.45 * cell;
   // Les chiffres qui se suivent d'un côté. Si on arrive au nombre d'à côté, la coupure est au plus grand écart (à égalité, au nombre de droite : ils sont calés à droite)
   const follow = (dir, limit) => {
     const out = [], gaps = []; let d = dir < 0 ? own[0] : own[own.length - 1];
     for (let i = row.indexOf(d) + dir; row[i]; i += dir) {
-      const c = row[i], gap = dir < 0 ? left(d) - c.x1 : left(c) - d.x1; if (gap > limit * h) break;
+      const c = row[i], gap = dir < 0 ? left(d) - c.x1 : left(c) - d.x1; if (gap > limit * h || seule(d, c)) break;
       gaps.push(gap); if (taken(c)) { const big = Math.max(...gaps) * 0.85, k = gaps.map((g) => g >= big); return out.slice(0, dir < 0 ? k.lastIndexOf(true) : k.indexOf(true)); }
       out.push(c); d = c;
     }
@@ -604,7 +610,7 @@ function nombre(board, zone, others) {
     for (const c of follow(-1, 0.75)) if (chain.length < 2 || (chain.length === 2 && one(c) && same(chain[0].x1 - c.x1))) chain = [c, ...chain]; else break; // les centaines : toujours un « 1 »
     for (const c of follow(1, 0.45)) if (chain.length < 2 || (chain.length === 2 && one(chain[0]) && same(c.x1 - chain[1].x1))) chain = [...chain, c]; else break; // nombres calés à gauche
   }
-  if (whole && base.ok && chain.length === own.length) return finish(base, zone, board);
+  if (whole && base.ok && !base.cut && chain.length === own.length) return finish(base, zone, board); // un chiffre à cheval sur le bord du cadre se relit en entier
   const first = chain[0], last = chain[chain.length - 1], before = digits.filter((d) => d.x1 < first.x0).pop(), behind = digits.find((d) => d.x0 > last.x1), m = 0.15 * h, tilt = Math.abs(sh) * h / 2;
   const x0 = Math.max(0, first.x0 - tilt - (before ? Math.min(m, (first.x0 - before.x1) / 2) : m)), x1 = Math.min(W, last.x1 + 1 + tilt + (behind ? Math.min(m, (behind.x0 - last.x1) / 2) : m));
   const wide = { ...zone, x: x0 / W, w: (x1 - x0) / W }, res = analyzeZone(board, wide);
@@ -627,7 +633,7 @@ function finish(res, zone, board) {
 // ---------- Fautes d'équipe ----------
 // Un seul chiffre, toujours dans la même case : rien à chercher autour. Case éteinte : off. Si d'autres chiffres sont allumés juste à côté
 // (le numéro du joueur sanctionné) : near, car sur certains tableaux la case montre alors ses fautes à lui, pas celles de l'équipe.
-const isFoul = (zone) => zone.field === 'homeFouls' || zone.field === 'awayFouls';
+const parTraits = (z) => z.mode === 'traits', isFoul = (zone) => zone.field === 'homeFouls' || zone.field === 'awayFouls';
 function readFoul(board, cadre) {
   const zone = surLignes(cadre), z = { ...zone, kind: 'score', minBrightness: Math.max(120, Number(zone.minBrightness) || 0) }, res = analyzeZone(board, z), H = res.size.h; // des LED éteintes se devinent : jamais sous 120
   const count = (img, skip = () => false) => { const { mask } = litMask(img, z, res.thr); let n = 0; for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (mask[y * img.w + x] && !skip(x)) n++; return n; };
@@ -657,10 +663,11 @@ function lumiere(board, zones) { // par rapport au réglage : 1, la même
 
 // ---------- Profil complet ----------
 function readZones(board, zones) {
-  const results = {}, jour = lumiere(board, zones), vus = zones.map((z) => ({ ...z, lumiere: jour }));
+  const results = {}, couleur = zones.filter((z) => !parTraits(z)), jour = lumiere(board, couleur), vus = couleur.map((z) => ({ ...z, lumiere: jour }));
   for (const z of vus) {
     try { results[z.id] = isFoul(z) ? readFoul(board, z) : readNumber(board, z, vus); } catch (e) { results[z.id] = { ok: false, error: e.message }; }
   }
+  if (couleur.length < zones.length) { const l = traits.lire(board, zones.filter(parTraits)); for (const z of zones) { const r = l[z.id]; if (!r) continue; if (r.sur) { r.value = parseValue(z.kind, r.digits, r.seps); r.ok = r.value !== null; } results[z.id] = r; } }
   // Que des 8 partout : l'essai des voyants à l'allumage, ou un tableau éteint dont les LED se devinent. Ce n'est pas un score.
   const lus = zones.map((z) => results[z.id]).filter((r) => r.digits && r.digits.length && !r.off), n = lus.reduce((s, r) => s + r.digits.length, 0);
   const voyants = n >= 4 && lus.every((r) => r.digits.every((d, i) => d.digit === 8 || (i === 0 && d.digit === 1 && r.digits.length === 3)));
@@ -706,14 +713,14 @@ function findNumbers(board, opts = {}) {
     return ((Math.atan2(sy, sx) * 180 / Math.PI) + 360) % 360;
   };
   const wall = (c) => c.x1 - c.x0 < 0.4 * (c.y1 - c.y0) && ((c.x0 <= 1 && atEdge((y) => mask[y * W], c.y0, c.y1)) || (c.x1 >= W - 2 && atEdge((y) => mask[y * W + W - 1], c.y0, c.y1)));
-  const tout = components(m, W, H).map((c) => ({ ...c, w: c.x1 - c.x0 + 1, h: c.y1 - c.y0 + 1 })), comps = empile(tout.filter((c) => c.area > 30 && c.h < H * 0.65).map((c) => ({ ...c, hue: meanHue(c) })))
+  const morceaux = components(m, W, H), tout = morceaux.map((c, i) => ({ ...c, ids: [i + 1], w: c.x1 - c.x0 + 1, h: c.y1 - c.y0 + 1 })), comps = empile(tout.filter((c) => c.area > 30 && c.h < H * 0.65).map((c) => ({ ...c, hue: meanHue(c) })))
     .filter((c) => c.h > H * 0.07 && c.h < H * 0.65 && c.w < c.h * 2.9 && c.area > c.w * c.h * 0.12 && !wall(c)); // jusqu'à trois chiffres serrés qui se touchent : la lecture les séparera
   // Grands chiffres : le haut et le bas d'un « 1 » (ou d'un « 0 ») ne se touchent pas toujours. Deux morceaux l'un sur l'autre, presque collés, sont un seul chiffre
   function empile(l) {
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       const a = l[i], b = l[j], x0 = Math.min(a.x0, b.x0), x1 = Math.max(a.x1, b.x1), y0 = Math.min(a.y0, b.y0), y1 = Math.max(a.y1, b.y1), h = y1 - y0 + 1, vide = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1) - 1;
       if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + 1 < 0.5 * Math.min(a.w, b.w) || vide > Math.min(0.12 * h, 0.03 * H) || h > 0.65 * H || !(white || hueGap(a.hue, b.hue) < 25)) continue;
-      l[i] = { ...(a.area > b.area ? a : b), x0, x1, y0, y1, w: x1 - x0 + 1, h, area: a.area + b.area }; l.splice(j, 1); i = -1; break;
+      l[i] = { ...(a.area > b.area ? a : b), x0, x1, y0, y1, w: x1 - x0 + 1, h, area: a.area + b.area, ids: [...a.ids, ...b.ids] }; l.splice(j, 1); i = -1; break;
     }
     return l;
   }
@@ -722,12 +729,20 @@ function findNumbers(board, opts = {}) {
   // Au-delà commence un autre nombre : sur certains tableaux ils se touchent presque. 1, 3 et 7 n'allument pas le côté gauche de leur case : on prend la
   // largeur du chiffre le plus large de cette taille, sur tout le tableau.
   // Chiffres penchés : on prend l'angle qui aligne le mieux les bords droits (tout chiffre allume son côté droit, en haut ou en bas), et tout se mesure redressé.
-  for (const c of comps) { c.g = []; c.d = []; for (let y = c.y0; y <= c.y1; y++) { let u = c.x0, v = c.x1; while (u <= v && !m[y * W + u]) u++; while (v >= u && !m[y * W + v]) v--; if (u <= v) { c.g.push([u, y - H / 2]); c.d.push([v, y - H / 2]); } } }
+  // Chaque chiffre ne compte que ses points à lui : penché, le haut d'un « 1 » entre dans la case du « 2 » d'à côté. Élargi, ce « 2 » attirerait la période, et « 12 » deviendrait « 122 »
+  const sien = (c, i) => c.ids.includes(morceaux.lab[i]);
+  for (const c of comps) { c.g = []; c.d = []; for (let y = c.y0; y <= c.y1; y++) { let u = c.x0, v = c.x1; while (u <= v && !sien(c, y * W + u)) u++; while (v >= u && !sien(c, y * W + v)) v--; if (u <= v) { c.g.push([u, y - H / 2]); c.d.push([v, y - H / 2]); } } }
   let sh = 0, top = -1; for (let k = -5; k <= 30; k++) { let bon = 0; for (const c of comps) { const v = c.d.map(([x, y]) => x + k / 100 * y), mx = Math.max(...v); for (const x of v) if (x > mx - 0.005 * H) bon++; } if (bon > top) { top = bon; sh = k / 100; } }
   for (const c of comps) { c.a = Math.min(...c.g.map(([x, y]) => x + sh * y)); c.b = Math.max(...c.d.map(([x, y]) => x + sh * y)); c.l = c.b - c.a + 1; }
+  const plein = (d, h) => d.l >= 0.35 * h && d.l < h, largeur = (h) => Math.max(0, ...comps.filter((d) => plein(d, h) && Math.abs(d.h - h) < 0.15 * h).map((d) => d.l)) || 0.56 * h;
+  // Souvent, la période est entre les deux scores, à leur taille : un chiffre au milieu du tableau, loin de ses deux voisins, est un nombre à lui tout seul
+  const seule = (c) => {
+    const cell = largeur(c.h), au = (d) => Math.abs((d.b - cell / 2) / W - 0.5), ligne = comps.filter((d) => Math.abs(d.h - c.h) < 0.2 * c.h && Math.min(d.y1, c.y1) - Math.max(d.y0, c.y0) > 0.6 * c.h);
+    const cotes = [ligne.filter((d) => d.b < c.b).pop(), ligne.find((d) => d.b > c.b)]; return au(c) < 0.07 && cotes.every((d) => d && au(d) > 0.12 && Math.abs(d.b - c.b) > 1.45 * cell);
+  };
   const memeNombre = (g, c) => {
-    const plein = (d, h) => d.l >= 0.35 * h && d.l < h, h0 = Math.max(...g.l.map((d) => d.h), c.h), h = [...g.l, c].some((d) => plein(d, d.h)) ? h0 : 1.12 * h0; // un « 1 » est un peu moins haut
-    const cell = Math.max(0, ...comps.filter((d) => plein(d, h) && Math.abs(d.h - h) < 0.15 * h).map((d) => d.l)) || 0.56 * h, der = g.l[g.l.length - 1];
+    const h0 = Math.max(...g.l.map((d) => d.h), c.h), h = [...g.l, c].some((d) => plein(d, d.h)) ? h0 : 1.12 * h0; // un « 1 » est un peu moins haut
+    const cell = largeur(h), der = g.l[g.l.length - 1]; if (seule(c) || seule(der)) return false;
     const dans = (p, d) => p.x0 >= d.x0 && p.x1 <= d.x1 && p.y0 >= d.y0 && p.y1 <= d.y1; // la moitié d'un « 1 » n'est pas un point
     const points = tout.some((p) => !dans(p, c) && !dans(p, der) && p.x0 > der.x1 - 0.1 * h && p.x1 < c.x0 + 0.1 * h && p.y0 > der.y0 + 0.15 * h && p.y1 <= der.y1 + 0.2 * h && p.w < 0.3 * h && p.h < 0.6 * h && p.h > 0.04 * h);
     return (Math.min(c.a, c.b + 1 - cell) - der.b - 1) / h < (points ? 0.9 : 0.44);
@@ -753,9 +768,14 @@ function findNumbers(board, opts = {}) {
     }
     if (vus >= 0.4 * c.h) { g.y0 = Math.min(g.y0, bout); g.y1 = Math.max(g.y1, bout); g.h = g.y1 - g.y0 + 1; }
   }
+  // Les voyants (temps morts) l'un sous l'autre, les deux points du chrono : deux ou trois ronds bien pleins. Les traits d'un chiffre, eux, sont longs : ce n'est ni un « 1 », ni une faute, ni une période
+  const voyants = (g) => {
+    const w = g.x1 - g.x0 + 1, h = g.y1 - g.y0 + 1, c = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) c[y * w + x] = mask[(g.y0 + y) * W + g.x0 + x];
+    const l = components(c, w, h), grand = Math.max(...l.map((p) => p.area)), gros = l.filter((p) => p.area > 0.1 * grand); return gros.length < 4 && gros.every((p) => { const a = p.x1 - p.x0 + 1, b = p.y1 - p.y0 + 1; return a > 0.65 * b && a < 1.55 * b && p.area > 0.55 * a * b; });
+  };
   const found = [];
   for (const g of groups) {
-    if (g.h > H * 0.6 || g.x1 - g.x0 < g.h * 0.15) continue;
+    if (g.h > H * 0.6 || g.x1 - g.x0 < g.h * 0.15 || (g.l.length === 1 && voyants(g))) continue;
     const mg = g.h * (opts.margin ?? 0.12);
     const x0 = Math.max(0, g.x0 - mg), y0 = Math.max(0, g.y0 - mg), x1 = Math.min(W, g.x1 + mg), y1 = Math.min(H, g.y1 + mg);
     const zone = { x: x0 / W, y: y0 / H, w: (x1 - x0) / W, h: (y1 - y0) / H, color: white ? '' : String(Math.round(g.hue / 5) * 5), sensitivity: 50, mode: 'segments', join: 0.04 };
@@ -787,12 +807,13 @@ function foulPair(found, board) {
 }
 // En plein match, dans une salle réglée sans les fautes : la paire, ou rien. Tout ce qui touche un nombre déjà réglé est écarté.
 function findFouls(board, zones) {
+  if (zones.some(parTraits)) return null;
   const found = findNumbers(board);
   for (const f of found) if (zones.some((z) => { const px = 0.8 * z.h * board.h / board.w, a = f.zone; return a.x < z.x + z.w + px && a.x + a.w > z.x - px && Math.min(a.y + a.h, z.y + z.h) - Math.max(a.y, z.y) > 0.3 * Math.min(a.h, z.h); })) f.guess = 'taken';
   const pair = foulPair(found, board); return pair && pair.map((f) => ({ field: f.guess, text: f.text, ...f.zone }));
 }
 
-function autoDetect(board, opts = {}) {
+function parCouleur(board, opts = {}) {
   const H = board.h, found = findNumbers(board, opts), white = !!opts.white;
   // Devine. Chrono : 3-4 chiffres et un séparateur, à défaut l'un des deux ; puis le plus grand et le plus au centre.
   const central = (f, k = 120) => f.h - Math.abs(f.cx - 0.5) * k - (f.edge ? 60 : 0), full = (f) => (f.digits >= 3 && f.seps ? 1 : 0);
@@ -807,7 +828,7 @@ function autoDetect(board, opts = {}) {
   for (const a of rest) for (const b of rest) {
     const h = Math.max(taille(a), taille(b));
     if (a === b || a.cx > b.cx || (miroir && (a.cx > 0.5 || b.cx < 0.5)) || Math.abs(my(a) - my(b)) > 0.5 * h || Math.min(taille(a), taille(b)) < 0.7 * h || petit(h)) continue;
-    const v = Math.min(a.h, b.h) - Math.max(0, Math.abs(a.h - b.h) - 0.12 * Math.max(a.h, b.h)) - Math.abs(my(a) - my(b)) * 0.5 - (a.cx > 0.5 || b.cx < 0.5 ? 60 : 0)
+    const v = Math.min(taille(a), taille(b)) - Math.max(0, Math.abs(a.h - b.h) - 0.12 * Math.max(a.h, b.h)) - Math.abs(my(a) - my(b)) * 0.5 - (a.cx > 0.5 || b.cx < 0.5 ? 60 : 0)
       + 25 * (Math.min(2, a.digits) + Math.min(2, b.digits)) - 20 * ((a.edge ? 1 : 0) + (b.edge ? 1 : 0)) - (my(a) + my(b)) * 0.05 - 80 * Math.abs(a.cx + b.cx - 1) + 60 * (b.cx - a.cx); // en miroir et loin l'un de l'autre : sur certains tableaux la période est aussi grande, entre les deux
     if (v > best) { best = v; pair = [a, b]; }
   }
@@ -819,9 +840,80 @@ function autoDetect(board, opts = {}) {
   const per = found.filter((f) => !f.guess && f.digits === 1 && !f.edge && !inClock(f)).sort((a, b) => central(b, 240) - central(a, 240))[0];
   if (per) per.guess = 'period';
   for (const f of found) if (!f.guess) f.guess = 'none';
-  if (!found.length && !white) return autoDetect(board, { ...opts, white: true }); // tableau à LED blanches
+  if (!found.length && !white) return parCouleur(board, { ...opts, white: true }); // tableau à LED blanches
   return found.filter((f) => f.guess !== 'none' || !inClock(f)).map(({ zone, text, guess }) => ({ zone, text, guess })); // les deux points du chrono ne sont pas un nombre
 }
+
+// Un beau tableau se lit par sa couleur, un tableau de mauvaise qualité trait par trait. Laquelle croire ? La même image est un peu décalée, plus claire ou plus sombre, avec du grain, six fois :
+// sur un mauvais tableau, la couleur tombe parfois juste au réglage et se trompe ensuite pendant tout le match ; sur un beau tableau, ce sont les traits qui voient des « 1 » partout.
+const SURS = ['home', 'away', 'clock'], COUPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-2, -1]], ALLUMES = [6, 2, 5, 5, 4, 5, 6, 3, 7, 6]; // ALLUMES : combien de traits brillent dans chaque chiffre
+function abime({ w, h, data }, k) {
+  const d = Buffer.alloc(data.length, 255), [a, b] = COUPS[k], f = k % 2 ? 0.56 : 0.44; let g = 77 + k;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = (Math.max(0, Math.min(h - 1, y + b)) * w + Math.max(0, Math.min(w - 1, x + a))) * 4; for (let c = 0; c < 3; c++) { g = (Math.imul(g, 1103515245) + 12345) >>> 0; d[i + c] = Math.max(0, Math.min(255, (data[i + c] + data[j + c]) * f + ((g >>> 16) % 25) - 12)); } }
+  return { w, h, data: d };
+}
+// Combien de fois chaque nombre se relit pareil (tenu, de 0 à 6), et ce que vaut l'ensemble : les traits allumés qu'il explique à chaque fois. Un nombre qui change d'une fois à l'autre compte dix fois moins
+function* tenue(copies, found) {
+  const zones = found.map((f, i) => ({ id: String(i), field: f.guess, kind: f.guess === 'clock' ? 'clock' : 'score', ...f.zone })); for (const f of found) f.tenu = 0; if (!found.length) return { rates: 0, poids: 0 };
+  for (const c of copies) { yield; const l = readZones(c, zones); for (const [i, f] of found.entries()) if (l[i].ok && l[i].text === f.text) f.tenu++; }
+  return { rates: found.reduce((s, f) => s + copies.length - f.tenu, 0), poids: found.reduce((s, f) => s + f.tenu * (f.tenu > 4 ? 1 : 0.1) * [...f.text].reduce((t, c) => t + (ALLUMES[c] || 0), 0), 0) };
+}
+const milieu = (z) => ({ x: z.x + z.w / 2, y: z.y + z.h / 2 }), central = (f) => Math.abs(milieu(f.zone).x - 0.5) < 0.25, touche = (a, b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return w > 0 && h > 0 && w * h > 0.2 * Math.min(a.w * a.h, b.w * b.h); };
+// Ce nombre peut-il tenir le rôle qui manque ? Le chrono a trois chiffres ou plus, vers le milieu ; un score est de la taille de l'autre, sur sa ligne et de son côté, si l'autre est sûr : le numéro d'un joueur n'en est pas un
+function convient(f, base) {
+  if (base.some((b) => b.guess !== 'none' && touche(b.zone, f.zone))) return false; const grand = Math.max(0, ...base.filter((b) => b.guess === 'home' || b.guess === 'away').map((b) => b.zone.h)); if (f.guess === 'clock') return f.text.length > 2 && f.zone.h > 0.7 * grand && central(f);
+  const autre = base.find((b) => b.guess === (f.guess === 'home' ? 'away' : 'home')); if (!autre || autre.tenu < 4) return false; const a = milieu(autre.zone), b = milieu(f.zone), h = autre.zone.h;
+  return Math.abs(a.y - b.y) < 0.35 * h && Math.max(h, f.zone.h) < 1.5 * Math.min(h, f.zone.h) && (b.x < a.x) === (f.guess === 'home');
+}
+// Sur un beau tableau, un nombre trouvé trait par trait se lit aussi par sa couleur, dans un cadre un peu plus large. Les deux lectures d'accord ? C'est la couleur qui le suivra : elle le relit mieux quand la lumière change
+function* enCouleur({ w: L, h: H }, copies, f) {
+  for (const m of [0.15, 0.05]) { const { x, y, w, h } = f.zone, b = m * h, a = b * H / L, c = { ...f, doute: undefined, zone: { x: x - a, y: y - b, w: w + 2 * a, h: h + 2 * b } }; yield* tenue(copies, [c]); if (c.tenu > 4) return c; }
+  return f;
+}
+// Mesuré sur 630 tableaux : trois nombres sûrs par la couleur, c'est un beau tableau (sur un mauvais, elle rate au moins deux relectures). Sinon, les scores sont les plus grands nombres : si la couleur en voit de plus grands que les traits, ceux des traits sont
+// des numéros de joueurs, et le vrai score est caché ou éteint. Sinon encore, la lecture qui explique le plus de traits l'emporte. Ce qui lui manque, ou ne se relit pas, est pris dans l'autre ; un nombre qui ne se relit pas, ou un chrono loin du milieu, est à vérifier (doute). Pas un seul de sûr ? Ce que la couleur a cru voir n'est pas un nombre : des voyants, un reflet. Un nombre sans rôle qui ne se relit pas non plus
+// Par petits morceaux : le direct ne s'arrête pas pendant qu'on cherche
+const hauts = (l) => Math.max(0, ...l.filter((f) => f.guess !== 'clock' && f.tenu > 2).map((f) => f.zone.h)); // autour d'un même nombre, le cadre de la couleur est plus grand : jusqu'à 1,14 fois
+// La couleur est sûre d'elle : on la croit. Sauf si les traits lisent les mêmes nombres, donnent un autre rôle à un score, et expliquent davantage du tableau : elle n'avait pas vu le vrai score, et prenait les fautes pour lui
+function* autreRole(copies, couleur, autres) {
+  const vus = couleur.filter((f) => SURS.includes(f.guess)), leur = autres.filter((n) => n.guess !== 'none'), memes = vus.map((f) => leur.find((n) => n.text === f.text && touche(n.zone, f.zone)));
+  if (!memes.every(Boolean) || memes.every((n, i) => n.guess === vus[i].guess)) return false;
+  const q = (yield* tenue(copies, leur)).poids; return memes.every((n) => n.tenu > 4) && q > (yield* tenue(copies, couleur.map((f) => ({ ...f })))).poids;
+}
+function* detecte(board, opts = {}) {
+  const surs = (l) => l.filter((f) => SURS.includes(f.guess)), vieux = parCouleur(board, opts), vus = surs(vieux), copies = []; for (const k of COUPS.keys()) { yield; copies.push(abime(board, k)); }
+  const a = yield* tenue(copies, vus), fin = (l) => (l.some((f) => f.guess !== 'none' && f.tenu > 3) ? l : l.filter((f) => f.zone.mode === 'traits')).filter((f) => f.guess !== 'none' || f.tenu > 3).map(({ tenu, ...f }) => ({ ...f, ...((tenu < 4 || (f.guess === 'clock' && !central(f))) && { doute: true }) }));
+  const lue = yield* traits.cherche(board), neuf = lue.map((n) => ({ zone: { ...n.cadre, mode: 'traits', grille: n.grille }, text: n.texte, doute: n.doute, guess: n.role && (opts.fouls || !/Fouls/.test(n.role)) ? n.role : 'none' })), lus = surs(neuf);
+  const sure = vus.length === SURS.length && a.rates < 2, litige = sure && (yield* autreRole(copies, vieux, neuf.map((f, i) => ({ ...f, guess: lue[i].role || 'none' }))));
+  if (sure && !litige) { yield* tenue(copies, vieux.filter((f) => f.guess === 'none')); return fin(vieux); }
+  const b = yield* tenue(copies, lus), beau = !litige && ((hauts(lus) && hauts(vus) > 1.2 * hauts(lus)) || a.poids >= b.poids);
+  let base = beau ? vieux : neuf; for (const l of beau ? lus : vus) {
+    if (base.some((x) => x.guess === l.guess && x.tenu > 3)) continue; const f = beau ? yield* enCouleur(board, copies, l) : l, reste = base.map((x) => (x.guess === f.guess ? { ...x, guess: 'none' } : x));
+    if (!f.doute && f.tenu > 4 && convient(f, reste)) base = [...reste.filter((x) => !touche(x.zone, f.zone)), f];
+  }
+  yield* tenue(copies, base.filter((f) => f.tenu === undefined)); return fin(base);
+}
+const autoDetect = (board, opts) => traits.tout(detecte(board, opts));
+// Un cadre posé à la main : ce qu'on y lit → { zone, text, ok, doute : un nombre est bien là, mais « ? » pour un chiffre pas sûr }. Rien ne s'y allume encore : il est gardé, et il apprendra pendant le match
+// vrai : ce que le tableau y affiche, dit par celui qui règle. eteint : rien n'est allumé ici ; refus : ce n'est pas ce qu'on y voit. point : un simple clic, le cadre se resserre autour du nombre qui est là. Un nombre coupé par son cadre : le cadre s'agrandit. Sinon il reste exactement où il a été posé
+function* cale(board, { x, y, w, h }, role, zones = [], vrai = '', point = null) {
+  const ici = { x, y, w, h }, d = (vrai ? yield* traits.impose(board, ici, role, vrai, zones) : yield* traits.dans(board, ici, role, zones, point)) || {}, c = d.cadre, m = c && c.h / 6, r = board.h / board.w; // m : un cadre à peine trop juste reste où il a été posé
+  const tient = c && x < c.x + m * r && y < c.y + m && x + w > c.x + c.w - m * r && y + h > c.y + c.h - m, a = c && { x: Math.min(x, c.x), y: Math.min(y, c.y) }, ou = !c || (tient && !point) ? ici : point ? c : { ...a, w: Math.max(x + w, c.x + c.w) - a.x, h: Math.max(y + h, c.y + c.h) - a.y }; return { zone: { ...ou, mode: 'traits', ...(d.grille && { grille: vrai ? { ...d.grille, dit: 1 } : d.grille }) }, text: d.texte || '', ok: !!d.grille && !d.doute, ...(d.doute && { doute: true }), ...(d.eteint && { eteint: true }), ...(d.refus && { refus: d.refus }) };
+}
+// Réglé à 0-0, un cadre n'entoure qu'un chiffre : il va jusqu'au bout du nombre qu'on y lit maintenant (« 14 »). Trait par trait, il a pu être posé à la main : à peine trop juste, il reste où il est
+function jusquAuBout(z, r, { w, h }) {
+  const t = parTraits(z), c = t ? traits.cadreDe({ w, h }, { ...r.G, x: r.digits.map((d) => d.box.x0) }) : r.cadre, x = Math.min(z.x, c.x), l = Math.max(z.x + z.w, c.x + c.w) - x, H = z.h * h;
+  return (t ? (l - z.w) * w > H / 6 : r.digits.some(({ box: d }) => Math.min(d.x0 + r.dx - z.x * w, (z.x + z.w) * w - d.x1 - r.dx) < 0.05 * H)) ? { ...z, x, w: l } : z;
+}
+// Des cadres déjà posés, sur une nouvelle image : ce qu'on y lit maintenant → { id : comme cale() }. Rien de sûr dans un cadre lu trait par trait ? Ses chiffres y sont cherchés à nouveau, sauf si tu as dit toi-même ce qu'il affiche
+function* relit(board, zones) {
+  const lu = readZones(board, zones), out = {}; for (const z of zones) {
+    yield; const r = lu[z.id] || {}, traits = parTraits(z), sur = !!(traits ? r.sur : r.ok); if (sur || r.off || !traits || (z.grille && z.grille.dit)) { out[z.id] = { zone: sur ? jusquAuBout(z, r, board) : z, text: sur ? r.text : '', ok: sur, ...(r.off && { eteint: true }) }; continue; }
+    const d = yield* cale(board, z, z.field, zones); out[z.id] = { ...d, zone: d.ok || !z.grille ? d.zone : z };
+  }
+  return out;
+}
+const cadre = (...a) => traits.tout(cale(...a));
 
 // ---------- La preuve par les nombres ----------
 // On cherche les nombres du tableau sans rien savoir de la salle : tombent-ils pile sur les cadres du score, de la même couleur, avec les mêmes chiffres ? C'est bien ce tableau, bien placé.
@@ -829,7 +921,13 @@ function autoDetect(board, opts = {}) {
 // place : on sait déjà où est le tableau, le score suffit, et le chrono a le droit d'être caché. Sinon il faut les trois, au bon endroit : des cadres décalés d'un chiffre liraient « 2 » au lieu de « 27 », coupé au bord du tableau.
 // Les témoins : la période et le chrono finissent toujours au même endroit (sauf le chrono qui montre des dixièmes, un chiffre plus à gauche sur bien des tableaux). Un score aussi, ou bien il commence au même endroit.
 // Cadres dessinés à la main : on ne sait pas les retrouver, ils doivent au moins se lire.
-function preuve(board, zones, { vus = findNumbers(board), place: sure } = {}) {
+function preuve(board, zones, opts = {}) {
+  const neufs = zones.filter(parTraits), autres = zones.filter((z) => !parTraits(z)); if (!neufs.length) return prouve(board, zones, opts);
+  const l = readZones(board, neufs), il = neufs.filter((z) => SURS.includes(z.field)), score = zones.filter((z) => ['home', 'away'].includes(z.field)).length > 1; if (!zones.some((z) => SURS.includes(z.field))) return null;
+  if (!il.every((z) => (opts.place && score && z.field === 'clock') || (l[z.id].ok && l[z.id].conf === 1 && (z.field !== 'clock' || l[z.id].text.length > 2)))) return null;
+  return autres.some((z) => SURS.includes(z.field)) ? prouve(board, autres, opts) : {};
+}
+function prouve(board, zones, { vus = findNumbers(board), place: sure } = {}) {
   const les = (...f) => zones.filter((z) => f.includes(z.field)), score = les('home', 'away'), surs = !sure || score.length < 2 ? les('home', 'away', 'clock') : score, colore = (z) => z.color !== '' && z.color !== null && z.color !== undefined; if (!surs.length) return null;
   const entier = (z, t) => z.field !== 'clock' || t.length > 2; // « 4:12 » dont on ne voit que le « 2 » n'est pas un chrono
   if (!surs.every(colore)) { const l = readZones(board, zones); return surs.every((z) => l[z.id].ok && entier(z, l[z.id].text)) ? {} : null; }
@@ -846,4 +944,4 @@ function preuve(board, zones, { vus = findNumbers(board), place: sure } = {}) {
   for (const z of zones) if (neuf[z.id] && !bon(z)) delete neuf[z.id]; return neuf;
 }
 
-module.exports = { homography, apprend, preuve, nombres: findNumbers, autoDetect, findFouls, isFoul, decodeJpeg, encodeJpeg, warp, boardSize, analyzeZone, readZones, readBoard, maskToJpeg, glyphFeatures, parseValue };
+module.exports = { homography, apprend, retient: traits.apprend, preuve, nombres: findNumbers, autoDetect, detecte, cadre, cale, relit, doucement: traits.doucement, parTraits, findFouls, isFoul, decodeJpeg, encodeJpeg, warp, boardSize, analyzeZone, readZones, readBoard, maskToJpeg, glyphFeatures, parseValue };

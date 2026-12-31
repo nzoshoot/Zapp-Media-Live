@@ -275,4 +275,32 @@ class Salle {
 { // une image par seconde, ou dix : mêmes règles
   for (const fps of [1, 10]) { const m = lance(2, 1, fps), r = m.montre(3, 1, 6), x = m.montre(6, 1, 5); check(`${fps} image${fps > 1 ? 's' : ''} par seconde : une faute notée, un chiffre bizarre ignoré`, m.tx === '3-1' && r.length === 1 && !x.length, dit([...r, ...x])); }
 }
+
+// ---------- Tableau de mauvaise qualité, lu trait par trait : une lecture n'est pas toujours tout à fait sûre (conf < 1) ----------
+{
+  const neuf = (v = 66) => { const s = new Suivi(delaiScore, 7); film(s, [[v, 30]]); return s; }, F = { flou: true };
+  let r = film(neuf(), [[68, 6, F]]); check('Lecture pas tout à fait sûre : un panier passe quand même, en trois secondes', vus(r) === '68' && r[0][1] >= 3 && r[0][1] < 4, dit(r));
+  r = film(neuf(), [[68, 2.5, F], [66, 3]]); check('… mais pas s\'il disparaît avant', !r.length, dit(r));
+  r = film(neuf(), [[68, 1, F], [68, 2]]); check('… et tout de suite dès qu\'elle est sûre', vus(r) === '68' && r[0][1] <= 0.75, dit(r));
+  { const s = neuf(); let t = s.t, n = 0; for (let i = 0; i < 10; i++, t += 250) if (s.lu(68, t, { compte: 66, flou: i !== 4 }) !== null) n++; check('… une seule image sûre au milieu ne suffit pas', !n, `${n} fois`); }
+  r = film(neuf(), [[86, 15, F], [66, 3]]); check('Un bond pas tout à fait sûr, quinze secondes : rien', !r.length, dit(r));
+  r = film(neuf(), [[86, 30, F]]); check('… suivi au bout de vingt', vus(r) === '86' && r[0][1] >= 20 && r[0][1] < 21, dit(r));
+  r = film(neuf(), [[65, 15, F], [66, 3]]); check('… pareil pour un point retiré', !r.length, dit(r));
+  const p = () => { const s = Object.assign(new Suivi(delaiPeriode, 0), { c: 1 }); film(s, [[1, 5]]); return s; }; r = film(p(), [[2, 6, F]]); check('Période suivante pas tout à fait sûre : trois secondes', vus(r) === '2' && r[0][1] >= 3 && r[0][1] < 4, dit(r)); r = film(p(), [[4, 15, F], [1, 3]]); check('… un saut de 1 à 4 : rien avant vingt', !r.length, dit(r));
+  // tout le tableau : la lecture dit elle-même si elle est sûre
+  const lus = (l, traits = true) => { const T = new Tableau(), m = { home: 40, away: 38, period: 2, sec: 300, joue: true, fini: 0, pause: false, fautes: (p) => ({ slot: p, home: 2, away: 2 }) }, out = []; let t = T0; for (const [home, conf, sec] of l) for (let i = 0; i < sec * 4; i++, t += 250) { const z = (value, conf = 1) => ({ ok: true, value, conf, traits }), r = T.lu({ home: z(home, conf), away: z(38), period: z(2), homeFouls: z(2), awayFouls: z(2) }, t, m); if (r.home !== undefined) { m.home = r.home; out.push(r.home); } } return out.join(' '); };
+  check('Le tableau entier suit la même règle', lus([[40, 1, 30], [42, 0.8, 2], [40, 1, 2]]) === '' && lus([[40, 1, 30], [42, 0.8, 5]]) === '42' && lus([[40, 1, 30], [42, 1, 1]]) === '42', [lus([[40, 1, 30], [42, 0.8, 2], [40, 1, 2]]), lus([[40, 1, 30], [42, 0.8, 5]]), lus([[40, 1, 30], [42, 1, 1]])].join(' / '));
+  check('… et un beau tableau, lu par sa couleur, ne change rien à ses habitudes', lus([[40, 1, 30], [42, 0.8, 1]], false) === '42');
+}
+{
+  const f = (x) => { const c = cas(x); return { ...c, traits: true, conf: String(x).includes('~') ? 0.8 : 1 }; }, joue = (l) => { const F = new Fautes(), c = { home: 0, away: 0 }, out = []; let t = T0; for (const [home, away, sec] of l) { const t0 = t; for (let i = 0; i < sec * 4; i++, t += 250) for (const [k, v] of Object.entries(F.lu({ home: f(home), away: f(away) }, t, { lisible: true, joue: true, compte: c }))) { c[k] = v; out.push([`${k === 'home' ? 'dom' : 'ext'} ${v}`, (t - t0) / 1000]); } } return out; };
+  let r = joue([[2, 1, 12], ['3~', 1, 6]]).slice(-1); check('Une faute de plus, pas tout à fait sûre : quatre secondes', vus(r) === 'dom 3' && r[0][1] >= 4 && r[0][1] < 5, dit(r));
+  r = joue([[2, 1, 12], ['3~', 1, 3], [2, 1, 3]]); check('… et rien si elle disparaît avant', !r.some(([v]) => v === 'dom 3'), dit(r));
+  r = joue([[2, 1, 12], ['5~', 1, 15], [2, 1, 3]]); check('Un saut de 2 à 5, quinze secondes : rien', !r.some(([v]) => v === 'dom 5'), dit(r)); r = joue([[2, 1, 12], ['5~', 1, 25]]).slice(-1); check('… suivi au bout de vingt', vus(r) === 'dom 5' && r[0][1] >= 20 && r[0][1] < 21, dit(r));
+}
+{
+  const heure = (l) => { const T = new Tableau(), out = []; let t = T0; for (const [de, conf, sec, sens = -1] of l) { const t0 = t; for (let i = 0; i < sec * 4; i++, t += 250) { const s = Math.floor(de + sens * i / 4), r = T.lu({ home: { ok: true, value: 10 }, away: { ok: true, value: 8 }, clock: { ok: true, traits: true, conf, value: { seconds: s, format: 'mmss' } } }, t, { home: 10, away: 8, period: 1, sec: 600, joue: true, fini: 0, pause: false, fautes: () => null }); if (r.clock) out.push([r.clock.seconds, (t - t0) / 1000]); } } return out; };
+  let r = heure([[400, 1, 5], [395, 0.8, 5]]); check('Chrono pas tout à fait sûr, mais à la bonne heure : suivi seconde après seconde', r.filter(([s]) => s <= 394).length >= 16, String(r.length));
+  r = heure([[400, 1, 5], [455, 0.8, 2], [393, 1, 2]]); check('… un saut de 6:35 à 7:35 pendant deux secondes : rien', !r.some(([s]) => s > 440), dit(r.filter(([s]) => s > 440))); r = heure([[400, 1, 5], [455, 0.8, 6]]).filter(([s]) => s > 440); check('… suivi au bout de trois', r.length && r[0][1] >= 3 && r[0][1] < 4, dit(r.slice(0, 1)));
+}
 const ok = results.every(Boolean); console.log(ok ? `\nPRUDENCE OK (${results.length} vérifications)` : '\nPRUDENCE KO'); process.exitCode = ok ? 0 : 1;

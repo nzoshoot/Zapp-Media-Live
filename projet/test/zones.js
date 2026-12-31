@@ -35,7 +35,7 @@ for (const [nom, e] of Object.entries(REGLAGES)) {
 }
 
 // D'autres tableaux, réglés tôt ou tard : un score peut manquer un instant, il ne doit JAMAIS être faux
-for (const [nom, forme] of Object.entries(g.FORMES)) {
+for (const [nom, forme] of Object.entries(g.BEAUX)) {
   const max = forme.cases.home.x.length > 2 ? 130 : 99, chronos = MATCH.map((e) => e.clock), n = { juste: 0, rien: 0, faux: 0 }, rates = [];
   for (const [home, away, period, clock] of [['0', '0', '1', '10:00'], ['1', '7', '2', '0:01'], ['88', '71', '3', '8.4']]) {
     const zones = g.cadres(forme, { home, away, period, clock });
@@ -59,5 +59,23 @@ for (const [nom, l, flou] of [['gymnase', 960, 3], ['compact', 1280, 1], ['ligne
   }
   check(`Tableau « ${nom} » filmé en ${l} : jamais un chiffre faux`, !n.faux, `${n.juste} justes, ${n.rien} non lus, ${n.faux} faux${rates.length ? ' · ' + rates.slice(0, 6).join(' · ') : ''}`);
   check(`Tableau « ${nom} » filmé en ${l} : au moins 95 lectures sur 100`, n.juste >= 0.95 * (n.juste + n.rien + n.faux));
+}
+// La période entre les deux scores, à leur taille. Avant le match elle est éteinte : elle n'a pas de cadre. Puis elle s'allume, contre un score à un chiffre
+{
+  const rates = []; let n = 0, faux = 0;
+  for (let s = 1; s <= 12; s++) {
+    const r = g.hasard(s * 97 + 3), al = (a, b) => a + (b - a) * r(), coins = g.place({ angle: al(-18, 18), haut: al(2, 10), large: al(0.42, 0.75) }), mur = g.mur(s % 30), voir = (e, k) => o.warp(o.decodeJpeg(o.encodeJpeg(g.camera(g.tableau(e, g.FORMES.serre), { graine: s * 50 + k, coins: coins.map(([x, y], i) => [x + Math.sin(k * 7 + i) * 0.0006, y + Math.cos(k * 5 + i) * 0.0006]), w: 960, h: 540, mur }), 88)), coins);
+    const zones = regle(voir(E(0, 0, '', '10:00'), 0)); for (const [k, [h, p, a]] of [[8, 2, 9], [7, 2, 2], [9, 4, 12], [9, 3, 9], [6, 2, 12], [5, 2, 11], [8, 1, 8], [4, 2, 11]].entries()) { n++; const l = lis(voir(E(h, a, p, '6:47'), k + 1), zones); if (l.home !== h || l.away !== a) { if (l.home !== '?' && l.away !== '?') faux++; rates.push(`${h} | ${p} | ${a} lu ${l.home} et ${l.away}`); } }
+  }
+  check('La période s\'allume contre un score à un chiffre : « 8 » reste « 8 », jamais « 82 »', !rates.length, `${n - rates.length}/${n}, ${faux} faux${rates.length ? ' · ' + rates.slice(0, 6).join(' · ') : ''}`);
+}
+// Une salle peut être réglée en plein match, sur n'importe quel chiffre : 9, 7, 4 ou 1 n'allument pas tous leurs traits, leur cadre est plus étroit, et le « 1 » des dizaines tombe à cheval sur son bord
+{
+  const rates = []; let n = 0;
+  for (const [i, a] of [9, 7, 4, 1, 3, 0].entries()) for (const s of [1, 6]) {
+    const r = g.hasard(s * 97 + 3), al = (x, y) => x + (y - x) * r(), coins = g.place({ angle: al(-18, 18), haut: al(2, 10), large: al(0.42, 0.75) }), mur = g.mur(s), voir = (e, k) => o.warp(o.decodeJpeg(o.encodeJpeg(g.camera(g.tableau(e, g.FORMES.serre), { graine: s * 50 + k, coins, w: 960, h: 540, mur }), 88)), coins);
+    const zones = regle(voir(E(12, a, 2, '6:47'), i)); for (const v of [10, 11, 12, 13, 15, 16, 18, 19, 21, 47]) { n++; const l = lis(voir(E(8, v, 2, '6:47'), v), zones).away; if (l !== v) rates.push(`réglé sur ${a} : ${v} lu ${l}`); }
+  }
+  check('Salle réglée en plein match, sur n\'importe quel chiffre : les dizaines se lisent ensuite', !rates.length, `${n - rates.length}/${n}${rates.length ? ' · ' + rates.slice(0, 6).join(' · ') : ''}`);
 }
 const ok = results.every(Boolean); console.log(ok ? `\nCADRES OK (${results.length} vérifications)` : '\nCADRES KO'); process.exitCode = ok ? 0 : 1;

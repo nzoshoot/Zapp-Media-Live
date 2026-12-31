@@ -72,9 +72,24 @@ Sur la page PC, clique **Régler une salle**.
 
 1. **Photo** : choisis la caméra OBS qui filme le tableau. Pas encore sur place ? Charge une photo du tableau.
 2. **4 coins** : clique les 4 coins du tableau, dans n'importe quel ordre. Zapp Media Live le redresse, même filmé de biais.
-3. **Vérifier** : Zapp Media Live trouve tout seul les nombres allumés et devine qui est qui (Domicile, Extérieur, Chrono, Période, et au basket ou au futsal les Fautes de chaque équipe). Corrige d'un clic si besoin, donne un nom à la salle, **Enregistrer**. C'est actif tout de suite pour le direct. S'il manque un score ou le chrono, l'appli le dit et te propose de refaire l'image.
+3. **Nombres** : l'appli trouve toute seule les scores, le chrono, le quart-temps et les fautes. Chacun a son **cadre** sur le tableau et sa **case** à côté, avec ce qu'elle y lit. Vérifie, donne un nom à la salle, **Enregistrer la salle**. C'est actif tout de suite pour le direct.
+
+**Elle s'est trompée ? Place les cadres toi-même :**
+
+- **Déplacer** un cadre : fais-le glisser.
+- **Agrandir ou réduire** un cadre : clique dessus, puis tire un de ses coins.
+- **Enlever** un cadre posé sur autre chose qu'un nombre : ✕ dans sa case.
+- **Placer** un nombre qui manque : clique sa case, puis touche le nombre sur l'image, ou trace un cadre autour.
+- **Un nombre est mal lu** : tape dans sa case celui que tu vois. L'appli apprend comme ça les chiffres de ce tableau.
+- **« c'est ça ? »** s'affiche dans une case : l'appli a lu un nombre sans en être sûre. C'est le bon ? Touche « c'est ça ? », ou appuie sur Entrée. Sinon, tape celui que tu vois.
+
+Les fautes sont éteintes ? Laisse leurs cases vides, ou place leurs cadres quand même : elles seront lues dès qu'elles s'allument.
+
+**Corriger une salle déjà réglée** : à la première étape, choisis-la dans « Corriger une salle… ». Tu arrives directement sur ses cadres, sans refaire les coins.
 
 **Une autre salle** enchaîne avec la suivante. Pour refaire une salle, redonne-lui le même nom : elle est remplacée.
+
+**Un vieux tableau, aux chiffres pâles** ? L'appli le lit trait par trait, même si les chiffres éteints se voient, ou si une corde passe devant. Rapproche ou zoome la caméra : plus il est grand dans l'image, plus elle est sûre d'elle.
 
 **Préparer une salle chez toi, avec une photo de ton téléphone** :
 
@@ -93,7 +108,7 @@ Sur la page PC, clique **Régler une salle**.
 - **Oui** : elle les suit toute seule, à chaque match dans cette salle.
 - **Non** : tu les comptes à la main. Pour changer d'avis : appui long sur la plaque **Fautes**, puis **Lire sur le tableau**.
 
-**Mode expert** (bouton « Affiner ») : zones à la main, couleur des LED, sensibilité, fusion des points, et **Apprentissage** pour les tableaux qui ne sont pas à segments (écran vidéo, police spéciale).
+**Mode expert** (en bas de la première étape) : couleur des LED, sensibilité, fusion des points, et **Apprentissage** pour les tableaux qui ne sont pas à segments (écran vidéo, police spéciale).
 
 **Conditions pour une lecture fiable :**
 - Caméra du tableau **sur trépied**. Un coup dedans n'est pas grave, mais rien n'est lu pendant que l'appli cherche le tableau.
@@ -402,8 +417,8 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 | OBS injoignable | OBS est-il ouvert ? Serveur WebSocket coché ? Port 4455 ? |
 | « Je ne vois pas le tableau » | Quelqu'un est devant, le tableau est éteint, ou la caméra ne le filme plus en entier. Tout revient seul dès qu'il est visible. |
 | « Vérifie ses 4 coins sur le PC » | Page PC → **Régler une salle** : refais les 3 gestes avec le même nom. |
-| Un chiffre est mal lu | Choisis la couleur des chiffres, ajuste la sensibilité, agrandis légèrement la zone. Sinon, utilise le mode Apprentissage. |
-| Le 1 est mal lu | Laisse de la marge à gauche dans la zone : le 1 est souvent décalé à droite de sa case. |
+| Un nombre est mal lu, ou l'appli lit autre chose qu'un nombre | Page PC → **Régler une salle** → « Corriger une salle… » : replace son cadre, ou tape dans sa case le nombre que tu vois. |
+| Un nombre n'est presque jamais lu | Le tableau est trop petit dans l'image : zoome, ou rapproche la caméra. Il doit faire au moins 1/3 de la largeur. |
 | « Active le tampon de relecture » | OBS → Paramètres → Sortie → Tampon de relecture → Activer, 30 s. |
 | Le replay est noir ou ne se lance pas | Le tampon vient de démarrer et il est vide : attends 10 à 30 s de direct avant le premier replay. |
 | « Rien à rejouer » à la mi-temps | Aucune action gardée depuis **Nouveau match**, ou leurs vidéos ont été effacées du dossier d'enregistrement d'OBS. Les clips d'avant la version 3.2 ne peuvent pas repasser. |
@@ -419,6 +434,7 @@ Tout l'habillage suit la charte Zapp Media Live : **marine #081226**, **bleu él
 
 ```
 src/ocr.js       moteur de lecture (redressement, segments, apprentissage, recherche des nombres et des fautes)
+src/traits.js    lire trait par trait : tableaux de mauvaise qualité, et cadres posés à la main
 src/reperage.js  retrouver le tableau dans l'image de la caméra, d'après la photo de son réglage
 src/salles.js    les salles : suivre le tableau, reconnaître une autre salle, ne rien lire tant qu'on n'est pas sûr
 src/suivi.js     quand croire ce qui est lu : panier, correction, chiffre caché, remise à zéro, nouveau match

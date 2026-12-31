@@ -1,10 +1,11 @@
 {
-  "build": 20270203,
-  "name": "3.9",
-  "sha256": "258ec3718757c224fcc9a91aa980a7f2909e94d078346a401023e7b665522487",
+  "build": 20270204,
+  "name": "4.0",
+  "sha256": "10d0c031521f011046e720019ed1435e86246020f2cdb443dfc9d64b49c7a098",
   "notes": [
-    "Chaque salle est reconnue",
-    "La caméra peut bouger",
-    "Prépare une salle chez toi"
+    "Place les cadres toi-même",
+    "Les vieux tableaux se lisent",
+    "Dis ce que tu vois",
+    "Corrige une salle"
   ]
 }

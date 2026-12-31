@@ -34,17 +34,17 @@ function essais(noms, parSalle, graine) { // chaque salle, la caméra posée ail
 { // un mur clair et coloré ressemble à une LED allumée : le bord du tableau ne doit pas paraître plus épais dans le direct que sur la photo du réglage
   const dit = []; let n = 0, pire = 0; for (const [k, nom] of ['compact', 'serre', 'etroit'].entries()) for (const mur of [3, 7, 14, 16, 20, 30]) {
     const r = g.hasard(mur * 41 + k), s = reglee(nom, mur, g.place({ angle: -14 + 28 * r(), haut: 5 + 8 * r(), large: 0.4 + 0.3 * r(), roulis: 1 })); let c = s.coins;
-    for (let i = 0; i < 3; i++) { const x = rep.suit(s.modele, rep.vue(photo(nom, MATCH[i], s.coins, mur, { ...jour(r), parallaxe: [0, 0], graine: i }), 480), c, !i), d = x ? ecart(x.coins, s.coins) : 99; n++; if (x) { c = x.coins; pire = Math.max(pire, d); } if (d > 0.6) dit.push(`${nom} mur ${mur} ${x ? `à ${d.toFixed(1)} %` : 'perdu'}`); } }
+    for (let i = 0; i < 3; i++) { const x = rep.suit(s.modele, photo(nom, MATCH[i], s.coins, mur, { ...jour(r), parallaxe: [0, 0], graine: i }), c, !i), d = x ? ecart(x.coins, s.coins) : 99; n++; if (x) { c = x.coins; pire = Math.max(pire, d); } if (d > 0.6) dit.push(`${nom} mur ${mur} ${x ? `à ${d.toFixed(1)} %` : 'perdu'}`); } }
   check('Caméra fixe, tableau sans inscriptions : il est suivi sans jamais glisser, quel que soit le mur', !dit.length, `${n - dit.length}/${n}, au pire à ${pire.toFixed(2)} % ${dit.join(' · ')}`);
 }
 { // la moitié gauche du tableau colle, la droite est à côté : une place trouvée doit être bonne partout avant d'être crue
   const s = reglee('penche', 5, ailleurs(g.hasard(905))), dit = []; for (const [i, faux] of [[1, [[0.181, 0.026], [0.958, 0.022], [0.894, 0.888], [0.207, 0.739]]], [3, [[0.28, 0.315], [0.713, 0.249], [0.689, 0.657], [0.304, 0.734]]]]) {
-    const r = g.hasard(5500 + i), c = ailleurs(r), x = rep.suit(s.modele, rep.vue(photo('penche', MATCH[i % 5], c, 45, { ...jour(r), graine: i }), 480), faux, true); if (x && ecart(x.coins, c) > 1) dit.push(`à ${ecart(x.coins, c).toFixed(1)} %`); }
+    const r = g.hasard(5500 + i), c = ailleurs(r), x = rep.suit(s.modele, photo('penche', MATCH[i % 5], c, 45, { ...jour(r), graine: i }), faux, true); if (x && ecart(x.coins, c) > 1) dit.push(`à ${ecart(x.coins, c).toFixed(1)} %`); }
   check('Une place à moitié fausse n’est jamais confirmée', !dit.length, dit.join(' · '));
 }
 const SALLES = c.quatre();
 { // un autre tableau, à la même place ou ailleurs : ce n'est pas lui
-  let n = 0; const dit = []; for (const s of SALLES.slice(0, 2)) for (const a of ['compact', 'ligne', 'serre']) { const im = photo(a, MATCH[0], s.coins, 60 + n, { graine: n }); n++; if (rep.suit(s.modele, rep.vue(im, 480), s.coins) || tout(rep.cherche(s.modele, rep.vue(im)))) dit.push(`${a} pris pour ${s.nom}`); }
+  let n = 0; const dit = []; for (const s of SALLES.slice(0, 2)) for (const a of ['compact', 'ligne', 'serre']) { const im = photo(a, MATCH[0], s.coins, 60 + n, { graine: n }); n++; if (rep.suit(s.modele, im, s.coins) || tout(rep.cherche(s.modele, rep.vue(im)))) dit.push(`${a} pris pour ${s.nom}`); }
   check('Un autre tableau : pas reconnu', !dit.length, `${n - dit.length}/${n} ${dit.join(' · ')}`);
 }
 { // pendant qu'il cherche, le direct continue : chronos, boutons, téléphone
